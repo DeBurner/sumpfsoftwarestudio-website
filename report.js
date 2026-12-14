@@ -11,7 +11,7 @@
   a.className='sw-report';a.href='mailto:'+ADDR;
   a.setAttribute('aria-label','Fehler melden (öffnet dein Mailprogramm mit vorbereiteter Nachricht)');
   a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Fehler melden';
-  a.addEventListener('click',function(){
+  a.addEventListener('click',function(e){
     var d=document.documentElement,mode=document.body&&document.body.getAttribute('data-mode');
     var tool=(document.title||'').replace(/\s*[–-]\s*Sumpfsoftwarestudio\s*$/,'')||'Startseite';
     var L=[
@@ -30,7 +30,10 @@
       'Zeit: '+new Date().toLocaleString('de-DE'),
       '--- Ende der Angaben ---'
     ];
-    a.href='mailto:'+ADDR+'?subject='+encodeURIComponent('Fehler: '+tool)+'&body='+encodeURIComponent(L.join('\r\n'));
+    var url='mailto:'+ADDR+'?subject='+encodeURIComponent('Fehler: '+tool)+'&body='+encodeURIComponent(L.join('\r\n'));
+    a.href=url;
+    e.preventDefault();
+    window.location.href=url;
   });
   document.body.appendChild(a);
 })();
