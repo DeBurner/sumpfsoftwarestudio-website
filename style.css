@@ -1,0 +1,168 @@
+/* Sumpfsoftwarestudio – ein System: Farben, eine Schriftfamilie, ein Button-Paar, eine Kartenform */
+:root{
+  --bg:#efe9e0; --surface:#f8f5ef; --ink:#22261f; --muted:#5a5c53; --line:#d9d0c1;
+  --moss:#2e5b44; --moss-d:#244a37; --mint:#e2d9cb; --lime:#efe9e0;
+  --r:14px; --shadow:0 1px 2px rgba(34,38,31,.06),0 8px 24px rgba(34,38,31,.08);
+  --wrap:1040px;
+  --font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:17px/1.65 var(--font);color:var(--ink);background:var(--bg);padding-bottom:84px;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--font);font-weight:500;letter-spacing:-.028em;line-height:1.12}
+button,input,select,textarea{font-family:inherit}
+a{color:var(--moss-d)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;background:var(--moss-d);color:#fff;padding:8px 14px;border-radius:8px;z-index:50}
+.skip:focus{top:12px}
+:focus-visible{outline:3px solid var(--moss);outline-offset:3px;border-radius:6px}
+
+/* Kopf */
+header{max-width:var(--wrap);margin:0 auto;padding:22px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:1.1rem;text-decoration:none;color:var(--ink)}
+.logo svg{width:30px;height:30px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{position:relative;padding:8px 12px;text-decoration:none;color:var(--muted);font-size:.97rem;min-height:44px;display:inline-flex;align-items:center}
+nav a::after{content:"";position:absolute;left:12px;right:12px;bottom:8px;height:2px;background:var(--moss);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+nav a:hover,nav a[aria-current]{color:var(--ink)}
+nav a:hover::after,nav a[aria-current]::after{transform:scaleX(1)}
+
+main{max-width:var(--wrap);margin:0 auto;padding:0 24px 56px}
+.crumb{font-size:.92rem;color:var(--muted);margin:8px 0 0}
+.crumb a{color:var(--muted)}
+
+/* Hero: tritt einmal beim Laden ein */
+.hero{padding:48px 0 32px;max-width:760px}
+.hero h1{font-size:clamp(2.1rem,5.2vw,3.3rem);margin:0 0 16px}
+.lead{font-size:1.2rem;color:var(--muted);margin:0}
+.pill{display:inline-flex;gap:8px;align-items:center;background:var(--mint);color:var(--moss-d);border-radius:99px;padding:5px 14px;font-size:.88rem;font-weight:600;margin-bottom:18px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--moss)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+[data-enter]>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+[data-enter]>*:nth-child(2){animation-delay:.08s}
+[data-enter]>*:nth-child(3){animation-delay:.16s}
+[data-enter]>*:nth-child(4){animation-delay:.24s}
+
+h2{margin:56px 0 18px;font-size:1.65rem}
+.prose{max-width:860px}
+
+/* Buttons: ein Paar */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 22px;border-radius:99px;border:1px solid var(--moss-d);background:var(--moss-d);color:#fff;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s}
+.btn:hover{background:var(--moss);transform:translateY(-1px);box-shadow:0 6px 16px rgba(31,64,48,.25)}
+.btn:active{transform:translateY(1px) scale(.98);box-shadow:none}
+.btn.alt{background:transparent;color:var(--moss-d)}
+.btn.alt:hover{background:var(--mint);box-shadow:none}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* Karten: eine Form */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.card{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px;color:inherit;text-decoration:none;transition:transform .2s,box-shadow .2s,border-color .2s}
+a.card:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:#bfb4a0}
+.card h3{margin:0;font-size:1.15rem}
+.card p{margin:0;color:var(--muted);font-size:.97rem;flex:1}
+.card .go{font-weight:600;color:var(--moss-d)}
+.card .go::after{content:" →";display:inline-block;transition:transform .2s}
+a.card:hover .go::after{transform:translateX(4px)}
+.ico{width:46px;height:46px;border-radius:12px;background:var(--mint);display:grid;place-items:center;color:var(--moss-d)}
+.ico svg{width:26px;height:26px}
+.tag{display:inline-block;align-self:flex-start;font-size:.8rem;font-weight:600;padding:3px 11px;border-radius:99px;background:var(--mint);color:var(--muted)}
+.tag.live{background:var(--moss);color:#fff}
+
+ul.check{padding:0;list-style:none}
+ul.check li{padding-left:30px;position:relative;margin:12px 0}
+ul.check li::before{content:"";position:absolute;left:0;top:.5em;width:16px;height:9px;border-left:3px solid var(--moss);border-bottom:3px solid var(--moss);transform:rotate(-45deg) translateY(-4px)}
+
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+
+footer{max-width:var(--wrap);margin:0 auto;padding:24px;color:var(--muted);font-size:.92rem}
+footer a{color:var(--muted)}
+
+/* Rechtstexte */
+.legal{max-width:720px}
+.legal h2{font-size:1.3rem;margin:36px 0 8px}
+.legal h3{font-size:1.05rem;margin:22px 0 4px;font-weight:600}
+.legal p,.legal li{color:var(--ink)}
+.legal ul{padding-left:22px}
+.legal address{font-style:normal}
+.stand{color:var(--muted);font-size:.93rem}
+
+/* Fuss */
+footer{display:flex;gap:6px 18px;flex-wrap:wrap;justify-content:space-between}
+footer nav{gap:4px 14px}
+footer nav a{padding:4px 0;min-height:44px;color:var(--muted);text-decoration:none}
+footer nav a::after{display:none}
+footer nav a:hover{color:var(--ink);text-decoration:underline}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto}
+}
+
+/* Großes Logo: auf breiten Bildschirmen hängt es links neben dem Inhalt im Rand, der Inhalt bleibt unberührt */
+@media (min-width: 1200px) {
+  header { position: relative; --lw: clamp(60px, calc((100vw - 1040px) / 2 - 14px), 150px); }
+  header .logo .brand-logo { position: absolute; width: var(--lw); height: var(--lw); margin: 0; left: calc(-1 * var(--lw) + 10px); top: 6px; }
+}
+
+/* Menü als Einheit: Hauptmenü mit den Tools als Untermenü darunter */
+header{align-items:flex-start;padding-top:12px;padding-bottom:6px}
+header .logo{min-height:44px}
+.navgroup{display:grid;justify-items:start;gap:2px}
+.navgroup>nav:first-child{justify-self:end}
+.subnav{position:relative;margin:0;padding:3px;gap:2px;background:var(--mint);border-radius:99px;justify-self:start}
+.subnav a{min-height:36px;padding:6px 14px;font-weight:600;font-size:.93rem;border-radius:99px}
+.subnav a::after{left:14px;right:14px;bottom:5px}
+.subnav a.ext{margin-left:6px;color:var(--moss-d)}
+.subnav a.ext::before{content:"";position:absolute;left:-5px;top:9px;bottom:9px;width:1px;background:#c9bfae}
+.subnav a.ext svg{width:12px;height:12px;margin-left:5px}
+@media (min-width:1200px){header{--lw:clamp(60px,calc((100vw - 1040px)/2 - 14px),150px)}}
+@media (max-width:640px){.navgroup{width:100%}.navgroup>nav:first-child{justify-self:start}.subnav{max-width:100%}}
+
+/* Wer wir sind, Philosophie */
+.crew-h{margin:28px 0 10px;font-size:1.15rem}
+.crew{list-style:none;margin:0 0 24px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;clear:both}
+.crew li{display:grid;gap:4px;padding:14px 18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);transition:transform .2s,border-color .2s}
+.crew li:hover{transform:translateY(-2px);border-color:var(--moss)}
+.crew span{color:var(--muted);font-size:.93rem}
+.philo{display:grid;gap:14px;margin:8px 0 22px}
+.philo section{padding:16px 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.philo h2{margin:0 0 6px;font-size:1.12rem}
+.philo p{margin:0}
+.prose .lead{font-size:1.15rem;color:var(--muted)}
+
+/* Menü steht auf allen Seiten an derselben Stelle wie auf der Startseite */
+html{scrollbar-gutter:stable}
+@media (min-width:1200px){
+  header:has(.subnav){min-height:107px;box-sizing:border-box}
+  header .navgroup{position:absolute;left:236px;top:12px;margin:0}
+  header .navgroup>nav:first-child{justify-self:start}
+  header .logo{min-height:44px}
+}
+
+/* Hauptmenü: gleiche Schrift wie auf der Startseite */
+.navgroup>nav:first-child{gap:4px}
+.navgroup>nav:first-child a{font-size:15px;font-weight:500;color:var(--ink)}
+
+/* Werkzeugseiten: zweites Menü sitzt in der Titelzeile */
+.titlebar{align-items:center}
+.titlebar .subnav{flex:none;justify-self:auto}
+@media (min-width:760px){.titlebar{flex-wrap:nowrap}.titlebar>div:first-child{flex:1 1 0;min-width:0}.titlebar .seg{flex:none}}
+@media (max-width:759px){.titlebar .subnav{order:3;max-width:100%;overflow-x:auto}}
+
+/* Philosophie: kompakter, damit alles ohne Scrollen sichtbar ist */
+.prose.wide{max-width:none}
+.wide .hero{padding:20px 0 14px;max-width:none}
+.wide .hero h1{margin-bottom:10px}
+.wide .hero .lead{font-size:1.1rem;max-width:820px}
+@media (min-width:900px){
+  .wide .philo{grid-template-columns:repeat(3,1fr);align-items:start}
+  .wide ul.check{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;margin:8px 0 0}
+}
+
+/* Einheitliche Seitenüberschrift (Vorlage: Philosophie) */
+.prose>.hero{padding:20px 0 14px}
+.prose>.hero h1{margin:0 0 10px}
+.legal h1{font-size:clamp(2.1rem,5.2vw,3.3rem);margin:0 0 10px;padding-top:20px}
+
+/* Logo unter 1200 px nicht am oberen Rand abschneiden */
+@media (max-width:1199px){.brand-logo{margin:-6px 0 -28px}}

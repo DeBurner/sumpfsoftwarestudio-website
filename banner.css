@@ -1,0 +1,10 @@
+/* Ixilotl-Hinweis: auf jeder Seite und in jeder Ansicht unten sichtbar, ruhig gehalten */
+.ixi-banner{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;align-items:center;gap:8px 20px;flex-wrap:wrap;padding:10px 24px calc(10px + env(safe-area-inset-bottom));background:#22261f;color:#efe9e0;font:500 15.5px/1.4 "Instrument Sans",system-ui,sans-serif;box-shadow:0 -6px 24px rgba(34,38,31,.18)}
+.ixi-banner span{text-align:center}
+.ixi-banner strong{font-weight:700}
+.ixi-banner a.ixi-go{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:6px 20px;border-radius:99px;background:#efe9e0;color:#22261f;font-weight:600;text-decoration:none;transition:transform .15s,background .15s}
+.ixi-banner a.ixi-go:hover{background:#fff;transform:translateY(-1px)}
+.ixi-banner a.ixi-go:active{transform:translateY(1px) scale(.98)}
+.ixi-banner a:focus-visible{outline:3px solid #efe9e0;outline-offset:3px}
+@media(max-width:560px){.ixi-banner{padding:8px 14px calc(8px + env(safe-area-inset-bottom));font-size:14.5px;gap:6px 12px;justify-content:space-between;flex-wrap:wrap}.ixi-banner span{text-align:left;flex:1 1 100%}.ixi-banner a.ixi-go{min-height:44px;padding:6px 16px;flex:1 1 0}}
+@media(prefers-reduced-motion:reduce){.ixi-banner a.ixi-go{transition:none}}

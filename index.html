@@ -1,20 +1,314 @@
-<!DOCTYPE html>
-<html lang="de">
+<!doctype html>
+<html lang="de" data-type="software" data-radius="soft" data-ground="sand" data-buttons="solid" data-motion>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sumpfsoftwarestudio – weiter zu Ixilotl</title>
-  <meta name="robots" content="noindex">
-  <link rel="canonical" href="https://ixilotl.de/">
-  <meta http-equiv="refresh" content="0; url=https://ixilotl.de/">
-  <script>location.replace("https://ixilotl.de/");</script>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f4f8f6; color: #222; display: flex; min-height: 100vh; margin: 0; align-items: center; justify-content: center; padding: 0 16px; text-align: center; }
-    a { color: #1a6fb5; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sumpfsoftwarestudio: Kostenlose Web-Tools für alle</title>
+<meta name="description" content="QR-Codes, Rechnungen, PDFs und Bilder bearbeiten, direkt im Browser. Gratis, ohne Konto, ohne Anzeigen, ohne Tracking.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sumpfsoftwarestudio: Kostenlose Web-Tools für alle">
+<meta property="og:description" content="Vier Werkzeuge, die in deinem Browser laufen. Ohne Konto, ohne Anzeigen, ohne Tracking.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/brand/favicon-64.png" type="image/png">
+<meta name="theme-color" content="#efe9e0">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>html{scrollbar-gutter:stable}
+:root {
+  --p-bg: #efe9e0; --p-surface: #e2d9cb; --p-ink: #22261f; --p-muted: #5a5c53;
+  --p-accent: #2e5b44; --p-accent-ink: #ffffff; --p-action: #2e5b44; --p-action-ink: #ffffff;
+  --p-inv-bg: #22261f; --p-inv-surface: #2e322a; --p-inv-ink: #efe9e0; --p-inv-muted: #a19e96;
+  --p-inv-accent: #efe9e0; --p-inv-accent-ink: #22261f; --p-inv-action: #efe9e0; --p-inv-action-ink: #22261f;
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.028em;
+  --display-tracking-xl: -0.036em;
+  --display-stretch: 96%;
+  --ly-scale: 1.04;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="banner.css">
+<style>body{padding-bottom:72px}@media(max-width:560px){body{padding-bottom:84px}}</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<style>
+/* Mock-Oberflächen für die Visuals: gleiche Bausteine wie assets/layout/demo.css, auf den QR-Generator zugeschnitten */
+.d-win { background: #fff; color: #16181a; border-radius: 12px; overflow: hidden; font: 400 14px/1.4 var(--font-text);
+         box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 24px 60px -28px rgb(0 0 0 / .45); text-align: left; }
+.d-win--dark { background: #17191c; color: #eceef0; box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 30px 70px -30px rgb(0 0 0 / .8); }
+.d-win__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-bottom: 1px solid rgb(0 0 0 / .07); font-size: 13px; color: #5d6268; }
+.d-win--dark .d-win__bar { border-color: rgb(255 255 255 / .07); color: #9aa0a6; }
+.d-win__dots { display: flex; gap: 6px; } .d-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #dcdfe2; }
+.d-win--dark .d-win__dots i { background: #3a3e43; }
+.d-win__body { display: grid; grid-template-columns: 160px 1fr; min-height: 420px; }
+.d-side { padding: 14px 10px; border-right: 1px solid rgb(0 0 0 / .07); display: grid; align-content: start; gap: 2px; font-size: 13px; color: #4d5257; }
+.d-win--dark .d-side { border-color: rgb(255 255 255 / .07); color: #aeb3b8; }
+.d-side b { font-weight: 500; color: #16181a; } .d-win--dark .d-side b { color: #eceef0; }
+.d-side > span { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 7px; }
+.d-side > span.is-on { background: rgb(0 0 0 / .05); color: #16181a; font-weight: 500; }
+.d-win--dark .d-side > span.is-on { background: rgb(255 255 255 / .07); color: #fff; }
+.d-side > span i { width: 14px; height: 14px; border-radius: 4px; background: currentColor; opacity: .3; flex: none; }
+.d-side .d-side__label { font-size: 13px; color: #8a8f94; height: 26px; margin-top: 8px; }
+.d-main { padding: 16px 18px; display: grid; align-content: start; gap: 12px; min-width: 0; }
+.d-main__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.d-main__head h4 { font: 600 16px/1.2 var(--font-text); letter-spacing: -0.01em; margin: 0; color: inherit; }
+.d-btn { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 7px; background: #16181a; color: #fff; font-size: 13px; font-weight: 500; }
+.d-btn--ghost { background: rgb(0 0 0 / .05); color: #16181a; }
+.d-tabs { display: flex; gap: 4px; font-size: 13px; } .d-tabs span { padding: 4px 10px; border-radius: 99px; color: #6b7076; } .d-tabs span.is-on { background: rgb(0 0 0 / .06); color: #16181a; font-weight: 500; }
+.d-rows { display: grid; border-top: 1px solid rgb(0 0 0 / .07); }
+.d-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 56px 96px 84px; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid rgb(0 0 0 / .07); font-size: 13px; }
+.d-row img, .d-row .d-thumb { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; background: #eef0ee; }
+.d-row b { display: block; font-weight: 500; color: #16181a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-row small { color: #7b8086; font-size: 13px; }
+.d-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+.d-row .when { color: #7b8086; font-size: 13px; text-align: right; white-space: nowrap; }
+@media (max-width: 639px) { .d-win__body { grid-template-columns: 1fr; } .d-side { display: none; } .d-row { grid-template-columns: 36px minmax(0, 1fr) 96px 84px; } .d-row .num { display: none; } }
+.d-chip { justify-self: end; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 99px; font-size: 13px; font-weight: 500; background: #e7f4ec; color: #17673f; white-space: nowrap; }
+.d-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.d-chip--low { background: #fdf0dc; color: #8a5300; }
+.d-chip--out { background: #fbe6e3; color: #a3271b; }
+.d-card { background: #fff; color: #16181a; border-radius: 12px; padding: 14px 16px; font: 400 14px/1.4 var(--font-text); text-align: left;
+          box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 18px 44px -20px rgb(0 0 0 / .45); }
+.d-card h5 { margin: 0 0 4px; font: 600 14px/1.3 var(--font-text); }
+.d-card p { margin: 0; color: #5d6268; font-size: 13px; }
+.d-card__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.d-bar { height: 6px; border-radius: 99px; background: #eceeed; overflow: hidden; margin-top: 10px; }
+.d-bar > i { display: block; height: 100%; width: var(--v, 40%); border-radius: inherit; background: var(--d-accent, #1f8a5b); }
+.d-spark { display: block; width: 100%; height: 56px; margin-top: 8px; }
+.d-stat { font: 600 28px/1 var(--font-text); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+/* chat */
+.d-chat { display: grid; gap: 10px; align-content: start; padding: 18px; font-size: 14px; }
+.d-msg { max-width: 78%; padding: 10px 14px; border-radius: 16px; background: rgb(255 255 255 / .07); line-height: 1.45; }
+.d-msg--me { justify-self: end; background: #f2f2f0; color: #121314; border-bottom-right-radius: 6px; }
+.d-msg--bot { border-bottom-left-radius: 6px; }
+.d-msg small { display: block; margin-top: 4px; font-size: 13px; opacity: .6; }
+.d-tool { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9aa0a6; }
+.d-tool::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; }
+.d-input { margin: auto 18px 18px; height: 44px; border-radius: 12px; border: 1px solid rgb(255 255 255 / .1); display: flex; align-items: center; padding: 0 14px; color: #7d8389; font-size: 13.5px; }
+
+.hero__art { background:
+    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
+    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
+    var(--ground-bg); }
+.hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
+.d-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: #3d4247; border-top: 1px solid rgb(0 0 0 / .06); }
+.d-note__line:first-of-type { border-top: 0; }
+.d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #e7f4ec; color: #17673f; font-style: normal; font-size: 13px; font-weight: 700; }
+.d-note__line b { font-weight: 500; color: #16181a; }
+.hero__proof { font-size: var(--t-small); color: var(--muted); }
+.ly-piece--main .d-main { padding-right: var(--ly-cut-room); }
+.d-field { display: grid; gap: 4px; padding: 9px 12px; border: 1px solid rgb(0 0 0 / .1); border-radius: 9px; background: #fff; }
+.d-field small { font-size: 13px; color: #7b8086; }
+.d-field b { font-weight: 500; font-size: 13px; color: #16181a; overflow-wrap: anywhere; }
+.d-qrrow { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: start; }
+.d-qr { display: block; width: 100%; border-radius: 8px; box-shadow: 0 0 0 1px rgb(0 0 0 / .08); background: #fff; overflow: hidden; }
+.d-qr svg { display: block; width: 100%; height: auto; }
+.d-qrcol { display: grid; gap: 8px; justify-items: start; align-content: start; font-size: 13px; color: #4d5257; }
+@media (max-width: 639px) { .d-qrrow { grid-template-columns: 104px minmax(0, 1fr); } .d-win__body { min-height: 0; } }
+@media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
+/* Karten: ein Fenster-Ausschnitt je Tool, auf dem hellen Grund des Heroes */
+.open-cards .panel { --p-h: 236px; background:
+    radial-gradient(80% 70% at 20% 0%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
+    var(--ground-bg); }
+.open-cards .d-card { box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 14px 32px -18px rgb(0 0 0 / .35); }
+.open-cards .stage > .at-rise { --ax: 16px; --ay: 24px; --fit-max: 240px; }
+@media (max-width: 639px) {
+  .open-cards .panel { --p-h: 116px; }
+  .open-cards .stage > .at-rise { --ay-sm: 10px; }
+  .open-cards .d-card > :is(.d-ln, .d-doc):nth-of-type(n+4) { display: none; }
+  .d-mini-qr { grid-template-columns: 64px minmax(0, 1fr); }
+}
+.open-cards > .card { grid-column: 1 / -1; }
+@media (min-width: 640px) { .open-cards > .card { grid-column: auto / span 6; } }
+@media (min-width: 1024px) { .open-cards > .card { grid-column: auto / span 3; } }
+.d-mini-qr { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: center; }
+.d-doc { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid rgb(0 0 0 / .06); font-size: 13px; }
+.d-doc:first-of-type { border-top: 0; }
+.d-doc i { width: 22px; height: 26px; border-radius: 4px; background: #f3e1de; flex: none; }
+.d-doc b { font-weight: 500; }
+.d-pair { display: grid; gap: 8px; margin-top: 6px; font-size: 13px; color: #3d4247; }
+.d-pair div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: center; }
+.d-ln { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid rgb(0 0 0 / .06); font-size: 13px; color: #3d4247; }
+.d-ln:first-of-type { border-top: 0; } .d-ln b { font-weight: 500; color: #16181a; }
+/* Abschnitt auf dunklem Grund: Netzwerk-Fenster */
+#privat .d-win__body { grid-template-columns: 1fr; min-height: 0; }
+#privat .d-win { max-width: 560px; }
+.d-net { display: grid; }
+.d-net > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 4px; border-top: 1px solid rgb(255 255 255 / .08); font-size: 14px; }
+.d-net > div:first-child { border-top: 0; }
+.d-win--dark .d-chip { background: rgb(111 207 154 / .14); color: #8fe0b3; }
+/* Name im Schlussbereich: 19 Buchstaben statt 8, von Linie zu Linie */
+.close__word { font-size: clamp(24px, 9vw, 132px); line-height: 1.04; overflow: visible; padding-top: .04em; }
+@media (max-width: 639px) { .close__word { font-size: clamp(24px, 9vw, 56px); } }
+/* Ixilotl-Band: erste Zeile der Link-Reihe, ruhig aber deutlich */
+.ixi-band { display: flex; align-items: center; justify-content: space-between; gap: var(--s-5); flex-wrap: wrap; padding-bottom: var(--s-6); margin-bottom: var(--s-6); }
+.ixi-band p { margin: 0; font-size: 18px; max-width: 62ch; }
+.ixi-band b { font-weight: 600; }
+@media (max-width: 639px) { .ixi-band { padding-bottom: var(--s-5); margin-bottom: var(--s-5); } .ixi-band .btn { width: 100%; } }
+</style>
+<style>.brand-logo{width:78px;height:78px;flex:none;display:block;margin:-6px 0 -28px}.logo,.nav__logo{align-items:center;gap:12px}.nav__logo .brand-logo{width:58px;height:58px;margin:0}.footer .brand-logo,.footer .nav__logo .brand-logo{width:40px;height:40px;margin:0}@media(max-width:560px){.brand-logo{width:60px;height:60px;margin:-8px 0}.nav__logo .brand-logo{width:36px;height:36px}.nav__logo{font-size:16px;gap:6px}.nav__actions .btn,.nav__actions a{padding-inline:12px;font-size:14px}}@media(max-width:430px){.nav__actions{display:none}}@media(min-width:1200px){.nav .wrap.nav__bar{position:relative;width:min(100%,1040px);box-sizing:border-box;max-width:1040px;margin-inline:auto;padding-inline:24px;--lw:clamp(60px,calc((100vw - 1040px)/2 - 14px),150px)}.nav .nav__logo{font-weight:600;font-size:1.1rem;line-height:1.65;margin-top:-4px}.nav .nav__logo .brand-logo{position:absolute;width:var(--lw);height:var(--lw);left:calc(-1 * var(--lw) + 10px);top:6px;margin:0;background:transparent;border-radius:0}.nav__links{position:absolute;left:236px;top:16px}.section.ground-surface#tools{background:var(--p-bg)}.nav{border-bottom:0;position:absolute;left:0;right:0}.nav .nav__logo{letter-spacing:normal}#tools-h{font-size:clamp(1.9rem,3vw,2.6rem);max-width:30ch}}</style>
+<style>
+/* Kompakte Abschnitte: kein Bildschirm pro Abschnitt, ruhiger Fluss nach unten */
+#tools{padding-top:83px!important}
+#tools>.wrap,#privat>.wrap,footer.closing>.wrap{width:min(100% - 48px,992px)}
+#tools-h{font-size:clamp(1.9rem,3vw,2.6rem);max-width:30ch}
+main > section, footer.closing{height:auto!important;min-height:0!important}
+main > section > .wrap, footer.closing > .wrap{height:auto!important;min-height:0!important;flex:none!important}
+#tools{padding-bottom:56px!important}
+#privat{padding-top:56px!important;padding-bottom:64px!important;border-top:1px solid var(--line)}
+#privat .section-head{margin-bottom:28px}
+#privat .d-win__body{min-height:0}
+#privat .priv-grid{align-items:stretch}
+#privat .priv-grid>.span-6{display:flex}
+#privat .d-win{flex:1;display:flex;flex-direction:column}
+#privat .d-win__body{flex:1;display:flex;min-height:0}
+#privat .d-main{flex:1;display:grid;grid-template-rows:minmax(0,1fr);padding:4px 16px}
+#privat .d-net{grid-auto-rows:1fr;align-self:stretch}
+#privat .d-net>div{padding:0 4px}
+#privat .priv-text{align-content:center}
+#privat .priv-text h2{font-size:clamp(1.6rem,2.4vw,2.2rem);margin:0 0 4px}
+footer.closing .footer__legal{margin-top:12px}
+footer.closing{padding-top:36px!important;padding-bottom:8px!important;border-top:1px solid var(--line)}
+@media (min-width:1024px) and (max-width:1199px){
+.nav .wrap.nav__bar{width:min(100%,1040px);box-sizing:border-box;max-width:1040px;margin-inline:auto;padding-inline:24px;justify-content:space-between}
+.nav .nav__logo{margin-top:-4px}
+.nav .nav__logo .brand-logo{width:78px;height:78px;margin:-6px 0 -28px;border-radius:0}
+.nav .nav__logo{font-weight:600;font-size:1.1rem;line-height:1.65;letter-spacing:normal}
+.nav__links{flex:1;justify-content:flex-end;margin-top:-4px}
+}
+@media (min-width:1024px){.nav__links{gap:4px}
+.nav .nav__link{padding-inline:12px;font-size:15px;font-weight:500}
+.nav .nav__link::before,.nav .nav__link[aria-current="page"]::after{left:12px;right:12px}
+}
+</style>
 </head>
 <body>
-  <p>Sumpfsoftwarestudio entwickelt <strong>Ixilotl</strong> – das Einmaleins spielerisch lernen.<br>
-  Weiter zu <a href="https://ixilotl.de/">ixilotl.de</a></p>
+<!-- type: software
+     deal: hero collage, nav nav-mega, close close-word, footer footer-columns, rhythm surface-pairs, buttons solid, mark ring, palette clay-pine (warme Steinfläche, grüner Akzent), type instrument -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Zum Inhalt springen</a>
+    <a class="nav__logo" href="#top"><img class="brand-logo" src="assets/brand/logo-160.png" width="44" height="44" alt="">Sumpfsoftwarestudio</a>
+    <nav class="nav__links" aria-label="Hauptmenü">
+      <div class="nav__item">
+        <a class="nav__link" href="#tools" aria-current="page">Tools</a>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="datenschutz.html">Datenschutz</a></div>
+      <div class="nav__item"><a class="nav__link" href="wer-sind-wir.html">Wer wir sind</a></div>
+      <div class="nav__item"><a class="nav__link" href="grundsaetze.html">Grundsätze</a></div>
+    </nav>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menü"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="section ground-surface" id="tools" aria-labelledby="tools-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h1 id="tools-h">Vier Werkzeuge, die dir Arbeit abnehmen. <span class="muted">Alle gratis, alle im Browser.</span></h1>
+      </div>
+      <div class="grid open-cards">
+        <a class="card card--row card--open" href="tools/qr-code.html">
+          <h3>Erstelle QR-Codes</h3>
+          <p>Für Links, Telefon, E-Mail und WLAN. Als PNG oder SVG.</p>
+          <div class="panel panel--inset" role="img" aria-label="Ein fertiger QR-Code im Generator">
+            <div class="stage"><div class="at-rise fit"><div class="d-card d-mini-qr" aria-hidden="true"><div class="d-qr"><svg role="img" aria-label="" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 31 31" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#ffffff"/><path d="M1,1h1v1h-1zM2,1h1v1h-1zM3,1h1v1h-1zM4,1h1v1h-1zM5,1h1v1h-1zM6,1h1v1h-1zM7,1h1v1h-1zM10,1h1v1h-1zM14,1h1v1h-1zM17,1h1v1h-1zM20,1h1v1h-1zM23,1h1v1h-1zM24,1h1v1h-1zM25,1h1v1h-1zM26,1h1v1h-1zM27,1h1v1h-1zM28,1h1v1h-1zM29,1h1v1h-1zM1,2h1v1h-1zM7,2h1v1h-1zM9,2h1v1h-1zM11,2h1v1h-1zM12,2h1v1h-1zM15,2h1v1h-1zM16,2h1v1h-1zM17,2h1v1h-1zM18,2h1v1h-1zM19,2h1v1h-1zM20,2h1v1h-1zM21,2h1v1h-1zM23,2h1v1h-1zM29,2h1v1h-1zM1,3h1v1h-1zM3,3h1v1h-1zM4,3h1v1h-1zM5,3h1v1h-1zM7,3h1v1h-1zM11,3h1v1h-1zM14,3h1v1h-1zM15,3h1v1h-1zM17,3h1v1h-1zM19,3h1v1h-1zM20,3h1v1h-1zM21,3h1v1h-1zM23,3h1v1h-1zM25,3h1v1h-1zM26,3h1v1h-1zM27,3h1v1h-1zM29,3h1v1h-1zM1,4h1v1h-1zM3,4h1v1h-1zM4,4h1v1h-1zM5,4h1v1h-1zM7,4h1v1h-1zM10,4h1v1h-1zM11,4h1v1h-1zM12,4h1v1h-1zM13,4h1v1h-1zM14,4h1v1h-1zM15,4h1v1h-1zM16,4h1v1h-1zM19,4h1v1h-1zM20,4h1v1h-1zM21,4h1v1h-1zM23,4h1v1h-1zM25,4h1v1h-1zM26,4h1v1h-1zM27,4h1v1h-1zM29,4h1v1h-1zM1,5h1v1h-1zM3,5h1v1h-1zM4,5h1v1h-1zM5,5h1v1h-1zM7,5h1v1h-1zM9,5h1v1h-1zM10,5h1v1h-1zM15,5h1v1h-1zM20,5h1v1h-1zM23,5h1v1h-1zM25,5h1v1h-1zM26,5h1v1h-1zM27,5h1v1h-1zM29,5h1v1h-1zM1,6h1v1h-1zM7,6h1v1h-1zM11,6h1v1h-1zM13,6h1v1h-1zM14,6h1v1h-1zM18,6h1v1h-1zM19,6h1v1h-1zM20,6h1v1h-1zM21,6h1v1h-1zM23,6h1v1h-1zM29,6h1v1h-1zM1,7h1v1h-1zM2,7h1v1h-1zM3,7h1v1h-1zM4,7h1v1h-1zM5,7h1v1h-1zM6,7h1v1h-1zM7,7h1v1h-1zM9,7h1v1h-1zM11,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1zM17,7h1v1h-1zM19,7h1v1h-1zM21,7h1v1h-1zM23,7h1v1h-1zM24,7h1v1h-1zM25,7h1v1h-1zM26,7h1v1h-1zM27,7h1v1h-1zM28,7h1v1h-1zM29,7h1v1h-1zM10,8h1v1h-1zM13,8h1v1h-1zM14,8h1v1h-1zM15,8h1v1h-1zM17,8h1v1h-1zM18,8h1v1h-1zM19,8h1v1h-1zM20,8h1v1h-1zM21,8h1v1h-1zM1,9h1v1h-1zM3,9h1v1h-1zM5,9h1v1h-1zM7,9h1v1h-1zM10,9h1v1h-1zM13,9h1v1h-1zM15,9h1v1h-1zM16,9h1v1h-1zM18,9h1v1h-1zM21,9h1v1h-1zM25,9h1v1h-1zM28,9h1v1h-1zM1,10h1v1h-1zM2,10h1v1h-1zM3,10h1v1h-1zM8,10h1v1h-1zM10,10h1v1h-1zM12,10h1v1h-1zM15,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM21,10h1v1h-1zM22,10h1v1h-1zM23,10h1v1h-1zM26,10h1v1h-1zM29,10h1v1h-1zM3,11h1v1h-1zM4,11h1v1h-1zM5,11h1v1h-1zM6,11h1v1h-1zM7,11h1v1h-1zM10,11h1v1h-1zM12,11h1v1h-1zM13,11h1v1h-1zM14,11h1v1h-1zM21,11h1v1h-1zM22,11h1v1h-1zM23,11h1v1h-1zM25,11h1v1h-1zM27,11h1v1h-1zM28,11h1v1h-1zM29,11h1v1h-1zM2,12h1v1h-1zM3,12h1v1h-1zM4,12h1v1h-1zM5,12h1v1h-1zM9,12h1v1h-1zM10,12h1v1h-1zM12,12h1v1h-1zM13,12h1v1h-1zM16,12h1v1h-1zM18,12h1v1h-1zM22,12h1v1h-1zM23,12h1v1h-1zM24,12h1v1h-1zM28,12h1v1h-1zM3,13h1v1h-1zM4,13h1v1h-1zM5,13h1v1h-1zM6,13h1v1h-1zM7,13h1v1h-1zM8,13h1v1h-1zM10,13h1v1h-1zM11,13h1v1h-1zM12,13h1v1h-1zM17,13h1v1h-1zM18,13h1v1h-1zM22,13h1v1h-1zM23,13h1v1h-1zM24,13h1v1h-1zM26,13h1v1h-1zM28,13h1v1h-1zM29,13h1v1h-1zM2,14h1v1h-1zM3,14h1v1h-1zM5,14h1v1h-1zM6,14h1v1h-1zM11,14h1v1h-1zM14,14h1v1h-1zM16,14h1v1h-1zM17,14h1v1h-1zM21,14h1v1h-1zM23,14h1v1h-1zM26,14h1v1h-1zM29,14h1v1h-1zM3,15h1v1h-1zM7,15h1v1h-1zM8,15h1v1h-1zM9,15h1v1h-1zM11,15h1v1h-1zM12,15h1v1h-1zM15,15h1v1h-1zM16,15h1v1h-1zM17,15h1v1h-1zM19,15h1v1h-1zM23,15h1v1h-1zM24,15h1v1h-1zM25,15h1v1h-1zM26,15h1v1h-1zM28,15h1v1h-1zM29,15h1v1h-1zM1,16h1v1h-1zM4,16h1v1h-1zM6,16h1v1h-1zM9,16h1v1h-1zM11,16h1v1h-1zM14,16h1v1h-1zM15,16h1v1h-1zM17,16h1v1h-1zM18,16h1v1h-1zM19,16h1v1h-1zM20,16h1v1h-1zM23,16h1v1h-1zM25,16h1v1h-1zM26,16h1v1h-1zM28,16h1v1h-1zM1,17h1v1h-1zM5,17h1v1h-1zM6,17h1v1h-1zM7,17h1v1h-1zM10,17h1v1h-1zM12,17h1v1h-1zM13,17h1v1h-1zM15,17h1v1h-1zM16,17h1v1h-1zM18,17h1v1h-1zM21,17h1v1h-1zM22,17h1v1h-1zM23,17h1v1h-1zM26,17h1v1h-1zM28,17h1v1h-1zM29,17h1v1h-1zM3,18h1v1h-1zM4,18h1v1h-1zM8,18h1v1h-1zM12,18h1v1h-1zM13,18h1v1h-1zM15,18h1v1h-1zM16,18h1v1h-1zM21,18h1v1h-1zM22,18h1v1h-1zM23,18h1v1h-1zM26,18h1v1h-1zM27,18h1v1h-1zM29,18h1v1h-1zM1,19h1v1h-1zM3,19h1v1h-1zM5,19h1v1h-1zM6,19h1v1h-1zM7,19h1v1h-1zM8,19h1v1h-1zM9,19h1v1h-1zM11,19h1v1h-1zM12,19h1v1h-1zM14,19h1v1h-1zM18,19h1v1h-1zM22,19h1v1h-1zM24,19h1v1h-1zM25,19h1v1h-1zM28,19h1v1h-1zM29,19h1v1h-1zM2,20h1v1h-1zM3,20h1v1h-1zM4,20h1v1h-1zM8,20h1v1h-1zM9,20h1v1h-1zM10,20h1v1h-1zM11,20h1v1h-1zM12,20h1v1h-1zM13,20h1v1h-1zM16,20h1v1h-1zM18,20h1v1h-1zM19,20h1v1h-1zM21,20h1v1h-1zM23,20h1v1h-1zM26,20h1v1h-1zM28,20h1v1h-1zM1,21h1v1h-1zM4,21h1v1h-1zM5,21h1v1h-1zM7,21h1v1h-1zM10,21h1v1h-1zM17,21h1v1h-1zM18,21h1v1h-1zM19,21h1v1h-1zM21,21h1v1h-1zM22,21h1v1h-1zM23,21h1v1h-1zM24,21h1v1h-1zM25,21h1v1h-1zM9,22h1v1h-1zM13,22h1v1h-1zM14,22h1v1h-1zM16,22h1v1h-1zM17,22h1v1h-1zM21,22h1v1h-1zM25,22h1v1h-1zM27,22h1v1h-1zM28,22h1v1h-1zM29,22h1v1h-1zM1,23h1v1h-1zM2,23h1v1h-1zM3,23h1v1h-1zM4,23h1v1h-1zM5,23h1v1h-1zM6,23h1v1h-1zM7,23h1v1h-1zM11,23h1v1h-1zM15,23h1v1h-1zM16,23h1v1h-1zM17,23h1v1h-1zM18,23h1v1h-1zM20,23h1v1h-1zM21,23h1v1h-1zM23,23h1v1h-1zM25,23h1v1h-1zM26,23h1v1h-1zM28,23h1v1h-1zM29,23h1v1h-1zM1,24h1v1h-1zM7,24h1v1h-1zM14,24h1v1h-1zM15,24h1v1h-1zM17,24h1v1h-1zM18,24h1v1h-1zM21,24h1v1h-1zM25,24h1v1h-1zM26,24h1v1h-1zM28,24h1v1h-1zM29,24h1v1h-1zM1,25h1v1h-1zM3,25h1v1h-1zM4,25h1v1h-1zM5,25h1v1h-1zM7,25h1v1h-1zM9,25h1v1h-1zM11,25h1v1h-1zM12,25h1v1h-1zM15,25h1v1h-1zM16,25h1v1h-1zM17,25h1v1h-1zM18,25h1v1h-1zM21,25h1v1h-1zM22,25h1v1h-1zM23,25h1v1h-1zM24,25h1v1h-1zM25,25h1v1h-1zM28,25h1v1h-1zM1,26h1v1h-1zM3,26h1v1h-1zM4,26h1v1h-1zM5,26h1v1h-1zM7,26h1v1h-1zM11,26h1v1h-1zM12,26h1v1h-1zM13,26h1v1h-1zM15,26h1v1h-1zM16,26h1v1h-1zM18,26h1v1h-1zM20,26h1v1h-1zM25,26h1v1h-1zM27,26h1v1h-1zM1,27h1v1h-1zM3,27h1v1h-1zM4,27h1v1h-1zM5,27h1v1h-1zM7,27h1v1h-1zM9,27h1v1h-1zM11,27h1v1h-1zM12,27h1v1h-1zM14,27h1v1h-1zM20,27h1v1h-1zM21,27h1v1h-1zM24,27h1v1h-1zM25,27h1v1h-1zM26,27h1v1h-1zM29,27h1v1h-1zM1,28h1v1h-1zM7,28h1v1h-1zM11,28h1v1h-1zM14,28h1v1h-1zM15,28h1v1h-1zM16,28h1v1h-1zM17,28h1v1h-1zM18,28h1v1h-1zM21,28h1v1h-1zM25,28h1v1h-1zM28,28h1v1h-1zM1,29h1v1h-1zM2,29h1v1h-1zM3,29h1v1h-1zM4,29h1v1h-1zM5,29h1v1h-1zM6,29h1v1h-1zM7,29h1v1h-1zM9,29h1v1h-1zM12,29h1v1h-1zM13,29h1v1h-1zM14,29h1v1h-1zM15,29h1v1h-1zM17,29h1v1h-1zM18,29h1v1h-1zM20,29h1v1h-1zM21,29h1v1h-1zM25,29h1v1h-1zM26,29h1v1h-1zM28,29h1v1h-1zM29,29h1v1h-1z" fill="#22261f"/></svg></div><div><h5>QR-Code</h5><span class="d-chip">Neu</span></div></div></div></div>
+          </div>
+        </a>
+        <a class="card card--row card--open" href="tools/rechnungsgenerator.html">
+          <h3>Schreibe Rechnungen</h3>
+          <p>Positionen, MwSt. und Zahlungsziel. Dann als PDF speichern.</p>
+          <div class="panel panel--inset" role="img" aria-label="Eine Rechnung mit zwei Positionen und Zahlungsziel">
+            <div class="stage"><div class="at-rise fit"><div class="d-card" aria-hidden="true"><div class="d-card__row"><h5>Rechnung</h5><span class="d-chip">Neu</span></div><div class="d-ln"><span><b>Position 1</b></span><span>19 % MwSt.</span></div><div class="d-ln"><span><b>Position 2</b></span><span>7 % MwSt.</span></div><div class="d-ln"><span><b>Zahlungsziel</b></span><span>14 Tage</span></div></div></div></div>
+          </div>
+        </a>
+        <a class="card card--row card--open" href="tools/pdf-werkzeug.html">
+          <h3>Bearbeite PDFs</h3>
+          <p>Zusammenfügen, Seiten trennen und Dateien verkleinern.</p>
+          <div class="panel panel--inset" role="img" aria-label="Zwei PDF-Dateien werden zu einer zusammengefügt">
+            <div class="stage"><div class="at-rise fit"><div class="d-card" aria-hidden="true"><div class="d-card__row"><h5>PDF</h5><span class="d-chip">Neu</span></div><div class="d-doc"><i></i><span><b>Vertrag.pdf</b></span></div><div class="d-doc"><i></i><span><b>Anhang.pdf</b></span></div><div class="d-doc"><i></i><span><b>Zusammen.pdf</b></span></div></div></div></div>
+          </div>
+        </a>
+        <a class="card card--row card--open" href="tools/bild-kompressor.html">
+          <h3>Verkleinere Bilder</h3>
+          <p>JPG, WebP oder PNG. Mit Vorschau der Dateigröße.</p>
+          <div class="panel panel--inset" role="img" aria-label="Ein Bild vorher und nachher, der Balken nach dem Verkleinern ist kürzer">
+            <div class="stage"><div class="at-rise fit"><div class="d-card" aria-hidden="true"><div class="d-card__row"><h5>Bild</h5><span class="d-chip">Neu</span></div><div class="d-pair"><div><span>Vorher</span><div class="d-bar" style="--v:100%;--d-accent:#a19e96"><i></i></div></div><div><span>Nachher</span><div class="d-bar" style="--v:32%"><i></i></div></div></div></div></div></div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-base" id="privat" aria-labelledby="privat-h">
+    <div class="wrap">
+      <div class="grid priv-grid">
+        <div class="span-6">
+          <div class="d-win d-win--dark" role="img" aria-label="Netzwerkansicht eines Werkzeugs: keine Anfragen an Werbenetzwerke oder Tracker, keine Uploads, keine Cookies">
+            <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>Netzwerk · alle Werkzeuge</span></div>
+            <div class="d-win__body"><div class="d-main"><div class="d-net" aria-hidden="true">
+              <div><span>Anfragen an Werbenetzwerke</span><span class="d-chip">Keine</span></div>
+              <div><span>Anfragen an Tracker</span><span class="d-chip">Keine</span></div>
+              <div><span>Hochgeladene Dateien</span><span class="d-chip">Keine</span></div>
+              <div><span>Cookies</span><span class="d-chip">Keine</span></div>
+              <div><span>Registrierung nötig</span><span class="d-chip">Nein</span></div>
+              <div><span>Wartezeit vor dem Download</span><span class="d-chip">Keine</span></div>
+              <div><span>Schriften und Skripte</span><span class="d-chip">Lokal</span></div>
+            </div></div></div>
+          </div>
+        </div>
+        <div class="span-5 start-8 stack-5 priv-text">
+          <h2 id="privat-h">Nichts davon bei uns. <span class="muted">Werkzeuge sind keine Werbeflächen.</span></h2>
+          <p class="t-lead">Alle Werkzeuge sind gratis. Ohne Konto, ohne Anzeigen, ohne Tracking.</p>
+          <p>Keine Pop-ups und keine Pflicht-Wartezeit. Beworben wird nur unsere eigene App, in einem kleinen Hinweis am unteren Rand. Unsere Tools rechnen in deinem Browser, was du eingibst oder hineinziehst, bleibt auf deinem Gerät.</p>
+          <p><a class="link" href="grundsaetze.html">Unsere Grundsätze lesen</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-label="Fußbereich">
+  <div class="wrap">
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><img class="brand-logo" src="assets/brand/logo-160.png" width="44" height="44" alt="">Sumpfsoftwarestudio</a>
+          <p class="footer__lede">Werkzeuge ohne Fremdwerbung.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Tools</h3><ul><li><a href="tools/qr-code.html">QR-Code</a></li><li><a href="tools/rechnungsgenerator.html">Rechnung</a></li><li><a href="tools/pdf-werkzeug.html">PDF</a></li><li><a href="tools/bild-kompressor.html">Bild</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Studio</h3><ul><li><a href="wer-sind-wir.html">Wer wir sind</a></li><li><a href="grundsaetze.html">Grundsätze</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Ixilotl</h3><ul><li><a href="https://ixilotl.de">Zur App</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Rechtliches</h3><ul><li><a href="impressum.html">Impressum</a></li><li><a href="datenschutz.html">Datenschutz</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Sumpfsoftwarestudio</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+<aside class="ixi-banner" aria-label="Hinweis auf Ixilotl">
+  <span>In eigener Sache: <strong>Ixilotl</strong>, die Einmaleins-App für Kinder. Ohne Werbung, ohne Abo.</span>
+  <a class="ixi-go" href="https://ixilotl.de">Zur Ixilotl-Website</a>
+  <a class="ixi-go" href="https://play.google.com/store/apps/details?id=com.ixilotl.ixilotl">Zum Playstore</a>
+</aside>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script src="report.js" defer></script>
 </body>
 </html>
