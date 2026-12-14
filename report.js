@@ -36,4 +36,10 @@
     window.location.href=url;
   });
   document.body.appendChild(a);
+  /* Alle anderen mailto-Links (Kontaktadresse) öffnen das Mailprogramm ebenfalls direkt. */
+  document.addEventListener('click',function(e){
+    var l=e.target.closest&&e.target.closest('a[href^="mailto:"]');
+    if(!l||l===a||e.defaultPrevented)return;
+    e.preventDefault();window.location.href=l.getAttribute('href');
+  });
 })();
