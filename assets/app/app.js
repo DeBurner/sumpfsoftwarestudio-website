@@ -18,6 +18,12 @@ const P = {
   menu:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
   back:'<path d="m15 5-7 7 7 7"/>',
   sliders:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+  list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  euro:'<path d="M18 7a6 6 0 1 0 0 10M4 10h9M4 14h9"/>',
+  check:'<path d="m5 12 5 5 9-10"/>',
   shield:'<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/>'
 };
 export const Icon = ({n}) => html`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML=${{__html: P[n] || ''}}/>`;
@@ -74,7 +80,7 @@ export function Shell({title, current, back = '../index.html#tools', bar, stage,
     ${cur && html`<section class="sheet" role="tabpanel" key=${cur}>${panels[cur]}</section>`}
     ${tabs.length > 1 && html`<nav class="dock" role="tablist" aria-label="Funktionen">
       ${tabs.map(t => html`<button type="button" role="tab" aria-selected=${cur === t.id} onClick=${() => setTab(cur === t.id && !wide ? null : t.id)}>
-        <${Icon} n=${t.icon}/><span>${t.label}</span></button>`)}
+        <${Icon} n=${t.icon}/><span>${t.label}</span>${t.badge ? html`<i class="tabbadge">${t.badge}</i>` : null}</button>`)}
     </nav>`}
     ${menu && html`<${Menu} tool=${title} current=${current} onClose=${() => setMenu(false)}/>`}
   </div>`;
@@ -92,6 +98,17 @@ export const Swatch = ({label, v, set, presets}) => html`<div><div class="lbl">$
   <input type="color" value=${v} aria-label=${label + ' frei wählen'} onInput=${e => set(e.target.value)}/><output>${v}</output></div></div>`;
 export const Range = ({label, v, set, min, max, unit = ''}) => html`<${Field} label=${label + ': ' + v + unit}><input class="rng" type="range" min=${min} max=${max} value=${v} onInput=${e => set(+e.target.value)}/><//>`;
 export const Toggle = ({label, v, set}) => html`<label class="tog"><input type="checkbox" checked=${v} onChange=${e => set(e.target.checked)}/>${label}</label>`;
+
+/* Hinweise, die nach einigen Sekunden von selbst verschwinden */
+export function useToast() {
+  const [msg, setMsg] = useState({t: '', ok: false});
+  const timer = useRef();
+  const say = useCallback((t, ok = false) => {
+    clearTimeout(timer.current); setMsg({t, ok});
+    if (t && ok) timer.current = setTimeout(() => setMsg({t: '', ok: false}), 6000);
+  }, []);
+  return [msg, say];
+}
 
 export function register(swPath) {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register(swPath).catch(() => {});

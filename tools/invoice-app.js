@@ -1,0 +1,227 @@
+/* Rechnungsgenerator als App. Rechenkern und PDF-Erzeugung: invoice-core.js (window.INV). Alles läuft im Browser. */
+import {html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Toggle, useToast, register} from '../assets/app/app.js';
+
+const MKEY = 'sw-inv-mode', DKEY = 'sw-inv-draft', RKEY = 'sw-inv-remember';
+const rd = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const wr = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* Gespeicherte oder geladene Daten sicher in die Grundform einpassen */
+function merge(d) {
+  const base = INV.blank();
+  ['sender', 'rec', 'inv'].forEach(g => { if (d[g]) Object.keys(base[g]).forEach(k => { if (d[g][k] != null) base[g][k] = typeof base[g][k] === 'boolean' ? !!d[g][k] : String(d[g][k]).slice(0, 400); }); });
+  base.items = (Array.isArray(d.items) ? d.items : []).slice(0, 200).map(x => { const n = INV.newItem(); Object.keys(n).forEach(k => { if (x && x[k] != null) n[k] = String(x[k]).slice(0, 400); }); return n; });
+  if (!base.items.length) base.items = [INV.newItem()];
+  if (base.inv.mode === 'normal' && base.inv.klein) base.inv.mode = 'klein';
+  return base;
+}
+function initial() {
+  if (rd(RKEY) === '1') { try { const d = JSON.parse(rd(DKEY) || 'null'); if (d && d.sender && d.items) return merge(d); } catch (e) {} }
+  return INV.blank();
+}
+function save(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+let pdfjsP = null;
+const lib = () => pdfjsP || (pdfjsP = import('./lib/pdf.min.js').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.js', location.href).href; return m; }));
+
+function Items({st, adv, setSt, c, focus}) {
+  const box = useRef();
+  const upd = (i, k, v) => setSt(p => { const n = clone(p); n.items[i][k] = v; return n; });
+  const mutate = fn => setSt(p => { const n = clone(p); fn(n.items); return n; });
+  useEffect(() => {
+    if (!focus || !box.current) return;
+    const el = box.current.children[focus.i]; if (!el) return;
+    el.scrollIntoView({block: 'nearest', behavior: 'smooth'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200);
+    const t = el.querySelector('textarea'); if (t) t.focus({preventScroll: true});
+  }, [focus]);
+  const nv = INV.noVat();
+  return html`<div>
+    <p class="hint">Tippe in der Vorschau auf eine Zeile, um sie hier zu korrigieren.</p>
+    <div ref=${box}>${st.items.map((it, i) => {
+      const r = c.rows[i];
+      return html`<div class="itm" key=${i}>
+        <div class="top"><span class="no">${i + 1}</span>
+          <textarea rows="1" maxlength="400" placeholder="Beschreibung der Leistung" aria-label=${'Beschreibung Zeile ' + (i + 1)} value=${it.desc} onInput=${e => upd(i, 'desc', e.target.value)}/></div>
+        <div class="g3">
+          <${Text} label="Menge" inputmode="decimal" v=${it.qty} set=${v => upd(i, 'qty', v)}/>
+          <${Text} label=${st.inv.gross && !nv ? 'Preis brutto' : 'Preis netto'} inputmode="decimal" v=${it.price} set=${v => upd(i, 'price', v)}/>
+          ${adv ? html`<${Text} label="Einheit" placeholder="Std." v=${it.unit} set=${v => upd(i, 'unit', v)}/>` : html`<div class="fld"><span>Summe</span><div class="tot" style="padding-top:10px">${INV.eur(r ? r.net : 0)} €</div></div>`}
+        </div>
+        ${adv && html`<div class="g3">
+          <${Text} label="Rabatt %" inputmode="decimal" placeholder="0" v=${it.disc} set=${v => upd(i, 'disc', v)}/>
+          ${!nv ? html`<${Pick} label="MwSt" v=${it.vat} set=${v => upd(i, 'vat', v)} opts=${[['', 'Standard'], ['19', '19 %'], ['7', '7 %'], ['0', '0 %']]}/>` : html`<div/>`}
+          <div class="fld"><span>Summe</span><div class="tot" style="padding-top:10px">${INV.eur(r ? r.net : 0)} €</div></div></div>`}
+        <div class="bot"><span class="ctl">
+          <button class="ib sm" type="button" aria-label="Nach oben" disabled=${i === 0} onClick=${() => mutate(a => { [a[i - 1], a[i]] = [a[i], a[i - 1]]; })}>↑</button>
+          <button class="ib sm" type="button" aria-label="Nach unten" disabled=${i === st.items.length - 1} onClick=${() => mutate(a => { [a[i + 1], a[i]] = [a[i], a[i + 1]]; })}>↓</button>
+          <button class="ib sm" type="button" aria-label="Zeile kopieren" onClick=${() => mutate(a => { a.splice(i + 1, 0, clone(a[i])); })}>⧉</button></span>
+          <button class="ib sm" type="button" aria-label="Zeile löschen" onClick=${() => mutate(a => { if (a.length === 1) a[0] = INV.newItem(); else a.splice(i, 1); })}>✕</button></div>
+      </div>`;
+    })}</div>
+    <button class="btn alt sm full" type="button" onClick=${() => setSt(p => { const n = clone(p); n.items.push(INV.newItem()); return n; })}>+ Zeile hinzufügen</button>
+  </div>`;
+}
+
+function App() {
+  const [adv, setAdv] = useState(() => rd(MKEY) === 'advanced');
+  const [st, setSt] = useState(initial);
+  const [logo, setLogo] = useState(null);
+  const [tab, setTab] = useState('sender');
+  const [remember, setRemember] = useState(() => rd(RKEY) === '1');
+  const [msg, say] = useToast();
+  const [busy, setBusy] = useState(false);
+  const [focus, setFocus] = useState(null);
+  const [rev, setRev] = useState(0);
+  const [pvErr, setPvErr] = useState(false);
+  const paper = useRef(), logoRef = useRef(), jsonRef = useRef(), tok = useRef(0);
+
+  INV.setCtx(st, adv ? 'advanced' : 'simple', logo && logo.bytes, logo && logo.type);
+  const c = INV.calc(), hints = INV.hints(), bad = hints.bad, open = INV.openAmount(c), I = st.inv, S = st.sender, R = st.rec;
+  const ang = I.type === 'Angebot', gut = I.type === 'Gutschrift', nv = INV.noVat();
+
+  const u = path => v => setSt(p => { const n = clone(p); INV.set(n, path, v); return n; });
+  const setMode = v => setSt(p => { const n = clone(p); n.inv.mode = v; n.inv.klein = v !== 'normal'; return n; });
+  const fld = (label, path, props = {}) => { const id = props.id; return html`<${Text} label=${label} v=${INV.get(st, path) ?? ''} set=${u(path)} class=${id && bad[id] ? 'warn' : ''} ...${props}/>`; };
+
+  useEffect(() => { wr(MKEY, adv ? 'advanced' : 'simple'); }, [adv]);
+  useEffect(() => { if (remember) wr(DKEY, JSON.stringify(st)); }, [st, remember]);
+  useEffect(() => { const f = () => setRev(n => n + 1); let t; const g = () => { clearTimeout(t); t = setTimeout(f, 300); }; addEventListener('resize', g); return () => removeEventListener('resize', g); }, []);
+
+  /* Vorschau: PDF bauen, mit pdf.js in Bilder verwandeln */
+  const key = JSON.stringify(st) + adv + (logo ? logo.bytes.byteLength : 0) + rev;
+  useEffect(() => {
+    const my = ++tok.current;
+    const t = setTimeout(async () => {
+      try {
+        INV.setCtx(st, adv ? 'advanced' : 'simple', logo && logo.bytes, logo && logo.type);
+        const b = await INV.buildPdf(); if (my !== tok.current) return;
+        const m = await lib();
+        const task = m.getDocument({data: new Uint8Array(b.bytes.slice(0)), standardFontDataUrl: new URL('./lib/standard_fonts/', location.href).href, wasmUrl: new URL('./lib/wasm/', location.href).href, isEvalSupported: false});
+        const pdf = await task.promise, host = paper.current; if (!host) return;
+        const cw = Math.max(240, Math.min(640, host.parentElement.clientWidth - 4)), dpr = Math.min(2, window.devicePixelRatio || 1), frag = document.createDocumentFragment();
+        for (let p = 1; p <= pdf.numPages; p++) {
+          if (my !== tok.current) { task.destroy(); return; }
+          const page = await pdf.getPage(p), v1 = page.getViewport({scale: 1}), sc = cw / v1.width, v = page.getViewport({scale: sc * dpr});
+          const w = document.createElement('div'); w.className = 'pgp'; w.style.width = cw + 'px';
+          const cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+          await page.render({canvas: cv, viewport: v, background: 'white'}).promise; w.appendChild(cv);
+          b.hits.filter(h => h.page === p - 1).forEach(h => {
+            const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'hit';
+            bt.style.top = ((b.h - h.y) * sc) + 'px'; bt.style.height = (h.h * sc) + 'px'; bt.style.width = '100%';
+            bt.setAttribute('aria-label', 'Zeile ' + (h.idx + 1) + ' korrigieren');
+            bt.onclick = () => { setTab('items'); setFocus({i: h.idx, n: Date.now()}); };
+            w.appendChild(bt);
+          });
+          frag.appendChild(w); page.cleanup();
+        }
+        if (my !== tok.current) return;
+        host.innerHTML = ''; host.appendChild(frag); task.destroy(); setPvErr(false);
+      } catch (e) { if (my === tok.current) setPvErr(true); }
+    }, 350);
+    return () => clearTimeout(t);
+  }, [key]);
+
+  const fname = ext => 'Rechnung_' + (I.no.trim().replace(/[\\/:*?"<>|\s]+/g, '-') || 'neu') + '.' + ext;
+  async function download() {
+    setBusy(true);
+    try {
+      INV.setCtx(st, adv ? 'advanced' : 'simple', logo && logo.bytes, logo && logo.type);
+      const b = await INV.buildPdf(); save(new Blob([b.bytes], {type: 'application/pdf'}), fname('pdf'));
+      say(hints.length ? 'PDF gespeichert. Achtung: ' + hints.length + ' Hinweis(e), siehe „Mehr“.' : 'PDF gespeichert.', !hints.length);
+    } catch (e) { say('Das PDF konnte nicht erstellt werden.'); }
+    setBusy(false);
+  }
+  function pickLogo(e) {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (f.size > 2 * 1024 * 1024) return say('Das Logo ist größer als 2 MB.');
+    f.arrayBuffer().then(b => {
+      const x = new Uint8Array(b); let type;
+      if (x[0] === 0x89 && x[1] === 0x50) type = 'png'; else if (x[0] === 0xFF && x[1] === 0xD8) type = 'jpg'; else return say('Bitte ein PNG oder JPG wählen.');
+      setLogo({bytes: b, type, name: f.name}); say('');
+    });
+  }
+  function loadJson(e) {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    f.text().then(t => { const o = JSON.parse(t), d = o && o.data; if (!d || !d.sender || !d.items) throw 0; setSt(merge(d)); say('Rechnungsdaten geladen.', true); })
+      .catch(() => say('Die Datei ist keine passende Rechnungsdatei.'));
+  }
+  const incNo = () => { const v = I.no, m = /(\d+)(\D*)$/.exec(v); if (!m) return; u('inv.no')(v.slice(0, m.index) + String(+m[1] + 1).padStart(m[1].length, '0') + m[2]); };
+  const fmtIban = e => { const v = e.target.value.replace(/\s/g, '').toUpperCase(); if (/^[A-Z0-9]+$/.test(v)) u('sender.iban')(v.replace(/(.{4})/g, '$1 ').trim()); };
+
+  const taxKeys = adv ? ['normal', 'klein', 'rc', 'eu', 'export'] : ['normal', 'klein']; if (!taxKeys.includes(I.mode)) taxKeys.push(I.mode);
+
+  const panels = {
+    sender: html`<div>
+      ${fld('Name oder Firma', 'sender.name', {id: 's-name', autocomplete: 'organization', maxlength: 80})}
+      ${fld('Straße und Hausnummer', 'sender.street', {id: 's-street', autocomplete: 'street-address', maxlength: 80})}
+      <div class="g-zip">${fld('PLZ', 'sender.zip', {id: 's-zip', inputmode: 'numeric', maxlength: 10})}${fld('Ort', 'sender.city', {id: 's-city', maxlength: 60})}</div>
+      ${fld('Steuernummer oder USt-IdNr.', 'sender.tax', {id: 's-tax', maxlength: 30})}
+      ${adv && fld('USt-IdNr. (zusätzlich)', 'sender.vatId', {id: 's-vat', maxlength: 30})}
+      <${Text} label="IBAN" v=${S.iban} set=${u('sender.iban')} onChange=${fmtIban} class=${bad['s-iban'] ? 'warn' : ''} maxlength="40" autocomplete="off" placeholder="DE00 0000 0000 0000 0000 00"/>
+      ${adv && html`<div class="g2">${fld('BIC', 'sender.bic', {id: 's-bic', maxlength: 14})}${fld('Bank', 'sender.bank', {maxlength: 50})}</div>
+        <div class="g2">${fld('E-Mail', 'sender.email', {id: 's-mail', maxlength: 60, inputmode: 'email'})}${fld('Telefon', 'sender.phone', {maxlength: 30, inputmode: 'tel'})}</div>
+        <input ref=${logoRef} class="sr" type="file" accept="image/png,image/jpeg" onChange=${pickLogo} tabindex="-1"/>
+        <div class="g2" style="margin-bottom:14px"><button class="btn alt sm" type="button" onClick=${() => logoRef.current.click()}>${logo ? 'Logo ändern' : 'Logo wählen'}</button>
+          <button class="btn alt sm" type="button" disabled=${!logo} onClick=${() => setLogo(null)}>Logo entfernen</button></div>`}
+      <${Pick} label="Umsatzsteuer-Fall" v=${I.mode} set=${setMode} opts=${taxKeys.map(k => [k, INV.TAX[k][0]])}/>
+    </div>`,
+    rec: html`<div>
+      ${fld('Name oder Firma', 'rec.name', {id: 'r-name', maxlength: 80})}
+      ${adv && fld('Zusatz (z. B. „z. Hd. Frau Müller“)', 'rec.extra', {maxlength: 80})}
+      ${fld('Straße und Hausnummer', 'rec.street', {id: 'r-street', maxlength: 80})}
+      <div class="g-zip">${fld('PLZ', 'rec.zip', {id: 'r-zip', inputmode: 'numeric', maxlength: 10})}${fld('Ort', 'rec.city', {id: 'r-city', maxlength: 60})}</div>
+      ${adv && html`<div class="g2">${fld('Kundennummer', 'rec.no', {maxlength: 30})}${fld('USt-IdNr. Kunde', 'rec.vatId', {id: 'r-vat', maxlength: 30})}</div>`}
+    </div>`,
+    inv: html`<div>
+      ${adv && html`<${Pick} label="Art des Dokuments" v=${I.type} set=${u('inv.type')} opts=${['Rechnung', 'Abschlagsrechnung', 'Schlussrechnung', 'Gutschrift', 'Angebot'].map(x => [x, x])}/>`}
+      <div class="with-btn">${fld(ang ? 'Angebotsnummer' : gut ? 'Gutschriftnummer' : 'Rechnungsnummer', 'inv.no', {id: 'i-no', maxlength: 30})}
+        <button class="ib" type="button" aria-label="Nummer um 1 erhöhen" onClick=${incNo}><${Icon} n="plus"/></button></div>
+      ${fld('Datum', 'inv.date', {id: 'i-date', type: 'date'})}
+      ${adv && fld('Ihre Referenz oder Bezug', 'inv.ref', {maxlength: 60})}
+      ${adv && fld('Leistungsdatum oder -zeitraum', 'inv.service', {maxlength: 60, placeholder: 'z. B. März 2026'})}
+      <div class="g2"><${Pick} label="Umsatzsteuer" v=${I.vat} set=${u('inv.vat')} disabled=${nv} opts=${[['19', '19 %'], ['7', '7 %'], ['0', '0 %']]}/>
+        ${fld(ang ? 'Gültigkeit (Tage)' : 'Zahlungsziel (Tage)', 'inv.days', {type: 'number', inputmode: 'numeric', min: 0, max: 365})}</div>
+      ${adv && html`<${Toggle} label="Preise inklusive MwSt eingeben (brutto)" v=${!!I.gross} set=${u('inv.gross')}/>
+        <${Area} label="Text oben" v=${I.intro} set=${u('inv.intro')} maxlength="300" placeholder="z. B. Vielen Dank für Ihren Auftrag." style="min-height:70px"/>
+        <${Area} label="Text unten" v=${I.outro} set=${u('inv.outro')} maxlength="300" placeholder="z. B. Ich freue mich auf die weitere Zusammenarbeit." style="min-height:70px"/>`}
+    </div>`,
+    items: html`<${Items} st=${st} adv=${adv} setSt=${setSt} c=${c} focus=${focus}/>`,
+    pay: html`<div>
+      <${Pick} label="Stand der Zahlung" v=${I.pay} set=${u('inv.pay')} opts=${[['open', 'Noch offen'], ['paid', 'Betrag bereits erhalten'], ['anz', 'Anzahlung erhalten']]}/>
+      ${I.pay !== 'open' && html`<div class="g2">${I.pay === 'anz' ? fld('Anzahlung (€)', 'inv.anz', {id: 'i-anz', inputmode: 'decimal'}) : html`<div/>`}${fld('Erhalten am', 'inv.payDate', {type: 'date'})}</div>
+        ${adv && fld('Zahlungsart (z. B. „per Überweisung“)', 'inv.payMethod', {maxlength: 40})}`}
+      <${Toggle} label="GiroCode (QR zum Bezahlen) auf der Rechnung" v=${I.giro !== false} set=${u('inv.giro')}/>
+      <p class="hint">Der Kunde scannt den Code mit seiner Banking-App. Betrag, IBAN und Verwendungszweck sind schon ausgefüllt (EPC-QR). Braucht eine gültige IBAN.</p>
+    </div>`,
+    more: html`<div>
+      <ul class="hl" aria-live="polite">${hints.length ? hints.map(h => html`<li class=${h.sev === 'bad' ? 'bad' : ''}>${h.t}</li>`)
+        : html`<li class="okk">Alle üblichen Pflichtangaben sind eingetragen und die Prüfungen sind in Ordnung. Lies die Rechnung trotzdem vor dem Versand noch einmal durch.</li>`}</ul>
+      ${adv && html`<div class="lbl">Daten</div>
+        <${Toggle} label="Eingaben auf diesem Gerät merken" v=${remember} set=${v => { setRemember(v); if (v) { wr(RKEY, '1'); wr(DKEY, JSON.stringify(st)); } else { try { localStorage.removeItem(RKEY); localStorage.removeItem(DKEY); } catch (e) {} } }}/>
+        <input ref=${jsonRef} class="sr" type="file" accept="application/json,.json" onChange=${loadJson} tabindex="-1"/>
+        <div class="g2"><button class="btn alt sm" type="button" onClick=${() => save(new Blob([JSON.stringify({sumpfsoftware: 'rechnung', version: 1, data: st}, null, 2)], {type: 'application/json'}), fname('json'))}>Daten sichern</button>
+          <button class="btn alt sm" type="button" onClick=${() => jsonRef.current.click()}>Daten laden</button></div>
+        <button class="btn alt sm full" type="button" style="margin-top:8px" onClick=${() => { if (confirm('Alle Eingaben löschen und neu beginnen?')) { setSt(INV.blank()); setLogo(null); say(''); } }}>Neu beginnen</button>
+        <p class="hint" style="margin-top:8px">Mit der Datei kannst du eine fertige Rechnung später noch einmal öffnen und Zeilen korrigieren.</p>`}
+      <p class="safe"><${Icon} n="shield"/><span>Deine Angaben bleiben auf deinem Gerät und werden nicht hochgeladen. Der Generator ersetzt keine Steuerberatung, du bleibst für die Angaben verantwortlich. Das PDF ist keine E-Rechnung (XRechnung oder ZUGFeRD).</span></p>
+    </div>`
+  };
+  const tabs = [{id: 'sender', label: 'Absender', icon: 'user'}, {id: 'rec', label: 'Kunde', icon: 'mail'}, {id: 'inv', label: 'Beleg', icon: 'doc'},
+    {id: 'items', label: 'Posten', icon: 'list'}, ...(ang || gut ? [] : [{id: 'pay', label: 'Zahlung', icon: 'euro'}]), {id: 'more', label: 'Mehr', icon: 'check', badge: hints.length}];
+
+  const sumText = !c.gross ? 'Noch keine Beträge' : (open !== c.gross ? 'Noch zu zahlen ' + INV.eur(open) + ' €' : 'Gesamt ' + INV.eur(c.gross) + ' €') + (nv ? '' : ' · MwSt ' + INV.eur(c.vatSum) + ' €');
+  const stage = html`<${Fragment}>
+    ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
+    <div class="work">${pvErr && html`<p class="hint" style="text-align:center">Die Vorschau konnte nicht erstellt werden.</p>`}<div class="paper" ref=${paper}></div></div>
+    <div><p class="meta">${sumText}</p>
+      <div class="row2" style="margin-top:8px"><button class="btn" type="button" disabled=${busy} onClick=${download}><${Icon} n="download"/>PDF speichern</button></div></div>
+  <//>`;
+  const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => setAdv(!adv)} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
+  return html`<${Shell} title="Rechnung" current="rechnungsgenerator.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${setTab}/>`;
+}
+const Fragment = ({children}) => children;
+render(html`<${App}/>`, document.getElementById('app'));
+register('../sw.js');
