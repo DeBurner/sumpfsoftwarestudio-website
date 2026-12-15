@@ -54,6 +54,7 @@ function Menu({tool, current, onClose}) {
       <h2>Tools</h2>
       ${NAV.map(([t, h]) => html`<a href=${h} aria-current=${h === current ? 'page' : null}>${t}</a>`)}
       <h2>Mehr</h2>
+      <a href="https://ixilotl.de" style="display:block;line-height:1.3;padding:10px 12px"><span>Ixilotl, die Einmaleins-App für Kinder</span><br><small style="font-weight:400;color:var(--muted)">In eigener Sache: ohne Werbung, ohne Abo</small></a>
       <a href="../wer-sind-wir.html">Wer wir sind</a>
       <a href="../datenschutz.html">Datenschutz</a>
       <a href="../impressum.html">Impressum</a>
