@@ -1,0 +1,98 @@
+/* Gemeinsame Bausteine der Sumpfsoftwarestudio-Tool-Apps (Preact + htm, lokal, ohne Build). */
+import {html, render, useState, useEffect, useRef, useMemo, useCallback} from './vendor/preact-htm.js';
+export {html, render, useState, useEffect, useRef, useMemo, useCallback};
+
+const P = {
+  link:'<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0"/><path d="M12 20h.01"/>',
+  card:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M15 9h3M15 13h3"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  stack:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  download:'<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
+  share:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/>',
+  menu:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+  back:'<path d="m15 5-7 7 7 7"/>',
+  sliders:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  shield:'<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/>'
+};
+export const Icon = ({n}) => html`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML=${{__html: P[n] || ''}}/>`;
+
+/* Breites Fenster? Dann ist immer ein Reiter offen. */
+function useWide() {
+  const q = useMemo(() => matchMedia('(min-width:900px)'), []);
+  const [w, setW] = useState(q.matches);
+  useEffect(() => { const f = () => setW(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, [q]);
+  return w;
+}
+
+const NAV = [
+  ['Startseite','../index.html'], ['QR-Code','qr-code.html'], ['Rechnung','rechnungsgenerator.html'],
+  ['Bild-Kompressor','bild-kompressor.html'], ['PDF-Werkzeug','pdf-werkzeug.html']
+];
+export function reportHref(tool) {
+  const L = ['Hallo,','','ich habe auf '+tool+' einen Fehler gefunden.','','Was ist passiert?','(bitte hier beschreiben)','','Was hast du erwartet?','','',
+    '--- Automatisch eingetragene Angaben ---','Es werden keine Dateien, Bilder, Eingaben oder Inhalte aus dem Tool mitgeschickt.','',
+    'Seite: '+tool,'Browser: '+navigator.userAgent,'Fenstergröße: '+innerWidth+' x '+innerHeight,'Zeit: '+new Date().toLocaleString('de-DE'),'--- Ende der Angaben ---'];
+  return 'mailto:info@sumpfsoftware.de?subject='+encodeURIComponent('Fehler: '+tool)+'&body='+encodeURIComponent(L.join('\r\n'));
+}
+
+function Menu({tool, current, onClose}) {
+  useEffect(() => { const k = e => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  return html`<div class="scrim" onClick=${e => e.target === e.currentTarget && onClose()}>
+    <div class="menu" role="dialog" aria-label="Menü">
+      <h2>Tools</h2>
+      ${NAV.map(([t, h]) => html`<a href=${h} aria-current=${h === current ? 'page' : null}>${t}</a>`)}
+      <h2>Mehr</h2>
+      <a href="../wer-sind-wir.html">Wer wir sind</a>
+      <a href="../datenschutz.html">Datenschutz</a>
+      <a href="../impressum.html">Impressum</a>
+      <a href=${reportHref(tool)} onClick=${e => { e.preventDefault(); location.href = reportHref(tool); }}>Fehler melden</a>
+    </div>
+  </div>`;
+}
+
+/* tabs: [{id,label,icon}], panels: {id: vnode}, tab: gewählt oder null (zu) */
+export function Shell({title, current, back = '../index.html#tools', bar, stage, tabs, panels, tab, setTab}) {
+  const wide = useWide();
+  const [menu, setMenu] = useState(false);
+  const ids = tabs.map(t => t.id);
+  let cur = ids.includes(tab) ? tab : null;
+  if (tabs.length === 1 || (wide && !cur)) cur = ids[0];
+  return html`<div class="app">
+    <header class="bar">
+      <a class="ib" href=${back} aria-label="Zurück zu den Tools"><${Icon} n="back"/></a>
+      <h1>${title}</h1><div class="grow"></div>
+      ${bar}
+      <button class="ib" type="button" aria-label="Menü" onClick=${() => setMenu(true)}><${Icon} n="menu"/></button>
+    </header>
+    <main class="stage">${stage}</main>
+    ${cur && html`<section class="sheet" role="tabpanel" key=${cur}>${panels[cur]}</section>`}
+    ${tabs.length > 1 && html`<nav class="dock" role="tablist" aria-label="Funktionen">
+      ${tabs.map(t => html`<button type="button" role="tab" aria-selected=${cur === t.id} onClick=${() => setTab(cur === t.id && !wide ? null : t.id)}>
+        <${Icon} n=${t.icon}/><span>${t.label}</span></button>`)}
+    </nav>`}
+    ${menu && html`<${Menu} tool=${title} current=${current} onClose=${() => setMenu(false)}/>`}
+  </div>`;
+}
+
+/* Bedienelemente */
+export const Field = ({label, children}) => html`<label class="fld"><span>${label}</span>${children}</label>`;
+export const Text = ({label, v, set, ...r}) => html`<${Field} label=${label}><input value=${v} onInput=${e => set(e.target.value)} ...${r}/><//>`;
+export const Area = ({label, v, set, ...r}) => html`<${Field} label=${label}><textarea value=${v} onInput=${e => set(e.target.value)} ...${r}/><//>`;
+export const Pick = ({label, v, set, opts, ...r}) => html`<${Field} label=${label}><select value=${v} onChange=${e => set(e.target.value)} ...${r}>${opts.map(([k, t]) => html`<option value=${k}>${t}</option>`)}</select><//>`;
+export const Seg = ({label, v, set, opts, disabled}) => html`<div>${label && html`<div class="lbl">${label}</div>`}<div class="seg" role="group" aria-label=${label}>
+  ${opts.map(([k, t]) => html`<button type="button" disabled=${disabled} aria-pressed=${String(v) === String(k)} onClick=${() => set(k)}>${t}</button>`)}</div></div>`;
+export const Swatch = ({label, v, set, presets}) => html`<div><div class="lbl">${label}</div><div class="sw">
+  ${presets.map(c => html`<button type="button" class="dot" style=${'background:' + c} aria-label=${c} aria-pressed=${v.toLowerCase() === c} onClick=${() => set(c)}></button>`)}
+  <input type="color" value=${v} aria-label=${label + ' frei wählen'} onInput=${e => set(e.target.value)}/><output>${v}</output></div></div>`;
+export const Range = ({label, v, set, min, max, unit = ''}) => html`<${Field} label=${label + ': ' + v + unit}><input class="rng" type="range" min=${min} max=${max} value=${v} onInput=${e => set(+e.target.value)}/><//>`;
+export const Toggle = ({label, v, set}) => html`<label class="tog"><input type="checkbox" checked=${v} onChange=${e => set(e.target.checked)}/>${label}</label>`;
+
+export function register(swPath) {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register(swPath).catch(() => {});
+}
