@@ -79,6 +79,8 @@ function App() {
   const [focus, setFocus] = useState(null);
   const [rev, setRev] = useState(0);
   const [pvErr, setPvErr] = useState(false);
+  const [full, setFull] = useState(false);
+  const built = useRef({key: '', b: null});
   const paper = useRef(), logoRef = useRef(), jsonRef = useRef(), tok = useRef(0);
 
   INV.setCtx(st, adv ? 'advanced' : 'simple', logo && logo.bytes, logo && logo.type);
@@ -94,17 +96,21 @@ function App() {
   useEffect(() => { const f = () => setRev(n => n + 1); let t; const g = () => { clearTimeout(t); t = setTimeout(f, 300); }; addEventListener('resize', g); return () => removeEventListener('resize', g); }, []);
 
   /* Vorschau: PDF bauen, mit pdf.js in Bilder verwandeln */
-  const key = JSON.stringify(st) + adv + (logo ? logo.bytes.byteLength : 0) + rev;
+  const dataKey = JSON.stringify(st) + adv + (logo ? logo.bytes.byteLength : 0);
+  const key = dataKey + '|' + rev + '|' + full;
   useEffect(() => {
     const my = ++tok.current;
     const t = setTimeout(async () => {
       try {
         INV.setCtx(st, adv ? 'advanced' : 'simple', logo && logo.bytes, logo && logo.type);
-        const b = await INV.buildPdf(); if (my !== tok.current) return;
+        const b = built.current.key === dataKey ? built.current.b : await INV.buildPdf(); if (my !== tok.current) return;
+        built.current = {key: dataKey, b};
         const m = await lib();
         const task = m.getDocument({data: new Uint8Array(b.bytes.slice(0)), standardFontDataUrl: new URL('./lib/standard_fonts/', location.href).href, wasmUrl: new URL('./lib/wasm/', location.href).href, isEvalSupported: false});
         const pdf = await task.promise, host = paper.current; if (!host) return;
-        const cw = Math.max(240, Math.min(640, host.parentElement.clientWidth - 4)), dpr = Math.min(2, window.devicePixelRatio || 1), frag = document.createDocumentFragment();
+        const box = host.parentElement, aw = box.clientWidth - 4, ah = box.clientHeight - 4;
+        /* Vollansicht: ganze Seite sichtbar (Breite und Höhe), sonst Breite des Fensters */
+        const cw = full ? Math.max(200, Math.min(aw, ah * (b.w / b.h), 900)) : Math.max(240, Math.min(640, aw)), dpr = Math.min(2, window.devicePixelRatio || 1), frag = document.createDocumentFragment();
         for (let p = 1; p <= pdf.numPages; p++) {
           if (my !== tok.current) { task.destroy(); return; }
           const page = await pdf.getPage(p), v1 = page.getViewport({scale: 1}), sc = cw / v1.width, v = page.getViewport({scale: sc * dpr});
@@ -115,7 +121,7 @@ function App() {
             const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'hit';
             bt.style.top = ((b.h - h.y) * sc) + 'px'; bt.style.height = (h.h * sc) + 'px'; bt.style.width = '100%';
             bt.setAttribute('aria-label', 'Zeile ' + (h.idx + 1) + ' korrigieren');
-            bt.onclick = () => { setTab('items'); setFocus({i: h.idx, n: Date.now()}); };
+            bt.dataset.idx = h.idx;
             w.appendChild(bt);
           });
           frag.appendChild(w); page.cleanup();
@@ -123,10 +129,17 @@ function App() {
         if (my !== tok.current) return;
         host.innerHTML = ''; host.appendChild(frag); task.destroy(); setPvErr(false);
       } catch (e) { if (my === tok.current) setPvErr(true); }
-    }, 350);
+    }, built.current.key === dataKey ? 20 : 350);
     return () => clearTimeout(t);
   }, [key]);
 
+  /* Vorschau antippen: Vollansicht an/aus. In der Vollansicht führt eine angetippte Zeile zur Korrektur. */
+  const onPreview = e => {
+    const hit = e.target && e.target.closest && e.target.closest('.hit');
+    if (full && hit) { setFull(false); setTab('items'); setFocus({i: +hit.dataset.idx, n: Date.now()}); return; }
+    setFull(f => !f);
+  };
+  useEffect(() => { if (!full) return; const k = e => { if (e.key === 'Escape') setFull(false); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [full]);
   const fname = ext => 'Rechnung_' + (I.no.trim().replace(/[\\/:*?"<>|\s]+/g, '-') || 'neu') + '.' + ext;
   async function download() {
     setBusy(true);
@@ -222,12 +235,13 @@ function App() {
   const sumText = !c.gross ? 'Noch keine Beträge' : (open !== c.gross ? 'Noch zu zahlen ' + INV.eur(open) + ' €' : 'Gesamt ' + INV.eur(c.gross) + ' €') + (nv ? '' : ' · MwSt ' + INV.eur(c.vatSum) + ' €');
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
-    <div class="work">${pvErr && html`<p class="hint" style="text-align:center">Die Vorschau konnte nicht erstellt werden.</p>`}<div class="paper" ref=${paper}></div></div>
+    <div class="work" role="button" tabindex="0" aria-label=${full ? 'Vorschau verkleinern' : 'Vorschau in Vollansicht'} onClick=${onPreview} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPreview(e); } }}>${pvErr && html`<p class="hint" style="text-align:center">Die Vorschau konnte nicht erstellt werden.</p>`}<div class="paper" ref=${paper}></div></div>
     <div><p class="meta">${sumText}</p>
+      <p class="pvhint">${full ? 'Antippen zum Verkleinern, eine Zeile antippen zum Korrigieren' : 'Vorschau antippen für die Vollansicht'}</p>
       <div class="row2" style="margin-top:8px"><button class="btn" type="button" disabled=${busy} onClick=${download}><${Icon} n="download"/>PDF speichern</button></div></div>
   <//>`;
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => setAdv(!adv)} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
-  return html`<${Shell} title="Rechnung" current="rechnungsgenerator.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${setTab}/>`;
+  return html`<${Shell} title="Rechnung" current="rechnungsgenerator.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${setTab} full=${full}/>`;
 }
 const Fragment = ({children}) => children;
 render(html`<${App}/>`, document.getElementById('app'));
