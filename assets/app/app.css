@@ -173,3 +173,13 @@ noscript p{padding:24px}
 .hl li.bad{background:#fdecea;border-color:#e3a5a0;color:#8c1d18}
 .hl li.okk{background:#e6f1ea;border-color:#b6d3c2;color:var(--moss-d)}
 @media(max-width:899px) and (max-height:520px){.sheet{max-height:calc(100dvh - 118px - var(--sat))}}
+
+/* Vollansicht der Vorschau: Bühne füllt alles, Optionen und Leiste ruhen (bleiben aber erhalten) */
+.app.is-full{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"bar" "stage"}
+.app.is-full .sheet,.app.is-full .dock{display:none}
+.work[role=button]{cursor:zoom-in}
+.app.is-full .work[role=button]{cursor:zoom-out}
+.pvhint{margin:0;text-align:center;font-size:.74rem;color:var(--muted)}
+
+.paper{width:max-content;min-width:100%}
+.app.is-full .work{touch-action:pan-x pan-y}
