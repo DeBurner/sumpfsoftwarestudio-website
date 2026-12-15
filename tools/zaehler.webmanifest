@@ -1,0 +1,19 @@
+{
+  "name": "Wort- und Zeichen-Zähler – Sumpfsoftwarestudio",
+  "short_name": "Zähler",
+  "description": "Wörter, Zeichen und Lesezeit zählen. Alles im Browser.",
+  "lang": "de",
+  "start_url": "./wort-zaehler.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efe9e0",
+  "theme_color": "#efe9e0",
+  "icons": [
+    {
+      "src": "../assets/brand/logo-600.png",
+      "sizes": "600x600",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

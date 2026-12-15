@@ -19,6 +19,7 @@ Der Inhaber spricht Deutsch und delegiert technische Entscheidungen ("Aufwand da
 - `tools/<name>.html`: dünne Hülle (`<div id="app">`, Kernskripte, `<script type="module" src="<name>-app.js">`, Manifest-Link, `viewport-fit=cover,interactive-widget=resizes-content`). Vorlage: `tools/qr-code.html`.
 - `tools/<name>-app.js`: die App (UI). Rechenkerne liegen getrennt und ohne UI: `qr-core.js` (`window.QR`), `zip-store.js` (`ZipStore`), `invoice-core.js` (`window.INV`), pdf-lib global `PDFLib`, pdf.js dynamisch aus `tools/lib/`.
 - `tools/<name>.webmanifest`: PWA je Tool. `sw.js` (Root): Service Worker, Seiten network-first, Dateien stale-while-revalidate, Cache-Name `sw-apps-vN`.
+- Gemeinsame Helfer der Tool-Apps: `tools/common.js` (`save`, `copyText`, `parseNum`, `fmtNum`, `fmtBytes`, `rd`/`wr` für `sw-`-Schlüssel). Weitere Tools: `heic-zu-jpg` (`heic-core.js`, libheif in `tools/lib`, lädt erst beim ersten Foto), `bild-pdf`, `passwort-generator`, `wort-zaehler`, `einheiten-umrechner`, `datumsrechner`, `prozent-rechner`, `json-formatter` (jeweils `<name>-core.js` ohne UI, testbar in Node).
 - Weitere: `report.js` ("Fehler melden" als kleiner Footer-Link, öffnet nur `mailto:`), `wipe.js` (`window.swWipe()`), `banner.js/.css`.
 
 ## App-Muster (so sehen alle Tools aus)
@@ -46,7 +47,7 @@ Der Inhaber spricht Deutsch und delegiert technische Entscheidungen ("Aufwand da
 3. `tools/<name>.webmanifest` aus `qr.webmanifest` ableiten.
 4. `sw.js`: neue Dateien in `CORE` aufnehmen und den Cache-Namen hochzählen (`sw-apps-vN`).
 5. `NAV` in `assets/app/app.js` (Menü) ergänzen.
-6. Startseite: neue `<a class="app-tile">` in `index.html` (Icon-Badge, Name, eine kurze Zeile) und Eintrag in der Footer-Liste "Tools"; Überschrift "Vier Werkzeuge" anpassen. 2x2-Raster bleibt, bei ungerader Zahl letzte Kachel nicht strecken.
+6. Startseite: neue `<a class="app-tile">` in `index.html` (Icon-Badge, Name, eine kurze Zeile) und Eintrag in der Footer-Liste "Tools"; Überschrift "Zwölf Werkzeuge" (Anzahl) anpassen. 2x2-Raster bleibt, bei ungerader Zahl letzte Kachel nicht strecken.
 7. `datenschutz.html`, ggf. `grundsaetze.html`, `wer-sind-wir.html` aktualisieren (Anzahl der Tools, Speicherungen).
 8. Testen (siehe unten), dann Branch pushen und fragen, ob live gestellt werden soll.
 

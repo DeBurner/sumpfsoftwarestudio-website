@@ -1,0 +1,19 @@
+{
+  "name": "Datums- und Altersrechner – Sumpfsoftwarestudio",
+  "short_name": "Datum",
+  "description": "Tage, Alter und Werktage berechnen. Alles im Browser.",
+  "lang": "de",
+  "start_url": "./datumsrechner.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efe9e0",
+  "theme_color": "#efe9e0",
+  "icons": [
+    {
+      "src": "../assets/brand/logo-600.png",
+      "sizes": "600x600",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
