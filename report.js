@@ -2,15 +2,14 @@
 (function(){
   var ADDR='info@sumpfsoftware.de';
   var css=document.createElement('style');
-  css.textContent='.sw-report{position:fixed;right:14px;bottom:74px;z-index:60;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:99px;background:#f8f5ef;color:#22261f;border:1.5px solid #2e5b44;font:600 .92rem/1.2 "Instrument Sans",system-ui,sans-serif;text-decoration:none;box-shadow:0 6px 18px rgba(34,38,31,.18);transition:transform .15s,background .15s,color .15s}'+
-  '.sw-report:hover{transform:translateY(-2px);background:#2e5b44;color:#fff}.sw-report:active{transform:translateY(0)}'+
-  '.sw-report:focus-visible{outline:3px solid #2e5b44;outline-offset:2px}.sw-report svg{width:18px;height:18px}'+
-  '@media(max-width:560px){.sw-report{bottom:150px;right:10px;padding:8px 14px}}@media print{.sw-report{display:none}}';
+  css.textContent='.sw-report{display:inline-block;color:inherit;opacity:.75;font-size:.85rem;text-decoration:underline;text-underline-offset:3px;margin:0 0 0 14px}'+
+  '.sw-report:hover{opacity:1}.sw-report:focus-visible{outline:2px solid currentColor;outline-offset:3px;opacity:1}'+
+  '.sw-report--solo{display:block;text-align:center;margin:18px 0 calc(78px + env(safe-area-inset-bottom))}@media print{.sw-report{display:none}}';
   document.head.appendChild(css);
   var a=document.createElement('a');
   a.className='sw-report';a.href='mailto:'+ADDR;
   a.setAttribute('aria-label','Fehler melden (öffnet dein Mailprogramm mit vorbereiteter Nachricht)');
-  a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Fehler melden';
+  a.textContent='Fehler melden';
   a.addEventListener('click',function(e){
     var d=document.documentElement,mode=document.body&&document.body.getAttribute('data-mode');
     var tool=(document.title||'').replace(/\s*[–-]\s*Sumpfsoftwarestudio\s*$/,'')||'Startseite';
@@ -35,7 +34,8 @@
     e.preventDefault();
     window.location.href=url;
   });
-  document.body.appendChild(a);
+  var host=document.querySelector('footer nav[aria-label="Rechtliches"]')||document.querySelector('footer nav')||document.querySelector('footer');
+  if(host){host.appendChild(a)}else{a.className+=' sw-report--solo';document.body.appendChild(a)}
   /* Alle anderen mailto-Links (Kontaktadresse) öffnen das Mailprogramm ebenfalls direkt. */
   document.addEventListener('click',function(e){
     var l=e.target.closest&&e.target.closest('a[href^="mailto:"]');
