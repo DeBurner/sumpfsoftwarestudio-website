@@ -1,7 +1,7 @@
-/* Ixilotl-Hinweis: pro Besuch höchstens einmal, erst nach ein paar Sekunden oder beim Scrollen, schließbar (30 Tage Ruhe). */
+/* Ixilotl-Hinweis: pro Besuch höchstens einmal, erst nach ein paar Sekunden oder beim Scrollen, schließbar (7 Tage Ruhe). */
 (function(){
   var el=document.querySelector('.ixi-banner');if(!el)return;
-  var HIDE='sw-ixi-hide',SEEN='sw-ixi-seen',DAYS=30;
+  var HIDE='sw-ixi-hide',SEEN='sw-ixi-seen',DAYS=7;
   function get(s,k){try{return s.getItem(k)}catch(e){return null}}
   function put(s,k,v){try{s.setItem(k,v)}catch(e){}}
   if(+get(localStorage,HIDE)>Date.now()||get(sessionStorage,SEEN)){el.remove();return}
