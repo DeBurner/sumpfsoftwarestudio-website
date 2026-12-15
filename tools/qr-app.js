@@ -1,5 +1,5 @@
 /* QR-Code-Generator als App. Rechenkern: qr-core.js (window.QR), ZIP: zip-store.js. Alles läuft im Browser. */
-import {html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Seg, Swatch, Range, Toggle, register} from '../assets/app/app.js';
+import {html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Seg, Swatch, Range, Toggle, useToast, register} from '../assets/app/app.js';
 
 const TYPES = [
   ['text','Text','link'], ['tel','Telefon','phone'], ['mail','E-Mail','mail'], ['wifi','WLAN','wifi'], ['vcard','Kontakt','card'], ['event','Termin','cal']
@@ -93,7 +93,8 @@ function App() {
   const [o, setO] = useState(() => ({...O0, ...store.get(OKEY, {})}));
   const [logo, setLogo] = useState(null);
   const [tab, setTab] = useState('content');
-  const [msg, setMsg] = useState({t: '', ok: false});
+  const [msg, say] = useToast();
+  const setMsg = ({t, ok}) => say(t, ok);
   const [meta, setMeta] = useState('');
   const [valid, setValid] = useState(false);
   const [hist, setHist] = useState(() => store.get(HKEY, []));
@@ -175,7 +176,7 @@ function App() {
     setBusy(false);
   }
   const loadHist = e => { setF(p => ({...p, ...e.f})); setTypeRaw(e.t); setTab('content'); };
-  const clearHist = () => { setHist([]); store.set(HKEY, []); };
+  const clearHist = () => { setHist([]); store.set(HKEY, []); setMsg({t: 'Verlauf gelöscht.', ok: true}); };
   const jsonRef = useRef();
   const backup = () => save(new Blob([JSON.stringify({sumpfsoftware: 'qr', version: 1, options: o, history: hist}, null, 2)], {type: 'application/json'}), 'qr-code-daten.json');
   function restore(e) {
@@ -222,8 +223,9 @@ function App() {
       <p class="hint" style="margin-top:10px">Farben, Muster, Logo und Größe gelten für alle Codes.</p></div>`,
     hist: html`<div>
       ${hist.length ? html`<ul class="list">${hist.map(e => html`<li><button type="button" onClick=${() => loadHist(e)}><span>${e.label}</span><em>${(TYPES.find(x => x[0] === e.t) || [])[1] || ''}</em></button></li>`)}</ul>
-        <button class="btn alt sm" type="button" onClick=${clearHist}>Verlauf löschen</button>`
+        `
         : html`<p class="hint">Hier erscheinen deine letzten Codes, sobald du einen speicherst. Sie bleiben nur auf diesem Gerät. Passwörter werden nie gespeichert.</p>`}
+      <button class="btn alt sm full" type="button" disabled=${!hist.length} onClick=${clearHist}>Verlauf löschen</button>
       <div class="lbl" style="margin-top:14px">Daten</div>
       <input ref=${jsonRef} class="sr" type="file" accept="application/json,.json" onChange=${restore} tabindex="-1"/>
       <div class="g2"><button class="btn alt sm" type="button" onClick=${backup}>Daten sichern</button><button class="btn alt sm" type="button" onClick=${() => jsonRef.current.click()}>Daten laden</button></div>
