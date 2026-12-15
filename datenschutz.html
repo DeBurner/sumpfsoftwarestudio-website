@@ -60,6 +60,10 @@
     <p>Der QR-Code-Generator speichert auf deinem Gerät (im sogenannten Local Storage deines Browsers) zwei Dinge: welchen Modus du zuletzt gewählt hast (Einfach oder Fortgeschritten) und, wenn du einen Code lädst, eine Liste der letzten acht Codes unter „Zuletzt erstellt“. WLAN-Passwörter werden dabei nicht gespeichert. Diese Angaben verlassen dein Gerät nicht. Du kannst die Liste jederzeit mit „Verlauf löschen“ entfernen oder die Website-Daten in den Einstellungen deines Browsers löschen.</p>
     <p>Der Hinweis auf Ixilotl speichert auf deinem Gerät zwei Dinge: im Local Storage den Zeitpunkt, bis zu dem er nach dem Wegklicken ausgeblendet bleibt (sieben Tage), und im Session Storage, dass er in diesem Besuch schon gezeigt wurde. Beides bleibt auf deinem Gerät, enthält keine persönlichen Angaben und wird nicht an uns oder Dritte gesendet. Du kannst es jederzeit in den Einstellungen deines Browsers löschen, dann erscheint der Hinweis beim nächsten Besuch wieder.</p>
     <p>Der QR-Code-Generator merkt sich außerdem deine zuletzt gewählten Stil-Einstellungen (Farben, Muster, Größe, Fehlerkorrektur), damit du sie nicht jedes Mal neu einstellen musst. Der Inhalt deiner Codes wird dabei nicht gespeichert.</p>
+    <h3>Gespeicherte Daten löschen</h3>
+    <p>Alles, was diese Website auf deinem Gerät ablegt (Einstellungen, Entwürfe, Verlauf, Ausblend-Zeitpunkt des Hinweises, Offline-Kopien der Tools), kannst du mit einem Klick entfernen. Das betrifft nur diese Website, andere Seiten und deine Browserdaten bleiben unberührt. In den Tools findest du denselben Knopf im Menü (⋯).</p>
+    <p><button type="button" id="wipe" class="btn alt">Gespeicherte Daten löschen</button> <span id="wipe-msg" role="status"></span></p>
+    <p>Du kannst es auch von Hand erledigen. Wichtig: Der Local Storage zählt im Browser nicht zum „Cache“. Ein reines Leeren des Caches reicht deshalb meist nicht. Lösche stattdessen die „Cookies und Websitedaten“ (Firefox: „Cookies und Website-Daten“, Safari: „Websitedaten“) für <strong>sumpfsoftwarestudio.de</strong>. Das geht in den Einstellungen deines Browsers unter Datenschutz beziehungsweise Websiteeinstellungen, oft auch direkt über das Schloss-Symbol neben der Adresse. Auf dem Handy findest du die Einstellung in der Browser-App unter „Datenschutz“ oder „Verlauf löschen“.</p>
     <p>Die Speicherung dient allein dazu, die von dir genutzte Funktion bereitzustellen (§ 25 Abs. 2 Nr. 2 TDDDG). Eine Einwilligung ist dafür nicht nötig.</p>
 
     <h2>5. Kontakt per E-Mail</h2>
@@ -90,7 +94,9 @@
   <a class="ixi-go" href="https://ixilotl.de">Zur Ixilotl-Website</a>
   <a class="ixi-go" href="https://play.google.com/store/apps/details?id=com.ixilotl.ixilotl">Zum Playstore</a>
 </aside>
+<script src="wipe.js" defer></script>
 <script src="report.js" defer></script>
 <script src="banner.js" defer></script>
+<script>document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("wipe");if(!b)return;b.addEventListener("click",async function(){if(!confirm("Alle auf diesem Gerät gespeicherten Daten dieser Website löschen?"))return;await window.swWipe();document.getElementById("wipe-msg").textContent="Gelöscht. Der Hinweis auf Ixilotl kann beim nächsten Besuch wieder erscheinen."})})</script>
 </body>
 </html>

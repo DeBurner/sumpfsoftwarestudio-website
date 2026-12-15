@@ -47,6 +47,12 @@ export function reportHref(tool) {
   return 'mailto:info@sumpfsoftware.de?subject='+encodeURIComponent('Fehler: '+tool)+'&body='+encodeURIComponent(L.join('\r\n'));
 }
 
+async function wipeData() {
+  [localStorage, sessionStorage].forEach(st => { try { Object.keys(st).filter(k => k.indexOf('sw-') === 0).forEach(k => st.removeItem(k)); } catch (e) {} });
+  try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.indexOf('sw-') === 0).map(k => caches.delete(k))); } } catch (e) {}
+  try { if (navigator.serviceWorker) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } } catch (e) {}
+}
+
 function Menu({tool, current, onClose}) {
   useEffect(() => { const k = e => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   return html`<div class="scrim" onClick=${e => e.target === e.currentTarget && onClose()}>
@@ -58,6 +64,7 @@ function Menu({tool, current, onClose}) {
       <a href="../wer-sind-wir.html">Wer wir sind</a>
       <a href="../datenschutz.html">Datenschutz</a>
       <a href="../impressum.html">Impressum</a>
+      <a href="#" onClick=${async e => { e.preventDefault(); if (confirm('Alle auf diesem Gerät gespeicherten Daten dieser Website löschen (Einstellungen, Entwürfe, Verlauf, Offline-Kopien)? Die Seite lädt danach neu.')) { await wipeData(); location.reload(); } }}>Gespeicherte Daten löschen</a>
       <a href=${reportHref(tool)} onClick=${e => { e.preventDefault(); location.href = reportHref(tool); }}>Fehler melden</a>
     </div>
   </div>`;
