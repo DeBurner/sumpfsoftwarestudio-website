@@ -1,0 +1,19 @@
+{
+  "name": "JSON-Formatter – Sumpfsoftwarestudio",
+  "short_name": "JSON",
+  "description": "JSON formatieren und prüfen. Alles im Browser.",
+  "lang": "de",
+  "start_url": "./json-formatter.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efe9e0",
+  "theme_color": "#efe9e0",
+  "icons": [
+    {
+      "src": "../assets/brand/logo-600.png",
+      "sizes": "600x600",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

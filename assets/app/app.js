@@ -24,7 +24,20 @@ const P = {
   list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   euro:'<path d="M18 7a6 6 0 1 0 0 10M4 10h9M4 14h9"/>',
   check:'<path d="m5 12 5 5 9-10"/>',
-  shield:'<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/>'
+  shield:'<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/>',
+  type:'<path d="M4 6V4h16v2M12 4v16M9 20h6"/>',
+  ruler:'<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
+  percent:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+  braces:'<path d="M9 4C6 4 6 6 6 8s0 4-3 4c3 0 3 2 3 4s0 4 3 4M15 4c3 0 3 2 3 4s0 4 3 4c-3 0-3 2-3 4s0 4-3 4"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+  refresh:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
+  swap:'<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  docimg:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><circle cx="10" cy="12" r="1.3"/><path d="m8 19 3-3 2 2 2-2 1 1"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  sparkle:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>'
 };
 export const Icon = ({n}) => html`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML=${{__html: P[n] || ''}}/>`;
 
@@ -38,7 +51,9 @@ function useWide() {
 
 const NAV = [
   ['Startseite','../index.html'], ['QR-Code','qr-code.html'], ['Rechnung','rechnungsgenerator.html'],
-  ['Bild-Kompressor','bild-kompressor.html'], ['PDF-Werkzeug','pdf-werkzeug.html']
+  ['Bild-Kompressor','bild-kompressor.html'], ['PDF-Werkzeug','pdf-werkzeug.html'], ['HEIC zu JPG','heic-zu-jpg.html'], ['Bild und PDF','bild-pdf.html'],
+  ['Passwort','passwort-generator.html'], ['Wort-Zähler','wort-zaehler.html'], ['Einheiten','einheiten-umrechner.html'],
+  ['Datum und Alter','datumsrechner.html'], ['Prozent','prozent-rechner.html'], ['JSON','json-formatter.html']
 ];
 export function reportHref(tool) {
   const L = ['Hallo,','','ich habe auf '+tool+' einen Fehler gefunden.','','Was ist passiert?','(bitte hier beschreiben)','','Was hast du erwartet?','','',

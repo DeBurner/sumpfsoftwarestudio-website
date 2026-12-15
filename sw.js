@@ -1,9 +1,17 @@
 /* Offline-Fähigkeit der Tool-Apps. Nur eigene Dateien, nichts Fremdes, nichts wird gesendet. */
-const V = 'sw-apps-v2';
+const V = 'sw-apps-v3';
 const CORE = ['tools/qr-code.html','tools/qr-app.js','tools/qr-core.js','tools/zip-store.js','tools/qr.webmanifest',
   'tools/bild-kompressor.html','tools/bild-app.js','tools/bild.webmanifest',
   'tools/pdf-werkzeug.html','tools/pdf-app.js','tools/pdf.webmanifest','tools/lib/pdf-lib.min.js',
   'tools/rechnungsgenerator.html','tools/invoice-app.js','tools/invoice-core.js','tools/rechnung.webmanifest',
+  'tools/common.js','tools/heic-zu-jpg.html','tools/heic-app.js','tools/heic-core.js','tools/heic.webmanifest',
+  'tools/bild-pdf.html','tools/bildpdf-app.js','tools/bildpdf.webmanifest',
+  'tools/passwort-generator.html','tools/passwort-app.js','tools/passwort-core.js','tools/passwort.webmanifest',
+  'tools/wort-zaehler.html','tools/zaehler-app.js','tools/zaehler-core.js','tools/zaehler.webmanifest',
+  'tools/einheiten-umrechner.html','tools/einheiten-app.js','tools/einheiten-core.js','tools/einheiten.webmanifest',
+  'tools/datumsrechner.html','tools/datum-app.js','tools/datum-core.js','tools/datum.webmanifest',
+  'tools/prozent-rechner.html','tools/prozent-app.js','tools/prozent-core.js','tools/prozent.webmanifest',
+  'tools/json-formatter.html','tools/json-app.js','tools/json-core.js','tools/json.webmanifest',
   'assets/app/app.js','assets/app/app.css','assets/app/vendor/preact-htm.js','assets/fonts/fonts.css','assets/brand/logo-160.png','assets/brand/logo-600.png'];
 const base = new URL('./', self.location).href;
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(p => base + p))).then(() => self.skipWaiting())); });

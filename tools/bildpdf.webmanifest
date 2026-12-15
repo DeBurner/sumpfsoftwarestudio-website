@@ -1,0 +1,19 @@
+{
+  "name": "Bild und PDF – Sumpfsoftwarestudio",
+  "short_name": "Bild und PDF",
+  "description": "Bilder zu PDF, PDF-Seiten zu Bildern. Alles im Browser.",
+  "lang": "de",
+  "start_url": "./bild-pdf.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efe9e0",
+  "theme_color": "#efe9e0",
+  "icons": [
+    {
+      "src": "../assets/brand/logo-600.png",
+      "sizes": "600x600",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
