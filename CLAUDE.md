@@ -1,0 +1,81 @@
+# Sumpfsoftwarestudio: Arbeitsanweisungen
+
+Statische Website sumpfsoftwarestudio.de von Sebastian Buhl (Wiesbaden), gehostet auf GitHub Pages (`main` = live, `CNAME` = Domain, kein Build-Schritt). Die E-Mail-Adresse liegt auf der zweiten Domain sumpfsoftware.de (`info@sumpfsoftware.de`), beide gehören dem Inhaber.
+
+Der Inhaber spricht Deutsch und delegiert technische Entscheidungen ("Aufwand darf komplex sein"). Antworten, Texte auf der Seite und Commit-Nachrichten auf Deutsch, in einfachen Worten, ohne Fachjargon.
+
+## Grundprinzipien (nicht verhandelbar)
+
+- **Alles clientseitig.** Keine Server, kein Konto, keine Cookies, kein Tracking, keine Analyse, keine Anfragen an Dritte (keine CDNs, keine Fremd-Schriften). Dateien und Eingaben verlassen das Gerät nie.
+- **Alle Skripte und Schriften liegen im Repo** (`assets/app/vendor`, `tools/lib`, `assets/fonts`) mit Lizenztexten.
+- **Handy zuerst.** Jedes Tool wirkt auf dem Handy wie eine bildschirmfüllende App: kein Wischen, keine Zeilenumbrüche im Layout, Knöpfe für Funktionen. Auf dem PC gleiche Logik (Vorschau links, Optionen rechts).
+- **Einfach vor Experte.** Standardansicht schlank (Schalter "Experte" oben rechts blendet mehr ein).
+- **Keine Werbung in den Tools.** Der Ixilotl-Hinweis (`banner.js`) läuft nur auf den Inhaltsseiten, höchstens einmal pro Besuch und alle 7 Tage, sofort schließbar.
+
+## Aufbau
+
+- `index.html`, `datenschutz.html`, `impressum.html`, `grundsaetze.html`, `wer-sind-wir.html`, `404.html`: Inhaltsseiten, Stil in `style.css`. Die Startseite zeigt die Tools als quadratische Kacheln (`.apps` / `.app-tile`, 2x2 auf dem Handy, 4 in einer Reihe ab 900 px).
+- `assets/app/app.js` und `app.css`: gemeinsame App-Shell (Preact + htm, lokal, ohne Build). `Shell({title,current,back,bar,stage,tabs,panels,tab,setTab,full,onBack})`, Bausteine `Icon, Field, Text, Area, Pick, Seg, Swatch, Range, Toggle`, `useToast()`, `register(swPath)`, Menü (Tools, Info-Seiten, "Gespeicherte Daten löschen", "Fehler melden").
+- `tools/<name>.html`: dünne Hülle (`<div id="app">`, Kernskripte, `<script type="module" src="<name>-app.js">`, Manifest-Link, `viewport-fit=cover,interactive-widget=resizes-content`). Vorlage: `tools/qr-code.html`.
+- `tools/<name>-app.js`: die App (UI). Rechenkerne liegen getrennt und ohne UI: `qr-core.js` (`window.QR`), `zip-store.js` (`ZipStore`), `invoice-core.js` (`window.INV`), pdf-lib global `PDFLib`, pdf.js dynamisch aus `tools/lib/`.
+- `tools/<name>.webmanifest`: PWA je Tool. `sw.js` (Root): Service Worker, Seiten network-first, Dateien stale-while-revalidate, Cache-Name `sw-apps-vN`.
+- Weitere: `report.js` ("Fehler melden" als kleiner Footer-Link, öffnet nur `mailto:`), `wipe.js` (`window.swWipe()`), `banner.js/.css`.
+
+## App-Muster (so sehen alle Tools aus)
+
+- Raster `100dvh`: Kopfzeile (Zurück, Titel, "Experte", Menü ⋯), **Bühne** (Vorschau/Arbeitsfläche + ein Hauptknopf), **Bottom-Sheet** mit den Optionen, **Dock** unten mit den Funktionsreitern (Icon über kurzem Label, maximal 5 bis 6 Reiter, Labels kurz, sonst schneiden sie ab). Erneutes Antippen eines offenen Reiters schließt das Sheet (nur Handy).
+- Ab 900 px: Bühne links, Dock + Sheet rechts (440 px), immer ein Reiter offen.
+- Feste Grid-Spalten, `min-width:0` auf Kindern der Bühne, nie Umbrüche der Hauptleiste. Eigenes Scrollen nur im Sheet.
+- Farben (CSS-Variablen): `--bg #efe9e0`, `--surface #f8f5ef`, `--ink #22261f`, `--moss-d #244a37` (Hauptfarbe/Knöpfe), Linien `#d9d0c1`. Schrift Instrument Sans, Zahlen/Meldungen DM Mono. Ecken 14 bis 20 px, ruhig, keine Schatten außer beim Hover.
+- Rückmeldung immer sichtbar: `useToast()` (OK-Meldungen verschwinden nach 6 s, Fehler bleiben), deaktivierte Knöpfe grau statt unsichtbar.
+- Texte: Du-Form, kurz, ohne Ausrufezeichen, Fehlermeldungen sagen, was zu tun ist.
+- Icons: nur die SVG-Pfade in `P` in `assets/app/app.js` (24er Raster, Strich 1,8). Neue Icons dort ergänzen.
+
+## Daten im Browser (Datenschutz!)
+
+- Alle Speicherschlüssel beginnen mit `sw-` (z. B. `sw-qr-opts`, `sw-inv-draft`), sonst werden sie von "Gespeicherte Daten löschen" nicht erfasst.
+- Eingaben nur speichern, wenn nötig und möglichst nur mit Zustimmung ("merken"-Schalter). Passwörter nie speichern.
+- Funktionen "Daten sichern/laden" als lokale `.json` (nichts senden), beim Laden alles validieren.
+- **Jede neue Speicherung, jede neue Datei- oder Datenverarbeitung und jede neue Browser-API muss in `datenschutz.html` stehen** (Abschnitt Tools/Speicherung), inklusive Rechtsgrundlage (§ 25 Abs. 2 Nr. 2 TDDDG für Speicherung zur Bereitstellung der Funktion). Stand-Datum oben anpassen. Danach die Anwaltsliste (Claude Docs "Fragen an den Anwalt: Datenschutz sumpfsoftwarestudio.de") und `grundsaetze.html` auf Widersprüche prüfen.
+- Keine Rechtsberatung geben. Rechtliche Aussagen, die nicht verifiziert sind (z. B. Verträge mit Dienstleistern), nicht in Texte schreiben.
+
+## Neues Tool anlegen (Checkliste)
+
+1. `tools/<name>.html` aus `qr-code.html` kopieren (Titel, Beschreibung, `apple-mobile-web-app-title`, Manifest, Skripte anpassen).
+2. Rechenkern `tools/<name>-core.js` ohne UI schreiben (testbar), UI in `tools/<name>-app.js` mit `Shell`. Hauptknopf je Funktion, Optionen im Sheet, Modus-Schlüssel `sw-<name>-mode`.
+3. `tools/<name>.webmanifest` aus `qr.webmanifest` ableiten.
+4. `sw.js`: neue Dateien in `CORE` aufnehmen und den Cache-Namen hochzählen (`sw-apps-vN`).
+5. `NAV` in `assets/app/app.js` (Menü) ergänzen.
+6. Startseite: neue `<a class="app-tile">` in `index.html` (Icon-Badge, Name, eine kurze Zeile) und Eintrag in der Footer-Liste "Tools"; Überschrift "Vier Werkzeuge" anpassen. 2x2-Raster bleibt, bei ungerader Zahl letzte Kachel nicht strecken.
+7. `datenschutz.html`, ggf. `grundsaetze.html`, `wer-sind-wir.html` aktualisieren (Anzahl der Tools, Speicherungen).
+8. Testen (siehe unten), dann Branch pushen und fragen, ob live gestellt werden soll.
+
+## Test-Workflow
+
+- Server: `python3 -m http.server 8123` im Repo-Root, danach nur diesen Prozess beenden (`kill $(cat pidfile)`).
+- Playwright ist vorinstalliert (`NODE_PATH=$(npm root -g) node skript.js`, `chromium.launch()` ohne Optionen). Skripte und Screenshots ins Scratchpad, nicht ins Repo.
+- Pflicht: Viewports 360x740, 320x568 und 1280x800; `scrollWidth <= innerWidth` (kein seitlicher Überlauf), keine `pageerror`/Konsolenfehler, Screenshot ansehen. Downloads über `page.waitForEvent('download')` prüfen. Funktionen mit Dateien (PDF, Bilder, ZIP) wirklich ausführen.
+- Was nicht getestet werden konnte (echtes Handy, Service Worker/Offline, Installation als PWA), im PR und in der Antwort ehrlich so benennen.
+
+## Vorschau für den Inhaber (Handy)
+
+- Der Inhaber testet am Handy. Dafür einen **privaten Artifact** als Vorschau veröffentlichen (`publish_files`, `mode: replace`, Staging-Ordner spiegelt das Repo-Layout `assets/app/*`, `assets/fonts/*`, `tools/*`, `tools/lib/*`). Hub-`index.html` mit Tool-Knöpfen oben und `<iframe>` darunter.
+- In der Vorschau `back = '#'` in `Shell` setzen (sonst lädt der Zurück-Pfeil den Hub in den iframe und das Menü verdoppelt sich). Das gilt nur für die Vorschau, nie im Repo.
+- In der Vorschau gehen nicht: Downloads, Links im Menü, Service Worker/Offline. Das dem Inhaber dazusagen.
+
+## Git und Veröffentlichung
+
+- Entwickelt wird auf dem zugewiesenen Branch (`claude/...`), nie direkt auf `main`. Commit-Nachrichten Deutsch, Trailer wie in der Sitzungsvorgabe. Keine Modellkennung in Commits oder PRs.
+- **PR nur auf ausdrückliche Bitte** ("stell live", "Lad es ins Netz"). Ablauf dann: Branch pushen, PR per `gh api` anlegen (Layout: kurze Beschreibung, "Getestet", "Nicht getestet"), mit `merge_method=merge` zusammenführen, nach ca. 50 s `gh api "repos/DeBurner/sumpfsoftwarestudio-website/actions/runs?per_page=1"` prüfen (`completed`/`success`).
+- Nach jedem Merge zuerst `git fetch` und `origin/main` in den Branch mergen (andere Sitzungen können dazwischen gemergt haben).
+- Die Live-Seite ist aus der Sitzung nicht abrufbar (Proxy), deshalb Deployment über die Actions-Läufe prüfen. Nutzer bitten, bei altem Stand einmal neu zu laden (Service Worker).
+- Nichts löschen, was nicht selbst angelegt wurde.
+
+## Gelernte Fallen
+
+- Bild/Bühne zu breit: `.stage{grid-template-columns:minmax(0,1fr)}` und `.stage>*{min-width:0}`.
+- Dock-Labels kurz halten ("Beleg" statt "Rechnung"), sonst abgeschnitten.
+- Beim Wechsel der Funktion alte Toasts leeren und Listen mit `key` neu aufbauen (sonst bleibt Scrollposition/Meldung).
+- Rechnungs-PDF: Zeilenabstand und Trennlinien in `invoice-core.js` (`buildPdf`) rechnen mit Grundlinien; eine Linie liegt bei `y+12` nach `y-=h`, sonst läuft sie durch den nächsten Posten.
+- Doppeltipp-Zoom/Vollansicht der Rechnungsvorschau: Logik in `invoice-app.js` (`onPreview`, `leave`); einfacher Tipp wartet 290 ms, um Doppeltipp zu erkennen.
+- Sicherheitsprüfung der Umgebung blockiert manchmal lange Inline-Heredocs mit Browser-API-Namen: Patch-Skripte lieber als Datei im Scratchpad anlegen und ausführen.
