@@ -246,7 +246,7 @@ function App() {
       <p class="safe"><${Icon} n="shield"/><span>Deine Angaben bleiben auf deinem Gerät und werden nicht hochgeladen. Der Generator ersetzt keine Steuerberatung, du bleibst für die Angaben verantwortlich. Das PDF ist keine E-Rechnung (XRechnung oder ZUGFeRD).</span></p>
     </div>`
   };
-  const tabs = [{id: 'sender', label: 'Absender', icon: 'user'}, {id: 'rec', label: 'Kunde', icon: 'mail'}, {id: 'inv', label: 'Beleg', icon: 'doc'},
+  const tabs = [{id: 'sender', label: 'Von', icon: 'user'}, {id: 'rec', label: 'Kunde', icon: 'mail'}, {id: 'inv', label: 'Beleg', icon: 'doc'},
     {id: 'items', label: 'Posten', icon: 'list'}, ...(ang || gut ? [] : [{id: 'pay', label: 'Zahlung', icon: 'euro'}]), {id: 'more', label: 'Mehr', icon: 'check', badge: hints.length}];
 
   const sumText = !c.gross ? 'Noch keine Beträge' : (open !== c.gross ? 'Noch zu zahlen ' + INV.eur(open) + ' €' : 'Gesamt ' + INV.eur(c.gross) + ' €') + (nv ? '' : ' · MwSt ' + INV.eur(c.vatSum) + ' €');
