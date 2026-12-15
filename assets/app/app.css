@@ -180,3 +180,6 @@ noscript p{padding:24px}
 .work[role=button]{cursor:zoom-in}
 .app.is-full .work[role=button]{cursor:zoom-out}
 .pvhint{margin:0;text-align:center;font-size:.74rem;color:var(--muted)}
+
+.paper{width:max-content;min-width:100%}
+.app.is-full .work{touch-action:pan-x pan-y}

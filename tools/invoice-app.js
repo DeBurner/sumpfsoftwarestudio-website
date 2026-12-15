@@ -80,6 +80,8 @@ function App() {
   const [rev, setRev] = useState(0);
   const [pvErr, setPvErr] = useState(false);
   const [full, setFull] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const lastTap = useRef(0), tapTimer = useRef(null), focusRel = useRef(null);
   const built = useRef({key: '', b: null});
   const paper = useRef(), logoRef = useRef(), jsonRef = useRef(), tok = useRef(0);
 
@@ -97,7 +99,7 @@ function App() {
 
   /* Vorschau: PDF bauen, mit pdf.js in Bilder verwandeln */
   const dataKey = JSON.stringify(st) + adv + (logo ? logo.bytes.byteLength : 0);
-  const key = dataKey + '|' + rev + '|' + full;
+  const key = dataKey + '|' + rev + '|' + full + '|' + zoom;
   useEffect(() => {
     const my = ++tok.current;
     const t = setTimeout(async () => {
@@ -110,7 +112,7 @@ function App() {
         const pdf = await task.promise, host = paper.current; if (!host) return;
         const box = host.parentElement, aw = box.clientWidth - 4, ah = box.clientHeight - 4;
         /* Vollansicht: ganze Seite sichtbar (Breite und Höhe), sonst Breite des Fensters */
-        const cw = full ? Math.max(200, Math.min(aw, ah * (b.w / b.h), 900)) : Math.max(240, Math.min(640, aw)), dpr = Math.min(2, window.devicePixelRatio || 1), frag = document.createDocumentFragment();
+        const fit = Math.max(200, Math.min(aw, ah * (b.w / b.h), 900)), cw = full && zoom ? Math.min(1400, Math.max(fit * 2.3, aw * 2.2)) : full ? fit : Math.max(240, Math.min(640, aw)), dpr = Math.min(2, window.devicePixelRatio || 1), frag = document.createDocumentFragment();
         for (let p = 1; p <= pdf.numPages; p++) {
           if (my !== tok.current) { task.destroy(); return; }
           const page = await pdf.getPage(p), v1 = page.getViewport({scale: 1}), sc = cw / v1.width, v = page.getViewport({scale: sc * dpr});
@@ -128,18 +130,33 @@ function App() {
         }
         if (my !== tok.current) return;
         host.innerHTML = ''; host.appendChild(frag); task.destroy(); setPvErr(false);
+        const f = focusRel.current, first = host.querySelector('canvas');
+        if (zoom && f && first) { box.scrollLeft = Math.max(0, f.x * first.clientWidth - box.clientWidth / 2); box.scrollTop = Math.max(0, f.y * first.clientHeight - box.clientHeight / 2); }
+        else if (!zoom) { box.scrollLeft = 0; box.scrollTop = 0; }
+        focusRel.current = null;
       } catch (e) { if (my === tok.current) setPvErr(true); }
     }, built.current.key === dataKey ? 20 : 350);
     return () => clearTimeout(t);
   }, [key]);
 
-  /* Vorschau antippen: Vollansicht an/aus. In der Vollansicht führt eine angetippte Zeile zur Korrektur. */
+  /* Vorschau antippen: erster Tipp öffnet die Vollansicht. In der Vollansicht gilt: Doppeltipp = Zoom an/aus,
+     einfacher Tipp = zurück, auf einer Rechnungszeile = diese Zeile korrigieren. */
+  const leave = () => { setFull(false); setZoom(false); };
   const onPreview = e => {
-    const hit = e.target && e.target.closest && e.target.closest('.hit');
-    if (full && hit) { setFull(false); setTab('items'); setFocus({i: +hit.dataset.idx, n: Date.now()}); return; }
-    setFull(f => !f);
+    const now = Date.now(), hit = e.target && e.target.closest && e.target.closest('.hit');
+    const cv = document.querySelector('.paper canvas'), r = cv && cv.getBoundingClientRect();
+    if (now - lastTap.current < 300) {                     /* Doppeltipp */
+      clearTimeout(tapTimer.current); lastTap.current = 0;
+      if (r && e.clientX != null && !zoom) focusRel.current = {x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height};
+      setFull(true); setZoom(z => !z); return;
+    }
+    lastTap.current = now;
+    if (!full) { setFull(true); return; }
+    const idx = hit ? +hit.dataset.idx : -1;
+    clearTimeout(tapTimer.current);
+    tapTimer.current = setTimeout(() => { leave(); if (idx >= 0) { setTab('items'); setFocus({i: idx, n: Date.now()}); } }, 290);
   };
-  useEffect(() => { if (!full) return; const k = e => { if (e.key === 'Escape') setFull(false); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [full]);
+  useEffect(() => { if (!full) return; const k = e => { if (e.key === 'Escape') leave(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [full]);
   const fname = ext => 'Rechnung_' + (I.no.trim().replace(/[\\/:*?"<>|\s]+/g, '-') || 'neu') + '.' + ext;
   async function download() {
     setBusy(true);
@@ -235,9 +252,9 @@ function App() {
   const sumText = !c.gross ? 'Noch keine Beträge' : (open !== c.gross ? 'Noch zu zahlen ' + INV.eur(open) + ' €' : 'Gesamt ' + INV.eur(c.gross) + ' €') + (nv ? '' : ' · MwSt ' + INV.eur(c.vatSum) + ' €');
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
-    <div class="work" role="button" tabindex="0" aria-label=${full ? 'Vorschau verkleinern' : 'Vorschau in Vollansicht'} onClick=${onPreview} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPreview(e); } }}>${pvErr && html`<p class="hint" style="text-align:center">Die Vorschau konnte nicht erstellt werden.</p>`}<div class="paper" ref=${paper}></div></div>
+    <div class="work" role="button" tabindex="0" aria-label=${full ? 'Vorschau verkleinern, doppelt tippen zum Zoomen' : 'Vorschau in Vollansicht'} onClick=${onPreview} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPreview(e); } }}>${pvErr && html`<p class="hint" style="text-align:center">Die Vorschau konnte nicht erstellt werden.</p>`}<div class="paper" ref=${paper}></div></div>
     <div><p class="meta">${sumText}</p>
-      <p class="pvhint">${full ? 'Antippen zum Verkleinern, eine Zeile antippen zum Korrigieren' : 'Vorschau antippen für die Vollansicht'}</p>
+      <p class="pvhint">${full ? 'Doppeltippen: zoomen · Antippen: zurück · Zeile antippen: korrigieren' : 'Vorschau antippen für die Vollansicht'}</p>
       <div class="row2" style="margin-top:8px"><button class="btn" type="button" disabled=${busy} onClick=${download}><${Icon} n="download"/>PDF speichern</button></div></div>
   <//>`;
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => setAdv(!adv)} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
