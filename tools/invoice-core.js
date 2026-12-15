@@ -158,7 +158,7 @@ window.INV=(function(){
         if(col.k==='desc'){lines.forEach(function(l,li){txt(l,xx,y-li*12,9.5,F)})}
         else if(col.a==='r')rtxt(v,xx+col.w,y,9.5,F);else txt(v,xx,y,9.5,F)});
       rowsHit.push({page:pages.length-1,idx:k,y:yTop,h:h});
-      y-=h;P.drawLine({start:{x:M,y:y+5},end:{x:M+W,y:y+5},thickness:.4,color:line});
+      y-=h;P.drawLine({start:{x:M,y:y+12},end:{x:M+W,y:y+12},thickness:.4,color:line});
     }
     /* Summen */
     var tl=[];
