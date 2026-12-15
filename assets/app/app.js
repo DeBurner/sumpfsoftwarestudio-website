@@ -71,7 +71,7 @@ function Menu({tool, current, onClose}) {
 }
 
 /* tabs: [{id,label,icon}], panels: {id: vnode}, tab: gewählt oder null (zu) */
-export function Shell({title, current, back = '../index.html#tools', bar, stage, tabs, panels, tab, setTab, full}) {
+export function Shell({title, current, back = '../index.html#tools', bar, stage, tabs, panels, tab, setTab, full, onBack}) {
   const wide = useWide();
   const [menu, setMenu] = useState(false);
   const ids = tabs.map(t => t.id);
@@ -79,7 +79,7 @@ export function Shell({title, current, back = '../index.html#tools', bar, stage,
   if (tabs.length === 1 || (wide && !cur)) cur = ids[0];
   return html`<div class=${full ? 'app is-full' : 'app'}>
     <header class="bar">
-      <a class="ib" href=${back} aria-label="Zurück zu den Tools"><${Icon} n="back"/></a>
+      <a class="ib" href=${back} aria-label=${full && onBack ? "Vollansicht schließen" : "Zurück zu den Tools"} onClick=${e => { if (full && onBack) { e.preventDefault(); onBack(); } }}><${Icon} n="back"/></a>
       <h1>${title}</h1><div class="grow"></div>
       ${bar}
       <button class="ib" type="button" aria-label="Menü" onClick=${() => setMenu(true)}><${Icon} n="menu"/></button>

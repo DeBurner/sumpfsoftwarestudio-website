@@ -258,7 +258,7 @@ function App() {
       <div class="row2" style="margin-top:8px"><button class="btn" type="button" disabled=${busy} onClick=${download}><${Icon} n="download"/>PDF speichern</button></div></div>
   <//>`;
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => setAdv(!adv)} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
-  return html`<${Shell} title="Rechnung" current="rechnungsgenerator.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${setTab} full=${full}/>`;
+  return html`<${Shell} title="Rechnung" current="rechnungsgenerator.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${setTab} full=${full} onBack=${leave}/>`;
 }
 const Fragment = ({children}) => children;
 render(html`<${App}/>`, document.getElementById('app'));
