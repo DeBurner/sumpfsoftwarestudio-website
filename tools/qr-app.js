@@ -176,6 +176,22 @@ function App() {
   }
   const loadHist = e => { setF(p => ({...p, ...e.f})); setTypeRaw(e.t); setTab('content'); };
   const clearHist = () => { setHist([]); store.set(HKEY, []); };
+  const jsonRef = useRef();
+  const backup = () => save(new Blob([JSON.stringify({sumpfsoftware: 'qr', version: 1, options: o, history: hist}, null, 2)], {type: 'application/json'}), 'qr-code-daten.json');
+  function restore(e) {
+    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    file.text().then(t => {
+      const d = JSON.parse(t); if (!d || d.sumpfsoftware !== 'qr') throw 0;
+      const x = d.options || {}, n = {...O0};
+      if (/^#[0-9a-f]{6}$/i.test(x.fg)) n.fg = x.fg; if (/^#[0-9a-f]{6}$/i.test(x.bg)) n.bg = x.bg;
+      if (['square', 'rounded', 'dots'].includes(x.style)) n.style = x.style; if ([256, 512, 1024, 2048].includes(+x.size)) n.size = +x.size;
+      if (['L', 'M', 'Q', 'H'].includes(x.ec)) n.ec = x.ec; if (typeof x.cap === 'string') n.cap = x.cap.slice(0, 60);
+      if (+x.logoFrac >= 10 && +x.logoFrac <= 28) n.logoFrac = +x.logoFrac;
+      const h = (Array.isArray(d.history) ? d.history : []).filter(e => e && TYPES.some(t => t[0] === e.t) && e.f && typeof e.label === 'string').slice(0, 8)
+        .map(e => { const f = {}; Object.keys(F0).forEach(k => { if (!NOSAVE.includes(k) && typeof e.f[k] === 'string') f[k] = e.f[k].slice(0, 2000); }); return {t: e.t, f, label: e.label.slice(0, 60), ts: +e.ts || Date.now()}; });
+      setO(n); setHist(h); store.set(HKEY, h); setMsg({t: 'Daten geladen.', ok: true});
+    }).catch(() => setMsg({t: 'Die Datei ist keine passende QR-Datei.', ok: false}));
+  }
 
   const tabs = adv
     ? [{id: 'content', label: 'Inhalt', icon: 'link'}, {id: 'style', label: 'Stil', icon: 'palette'}, {id: 'logo', label: 'Logo', icon: 'image'},
@@ -207,7 +223,11 @@ function App() {
     hist: html`<div>
       ${hist.length ? html`<ul class="list">${hist.map(e => html`<li><button type="button" onClick=${() => loadHist(e)}><span>${e.label}</span><em>${(TYPES.find(x => x[0] === e.t) || [])[1] || ''}</em></button></li>`)}</ul>
         <button class="btn alt sm" type="button" onClick=${clearHist}>Verlauf löschen</button>`
-        : html`<p class="hint">Hier erscheinen deine letzten Codes, sobald du einen speicherst. Sie bleiben nur auf diesem Gerät. Passwörter werden nie gespeichert.</p>`}</div>`,
+        : html`<p class="hint">Hier erscheinen deine letzten Codes, sobald du einen speicherst. Sie bleiben nur auf diesem Gerät. Passwörter werden nie gespeichert.</p>`}
+      <div class="lbl" style="margin-top:14px">Daten</div>
+      <input ref=${jsonRef} class="sr" type="file" accept="application/json,.json" onChange=${restore} tabindex="-1"/>
+      <div class="g2"><button class="btn alt sm" type="button" onClick=${backup}>Daten sichern</button><button class="btn alt sm" type="button" onClick=${() => jsonRef.current.click()}>Daten laden</button></div>
+      <p class="hint" style="margin-top:8px">Sichert Verlauf und Stil als Datei, zum Beispiel für ein anderes Gerät. WLAN-Passwörter sind nie enthalten.</p></div>`,
     export: html`<div>
       <${Seg} label="Größe" v=${o.size} set=${v => setOpt('size')(+v)} opts=${[[256, '256'], [512, '512'], [1024, '1024'], [2048, '2048']]}/>
       <div class="g2"><button class="btn alt" type="button" disabled=${!valid} onClick=${() => download('png')}>PNG</button>

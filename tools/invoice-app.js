@@ -24,6 +24,9 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
+const toB64 = buf => { const u = new Uint8Array(buf); let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(b); };
+const fromB64 = t => { const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+
 let pdfjsP = null;
 const lib = () => pdfjsP || (pdfjsP = import('./lib/pdf.min.js').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.js', location.href).href; return m; }));
 
@@ -145,7 +148,11 @@ function App() {
   }
   function loadJson(e) {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    f.text().then(t => { const o = JSON.parse(t), d = o && o.data; if (!d || !d.sender || !d.items) throw 0; setSt(merge(d)); say('Rechnungsdaten geladen.', true); })
+    f.text().then(t => {
+      const o = JSON.parse(t), d = o && o.data; if (!d || !d.sender || !d.items) throw 0; setSt(merge(d));
+      const l = o.logo; if (l && (l.type === 'png' || l.type === 'jpg') && typeof l.b64 === 'string' && l.b64.length < 3 * 1024 * 1024) setLogo({bytes: fromB64(l.b64), type: l.type, name: 'Logo'}); else setLogo(null);
+      say('Rechnungsdaten geladen.', true);
+    })
       .catch(() => say('Die Datei ist keine passende Rechnungsdatei.'));
   }
   const incNo = () => { const v = I.no, m = /(\d+)(\D*)$/.exec(v); if (!m) return; u('inv.no')(v.slice(0, m.index) + String(+m[1] + 1).padStart(m[1].length, '0') + m[2]); };
@@ -199,13 +206,13 @@ function App() {
     more: html`<div>
       <ul class="hl" aria-live="polite">${hints.length ? hints.map(h => html`<li class=${h.sev === 'bad' ? 'bad' : ''}>${h.t}</li>`)
         : html`<li class="okk">Alle üblichen Pflichtangaben sind eingetragen und die Prüfungen sind in Ordnung. Lies die Rechnung trotzdem vor dem Versand noch einmal durch.</li>`}</ul>
-      ${adv && html`<div class="lbl">Daten</div>
+      ${html`<div class="lbl">Daten</div>
         <${Toggle} label="Eingaben auf diesem Gerät merken" v=${remember} set=${v => { setRemember(v); if (v) { wr(RKEY, '1'); wr(DKEY, JSON.stringify(st)); } else { try { localStorage.removeItem(RKEY); localStorage.removeItem(DKEY); } catch (e) {} } }}/>
         <input ref=${jsonRef} class="sr" type="file" accept="application/json,.json" onChange=${loadJson} tabindex="-1"/>
-        <div class="g2"><button class="btn alt sm" type="button" onClick=${() => save(new Blob([JSON.stringify({sumpfsoftware: 'rechnung', version: 1, data: st}, null, 2)], {type: 'application/json'}), fname('json'))}>Daten sichern</button>
+        <div class="g2"><button class="btn alt sm" type="button" onClick=${() => save(new Blob([JSON.stringify({sumpfsoftware: 'rechnung', version: 1, data: st, logo: logo ? {type: logo.type, b64: toB64(logo.bytes)} : null}, null, 2)], {type: 'application/json'}), fname('json'))}>Daten sichern</button>
           <button class="btn alt sm" type="button" onClick=${() => jsonRef.current.click()}>Daten laden</button></div>
         <button class="btn alt sm full" type="button" style="margin-top:8px" onClick=${() => { if (confirm('Alle Eingaben löschen und neu beginnen?')) { setSt(INV.blank()); setLogo(null); say(''); } }}>Neu beginnen</button>
-        <p class="hint" style="margin-top:8px">Mit der Datei kannst du eine fertige Rechnung später noch einmal öffnen und Zeilen korrigieren.</p>`}
+        <p class="hint" style="margin-top:8px">Die Datei enthält alle Angaben samt Logo. Damit öffnest du eine fertige Rechnung später wieder oder startest die nächste mit denselben Absenderdaten. Sie bleibt bei dir, nichts wird hochgeladen.</p>`}
       <p class="safe"><${Icon} n="shield"/><span>Deine Angaben bleiben auf deinem Gerät und werden nicht hochgeladen. Der Generator ersetzt keine Steuerberatung, du bleibst für die Angaben verantwortlich. Das PDF ist keine E-Rechnung (XRechnung oder ZUGFeRD).</span></p>
     </div>`
   };
