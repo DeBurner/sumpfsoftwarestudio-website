@@ -44,9 +44,45 @@ async function imgToCanvas(file, rot, boost, prep, info) {
   if (prep) { const r = prepare(src); src = r.cv; if (info) info.found = r.found; }
   const w = src.width, h = src.height, swap = rot % 2;
   const cv = mkCanvas(swap ? h : w, swap ? w : h);
-  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.translate(cv.width / 2, cv.height / 2); x.rotate(rot * Math.PI / 2); x.drawImage(src, -w / 2, -h / 2, w, h);
+  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.translate(cv.width / 2, cv.height / 2); x.rotate(rot * Math.PI / 2); x.drawImage(src, -w / 2, -h / 2, w, h); x.setTransform(1, 0, 0, 1, 0, 0);
   return enhance(cv, boost);
 }
+/* Sprechblasen im Bild finden (auf einer kleinen Kopie, schnell). Ergebnis in Pixeln des großen Bildes. */
+function findBubbles(cv) {
+  const k = Math.min(1, 900 / Math.max(cv.width, cv.height)), sc = mkCanvas(Math.max(1, Math.round(cv.width * k)), Math.max(1, Math.round(cv.height * k)));
+  sc.getContext('2d').drawImage(cv, 0, 0, sc.width, sc.height);
+  return O.bubbles(pix(sc)).map(b => ({...b, k}));
+}
+/* eine Blase ausschneiden: außerhalb der Blase wird alles weiß, kleine Blasen werden größer gerechnet */
+function bubbleCanvas(cv, b) {
+  const pad = 3, x0 = Math.max(0, Math.floor((b.x - pad) / b.k)), y0 = Math.max(0, Math.floor((b.y - pad) / b.k));
+  const x1 = Math.min(cv.width, Math.ceil((b.x + b.w + pad) / b.k)), y1 = Math.min(cv.height, Math.ceil((b.y + b.h + pad) / b.k)), w = x1 - x0, h = y1 - y0;
+  const up = w < 700 ? Math.min(3, 700 / w) : 1, c = mkCanvas(Math.round(w * up), Math.round(h * up)), x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high'; x.drawImage(cv, x0, y0, w, h, 0, 0, c.width, c.height);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) {
+    const mx = Math.floor((x0 + xx / up) * b.k) - b.x, my = Math.floor((y0 + y / up) * b.k) - b.y;
+    const at = (u, v) => u >= 0 && v >= 0 && u < b.w && v < b.h && b.mask[v * b.w + u];
+    const inside = at(mx, my) && at(mx - 1, my) && at(mx + 1, my) && at(mx, my - 1) && at(mx, my + 1);
+    if (!inside) { const i = (y * c.width + xx) * 4; p[i] = p[i + 1] = p[i + 2] = 255; }
+  }
+  x.putImageData(d, 0, 0);
+  /* schräg fotografierte Blase gerade drehen */
+  const pts = []; for (let y = 0; y < c.height; y += 2) for (let xx = 0; xx < c.width; xx += 2) { const i = (y * c.width + xx) * 4; if (p[i] + p[i + 1] + p[i + 2] < 300) pts.push([xx, y]); }
+  const ang = pts.length > 50 ? O.skew(pts, c.height) : 0;
+  if (Math.abs(ang) >= 1) {
+    const r = mkCanvas(c.width, c.height), rx = r.getContext('2d'); rx.fillStyle = '#fff'; rx.fillRect(0, 0, r.width, r.height);
+    rx.translate(r.width / 2, r.height / 2); rx.rotate(-ang * Math.PI / 180); rx.drawImage(c, -c.width / 2, -c.height / 2);
+    return {c: r, x0, y0, up, rot: true};
+  }
+  return {c, x0, y0, up};
+}
+/* Vorschau: gefundene Blasen rot umranden und nummerieren */
+function markBubbles(cv, bs) {
+  const x = cv.getContext('2d'), lw = Math.max(3, cv.width / 300); x.setTransform(1, 0, 0, 1, 0, 0); x.lineWidth = lw; x.strokeStyle = '#d33'; x.fillStyle = '#d33'; x.font = 'bold ' + Math.round(lw * 9) + 'px sans-serif';
+  bs.forEach((b, i) => { const X = b.x / b.k, Y = b.y / b.k; x.strokeRect(X, Y, b.w / b.k, b.h / b.k); x.fillText(String(i + 1), X + lw * 2, Y + lw * 9); });
+}
+
 /* Graustufen und Kontrast strecken, hilft bei Fotos mit grauem Papier */
 function enhance(cv, boost) {
   if (!boost) return cv;
@@ -62,7 +98,7 @@ function App() {
   const [tab, setTab] = useState('src'), [lang, setLang] = useState('deu');
   const [src, setSrc] = useState(null), [pg, setPg] = useState(0);
   const [res, setRes] = useState(null), [edited, setEdited] = useState(null), [join, setJoin] = useState(false), [dehy, setDehy] = useState(false);
-  const [rot, setRot] = useState(0), [boost, setBoost] = useState(false), [prep, setPrep] = useState(true), [range, setRange] = useState('');
+  const [rot, setRot] = useState(0), [boost, setBoost] = useState(false), [prep, setPrep] = useState(true), [comic, setComic] = useState(false), [range, setRange] = useState('');
   const [prog, setProg] = useState(-1), [step, setStep] = useState(''), [busy, setBusy] = useState(false), [over, setOver] = useState(false), [prev, setPrev] = useState('');
   const [msg, say] = useToast();
   const fileRef = useRef(), workerRef = useRef(null), workerLang = useRef(''), cancel = useRef(false), pdfRef = useRef(null);
@@ -88,7 +124,7 @@ function App() {
       } else { if (pdfRef.current) { try { pdfRef.current.destroy(); } catch (e) {} pdfRef.current = null; } s = {kind: 'img', name: files[0].name + (files.length > 1 ? ' + ' + (files.length - 1) : ''), n: files.length, files}; }
       setSrc(s); setRes(null); setEdited(null); setPg(0); setRange(''); setRot(0);
       const info = await showPage(s, 0, 0, boost); setTab(null);
-      say(s.kind === 'pdf' && s.n > WARNPAGES ? 'Die PDF hat ' + s.n + ' Seiten. Das dauert lange. Im Experten-Modus kannst du Seiten auswählen.' : info.found ? 'Blatt erkannt, gerade gerückt und aufgehellt. So wird es gelesen.' : '', true);
+      say(s.kind === 'pdf' && s.n > WARNPAGES ? 'Die PDF hat ' + s.n + ' Seiten. Das dauert lange. Im Experten-Modus kannst du Seiten auswählen.' : info.bubbles != null ? (info.bubbles ? info.bubbles + (info.bubbles === 1 ? ' mögliche Sprechblase' : ' mögliche Sprechblasen') + ' gefunden. Jede wird für sich gelesen.' : 'Keine Sprechblasen gefunden. Das Bild wird als Ganzes gelesen.') : info.found ? 'Blatt erkannt, gerade gerückt und aufgehellt. So wird es gelesen.' : '', true);
     } catch (e) { say(/password/i.test((e && (e.name + e.message)) || '') ? 'Die PDF ist passwortgeschützt und kann hier nicht gelesen werden.' : (e && e.message && !/getDocument|Invalid PDF/i.test(e.message) ? e.message : 'Die Datei konnte nicht gelesen werden.')); }
   }
   const takeRef = useRef(); takeRef.current = take;
@@ -109,8 +145,14 @@ function App() {
     const v = page.getViewport({scale: sc, rotation: (page.rotate + r * 90) % 360}), cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
     await page.render({canvas: cv, viewport: v, background: 'white'}).promise; page.cleanup(); return enhance(cv, b);
   }
-  async function showPage(s, i, r, b) { const info = {}, cv = await pageCanvas(s, i, r, b, info); setPreview(await toBlob(cv, 'image/jpeg', 0.85)); return info; }
-  useEffect(() => { if (src && !busy) showPage(src, pg, rot, boost).catch(() => {}); }, [pg, rot, boost, prep]);
+  async function showPage(s, i, r, b) {
+    const info = {}, cv = await pageCanvas(s, i, r, b, info);
+    if (comic) { const bs = findBubbles(cv); info.bubbles = bs.length; markBubbles(cv, bs); }
+    setPreview(await toBlob(cv, 'image/jpeg', 0.85)); return info;
+  }
+  useEffect(() => {
+    if (src && !busy) showPage(src, pg, rot, boost).then(info => { if (comic) say(info.bubbles ? info.bubbles + (info.bubbles === 1 ? ' mögliche Sprechblase' : ' mögliche Sprechblasen') + ' gefunden. Jede wird für sich gelesen.' : 'Keine Sprechblasen gefunden. Das Bild wird als Ganzes gelesen.', true); }).catch(() => {});
+  }, [pg, rot, boost, prep, comic]);
 
   function pageList() {
     if (!src) return [];
@@ -148,6 +190,24 @@ function App() {
         if (cancel.current) throw new Error('cancel');
         setStep(list.length > 1 ? 'Seite ' + (k + 1) + ' von ' + list.length : 'Text wird erkannt …'); progBase.current = k / list.length; progSpan.current = 1 / list.length; setProg(k / list.length);
         const cv = await pageCanvas(src, list[k], rot, boost), blob = await toBlob(cv, 'image/jpeg', 0.85);
+        const bs = comic ? findBubbles(cv) : [];
+        if (bs.length) {
+          /* jede Sprechblase einzeln als Textblock lesen, Unsicheres (Zeichnung statt Schrift) weglassen */
+          await w.setParameters({tessedit_pageseg_mode: '6'});
+          const texts = [], ws = [], kept = [];
+          for (let n = 0; n < bs.length; n++) {
+            if (cancel.current) throw new Error('cancel');
+            progBase.current = (k + n / bs.length) / list.length; progSpan.current = 1 / list.length / bs.length;
+            const {c, x0, y0, up} = bubbleCanvas(cv, bs[n]), r = await w.recognize(c, {}, {text: true, blocks: true});
+            const t = O.bubbleText(r.data.text), bw = O.words(r.data), conf = O.confidence(bw);
+            if (t.replace(/[^\p{L}\p{N}]/gu, '').length < 2 || conf < 55) continue;
+            texts.push(t); kept.push(bs[n]); bw.forEach(q => ws.push({...q, x0: x0 + q.x0 / up, x1: x0 + q.x1 / up, y0: y0 + q.y0 / up, y1: y0 + q.y1 / up}));
+          }
+          await w.setParameters({tessedit_pageseg_mode: '3'});
+          markBubbles(cv, kept); const marked = await toBlob(cv, 'image/jpeg', 0.85);
+          pages.push({n: list[k], text: texts.join('\n\n'), words: ws, wpx: cv.width, hpx: cv.height, jpeg: blob, marked, bubbles: kept.length, conf: O.confidence(ws)}); await tick();
+          continue;
+        }
         const r = await w.recognize(blob, {}, {text: true, blocks: true});
         if (cancel.current) throw new Error('cancel');
         const ws = O.words(r.data);
@@ -155,9 +215,10 @@ function App() {
       }
       const text = pages.map(p => p.text.trim()).filter(Boolean).join('\n\n');
       setRes({pages, raw: text, secs: Math.round((Date.now() - t0) / 1000)}); setEdited(null); setPg(0);
-      const first = pages[0]; if (first) setPreview(first.jpeg);
+      const first = pages[0]; if (first) setPreview(first.marked || first.jpeg);
       setTab('text');
-      say(text.trim() ? '' : 'Es wurde kein Text erkannt. Mach das Foto gerade, bei gutem Licht und ohne Spiegelung, oder wähle eine andere Sprache.');
+      const nb = pages.reduce((a, p) => a + (p.bubbles || 0), 0);
+      say(text.trim() ? (nb ? nb + (nb === 1 ? ' Sprechblase' : ' Sprechblasen') + ' gelesen, jede als eigener Absatz.' : '') : 'Es wurde kein Text erkannt. Mach das Foto gerade, bei gutem Licht und ohne Spiegelung, oder wähle eine andere Sprache.', !!text.trim());
     } catch (e) {
       if (e && e.message === 'cancel') { say('Abgebrochen.', true); try { if (workerRef.current) await workerRef.current.terminate(); } catch (x) {} workerRef.current = null; workerLang.current = ''; }
       else { say((e && e.message && /geladen|Sprachdaten|network|fetch|load/i.test(e.message) ? 'Die Sprachdaten konnten nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal.' : 'Die Texterkennung hat nicht geklappt: ' + ((e && e.message) || 'unbekannter Fehler'))); workerRef.current = null; workerLang.current = ''; }
@@ -189,6 +250,8 @@ function App() {
       <p class="hint">Auf dem Handy kannst du hier auch direkt ein Foto aufnehmen. Am PC geht auch Einfügen mit Strg+V oder Ziehen auf die Seite. Mehrere Fotos auf einmal sind möglich.</p>
       <p class="hint"><strong>Für ein gutes Ergebnis:</strong> Das ganze Blatt aufs Foto, möglichst flach, ohne Spiegelung. Schräge Fotos und Schatten gleicht das Tool aus. Handschrift wird schlecht erkannt.</p>
       ${src && html`<p class="sum">${src.name} · ${src.n} ${src.n === 1 ? (src.kind === 'pdf' ? 'Seite' : 'Bild') : (src.kind === 'pdf' ? 'Seiten' : 'Bilder')}</p>`}
+      <${Seg} label="Was ist auf dem Bild?" v=${comic ? 'comic' : 'text'} set=${v => setComic(v === 'comic')} opts=${[['text', 'Text'], ['comic', 'Comic']]} disabled=${busy}/>
+      ${comic && html`<p class="hint">Im Comic-Modus sucht das Tool die Sprechblasen und liest jede für sich. In der Vorschau sind sie rot umrandet und nummeriert. Der Text kommt Blase für Blase, jede als eigener Absatz.</p>`}
       ${src && src.kind === 'img' && html`<${Toggle} label="Foto aufbereiten" v=${prep} set=${setPrep}/>`}
       ${adv && src && src.kind === 'pdf' && html`<label class="fld"><span>Seiten (leer = alle)</span><input value=${range} onInput=${e => setRange(e.target.value)} placeholder="zum Beispiel 1-3, 5" autocomplete="off"/></label>`}
       ${adv && src && html`<div class="g2" style="margin-top:8px"><button class="btn alt sm" type="button" disabled=${busy} onClick=${() => setRot((rot + 3) % 4)}>Drehen ↺</button><button class="btn alt sm" type="button" disabled=${busy} onClick=${() => setRot((rot + 1) % 4)}>Drehen ↻</button></div>

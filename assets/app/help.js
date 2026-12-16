@@ -52,6 +52,7 @@ export const HELP = {
       ['Quelle', 'Wähle ein Foto, einen Scan oder eine PDF. Auf dem Handy kannst du auch direkt fotografieren.'],
       ['Aufbereiten', 'Fotos rückt das Tool selbst gerade, gleicht Schatten aus und glättet gewölbte Zeilen. Die Vorschau zeigt, was gelesen wird. Sieht sie falsch aus, schalte unter „Quelle“ „Foto aufbereiten“ aus.'],
       ['Sprache', 'Wähle die Sprache des Textes. Bei gemischten Texten nimm „Beides“.'],
+      ['Comic', 'Bei Comics wähle unter „Quelle“ bei „Was ist auf dem Bild?“ „Comic“. Das Tool sucht die Sprechblasen, umrandet sie in der Vorschau rot und liest jede für sich. Jede Blase wird ein eigener Absatz.'],
       ['Text erkennen', 'Tippe auf „Text erkennen“. Beim ersten Mal lädt das Tool die Sprachdaten, das dauert etwas.'],
       ['Text und Export', 'Unter „Text“ korrigierst und kopierst du das Ergebnis. Unter „Export“ speicherst du es als Textdatei oder durchsuchbare PDF.'],
     ],
