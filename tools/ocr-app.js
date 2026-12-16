@@ -2,7 +2,7 @@
 import {html, render, useState, useEffect, useRef, Shell, Icon, Seg, Toggle, useToast, register} from '../assets/app/app.js';
 import {Fragment, fmtBytes, baseName, rd, wr, save, copyText} from './common.js';
 
-const O = window.OCR, MKEY = 'sw-ocr-mode', DPI = 200, MAXEDGE = 3000, MAXPAGES = 100, WARNPAGES = 30, MAXBYTES = 100 * 1024 * 1024;
+const O = window.OCR, S = window.SCAN, MKEY = 'sw-ocr-mode', DPI = 200, MAXEDGE = 3000, MAXPAGES = 100, WARNPAGES = 30, MAXBYTES = 100 * 1024 * 1024;
 const LANGS = {deu: ['Deutsch', 'deu'], eng: ['Englisch', 'eng'], both: ['Beides', 'deu+eng']};
 const LDATA = {deu: '1,3 MB', eng: '2,9 MB', both: '4,2 MB'};
 const dir = new URL('./lib/tesseract/', location.href).href;
@@ -14,13 +14,37 @@ let pdfjsP = null;
 const lib = () => pdfjsP || (pdfjsP = import('./lib/pdf.min.js').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.js', location.href).href; return m; }));
 const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Das Erkennungsprogramm konnte nicht geladen werden. Lade die Seite neu und versuche es noch einmal.')); document.head.appendChild(s); });
 
-async function imgToCanvas(file, rot, boost) {
+/* Foto aufbereiten wie im Dokument-Scanner: Blatt finden und gerade rücken, Schatten und ungleiches Licht ausgleichen,
+   kleine Bilder größer rechnen. Gibt das neue Bild und zurück, ob ein Blatt erkannt wurde. */
+const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const pix = cv => cv.getContext('2d').getImageData(0, 0, cv.width, cv.height);
+function prepare(cv) {
+  if (!S) return {cv, found: false};
+  const kd = Math.min(1, 400 / Math.max(cv.width, cv.height)), dc = mkCanvas(Math.max(1, Math.round(cv.width * kd)), Math.max(1, Math.round(cv.height * kd)));
+  dc.getContext('2d').drawImage(cv, 0, 0, dc.width, dc.height);
+  const det = S.detect(pix(dc));
+  let img = pix(cv);
+  if (det.found) { const q = det.quad.map(p => [p[0] * cv.width, p[1] * cv.height]), [w, h] = S.outSize(q, MAXEDGE); img = S.warp(img, q, w, h); }
+  img = S.filter(img, 'scan');
+  if (S.straighten) img = S.straighten(img).img;
+  let out = mkCanvas(img.width, img.height); out.getContext('2d').putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
+  if (det.found) { /* schmalen Rand abschneiden: dort liegen oft Reste vom Tisch, die als Zeichen gelesen würden */
+    const m = Math.round(Math.min(out.width, out.height) * 0.015), c = mkCanvas(out.width - 2 * m, out.height - 2 * m);
+    c.getContext('2d').drawImage(out, m, m, c.width, c.height, 0, 0, c.width, c.height); out = c; }
+  const m = Math.max(out.width, out.height);
+  if (m < 2200) { const k = Math.min(2.5, 2200 / m), big = mkCanvas(Math.round(out.width * k), Math.round(out.height * k)), x = big.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(out, 0, 0, big.width, big.height); out = big; }
+  return {cv: out, found: det.found};
+}
+async function imgToCanvas(file, rot, boost, prep, info) {
   let bmp;
   try { bmp = await createImageBitmap(file); } catch (e) { throw new Error(/heic|heif/i.test(file.type + file.name) ? 'HEIC-Fotos kann dieser Browser nicht lesen. Wandle sie zuerst mit „HEIC zu JPG“ um.' : 'Das Bild konnte nicht gelesen werden. Erlaubt sind JPG, PNG und WebP.'); }
-  const k = Math.min(1, MAXEDGE / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k), swap = rot % 2;
-  const cv = document.createElement('canvas'); cv.width = swap ? h : w; cv.height = swap ? w : h;
-  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.translate(cv.width / 2, cv.height / 2); x.rotate(rot * Math.PI / 2); x.drawImage(bmp, -w / 2, -h / 2, w, h);
+  const k = Math.min(1, MAXEDGE / Math.max(bmp.width, bmp.height));
+  let src = mkCanvas(Math.round(bmp.width * k), Math.round(bmp.height * k)); { const x = src.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, src.width, src.height); x.drawImage(bmp, 0, 0, src.width, src.height); }
   if (bmp.close) bmp.close();
+  if (prep) { const r = prepare(src); src = r.cv; if (info) info.found = r.found; }
+  const w = src.width, h = src.height, swap = rot % 2;
+  const cv = mkCanvas(swap ? h : w, swap ? w : h);
+  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.translate(cv.width / 2, cv.height / 2); x.rotate(rot * Math.PI / 2); x.drawImage(src, -w / 2, -h / 2, w, h);
   return enhance(cv, boost);
 }
 /* Graustufen und Kontrast strecken, hilft bei Fotos mit grauem Papier */
@@ -38,7 +62,7 @@ function App() {
   const [tab, setTab] = useState('src'), [lang, setLang] = useState('deu');
   const [src, setSrc] = useState(null), [pg, setPg] = useState(0);
   const [res, setRes] = useState(null), [edited, setEdited] = useState(null), [join, setJoin] = useState(false), [dehy, setDehy] = useState(false);
-  const [rot, setRot] = useState(0), [boost, setBoost] = useState(false), [range, setRange] = useState('');
+  const [rot, setRot] = useState(0), [boost, setBoost] = useState(false), [prep, setPrep] = useState(true), [range, setRange] = useState('');
   const [prog, setProg] = useState(-1), [step, setStep] = useState(''), [busy, setBusy] = useState(false), [over, setOver] = useState(false), [prev, setPrev] = useState('');
   const [msg, say] = useToast();
   const fileRef = useRef(), workerRef = useRef(null), workerLang = useRef(''), cancel = useRef(false), pdfRef = useRef(null);
@@ -63,8 +87,8 @@ function App() {
         s = {kind: 'pdf', name: pdf.name, n: doc.numPages, files: [pdf]};
       } else { if (pdfRef.current) { try { pdfRef.current.destroy(); } catch (e) {} pdfRef.current = null; } s = {kind: 'img', name: files[0].name + (files.length > 1 ? ' + ' + (files.length - 1) : ''), n: files.length, files}; }
       setSrc(s); setRes(null); setEdited(null); setPg(0); setRange(''); setRot(0);
-      await showPage(s, 0, 0, boost); setTab(null);
-      say(s.kind === 'pdf' && s.n > WARNPAGES ? 'Die PDF hat ' + s.n + ' Seiten. Das dauert lange. Im Experten-Modus kannst du Seiten auswählen.' : '', s.kind !== 'pdf' || s.n <= WARNPAGES);
+      const info = await showPage(s, 0, 0, boost); setTab(null);
+      say(s.kind === 'pdf' && s.n > WARNPAGES ? 'Die PDF hat ' + s.n + ' Seiten. Das dauert lange. Im Experten-Modus kannst du Seiten auswählen.' : info.found ? 'Blatt erkannt, gerade gerückt und aufgehellt. So wird es gelesen.' : '', true);
     } catch (e) { say(/password/i.test((e && (e.name + e.message)) || '') ? 'Die PDF ist passwortgeschützt und kann hier nicht gelesen werden.' : (e && e.message && !/getDocument|Invalid PDF/i.test(e.message) ? e.message : 'Die Datei konnte nicht gelesen werden.')); }
   }
   const takeRef = useRef(); takeRef.current = take;
@@ -78,15 +102,15 @@ function App() {
   }, []);
 
   /* eine Seite als Bild bereitstellen (Canvas) */
-  async function pageCanvas(s, i, r, b) {
-    if (s.kind === 'img') return imgToCanvas(s.files[i], r, b);
+  async function pageCanvas(s, i, r, b, info) {
+    if (s.kind === 'img') return imgToCanvas(s.files[i], r, b, prep, info);
     const page = await pdfRef.current.getPage(i + 1), v1 = page.getViewport({scale: 1, rotation: (page.rotate + r * 90) % 360});
     let sc = DPI / 72; const mx = Math.max(v1.width, v1.height) * sc; if (mx > MAXEDGE) sc *= MAXEDGE / mx;
     const v = page.getViewport({scale: sc, rotation: (page.rotate + r * 90) % 360}), cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
     await page.render({canvas: cv, viewport: v, background: 'white'}).promise; page.cleanup(); return enhance(cv, b);
   }
-  async function showPage(s, i, r, b) { const cv = await pageCanvas(s, i, r, b); setPreview(await toBlob(cv, 'image/jpeg', 0.85)); }
-  useEffect(() => { if (src && !busy) showPage(src, pg, rot, boost).catch(() => {}); }, [pg, rot, boost]);
+  async function showPage(s, i, r, b) { const info = {}, cv = await pageCanvas(s, i, r, b, info); setPreview(await toBlob(cv, 'image/jpeg', 0.85)); return info; }
+  useEffect(() => { if (src && !busy) showPage(src, pg, rot, boost).catch(() => {}); }, [pg, rot, boost, prep]);
 
   function pageList() {
     if (!src) return [];
@@ -163,8 +187,9 @@ function App() {
   const panels = {
     src: html`<div><button class="btn sm full" type="button" onClick=${() => fileRef.current.click()}><${Icon} n="camera"/>Foto oder PDF wählen</button>
       <p class="hint">Auf dem Handy kannst du hier auch direkt ein Foto aufnehmen. Am PC geht auch Einfügen mit Strg+V oder Ziehen auf die Seite. Mehrere Fotos auf einmal sind möglich.</p>
-      <p class="hint"><strong>Für ein gutes Ergebnis:</strong> Foto gerade und bei Licht aufnehmen, ohne Schatten und Spiegelung. Handschrift wird schlecht erkannt.</p>
+      <p class="hint"><strong>Für ein gutes Ergebnis:</strong> Das ganze Blatt aufs Foto, möglichst flach, ohne Spiegelung. Schräge Fotos und Schatten gleicht das Tool aus. Handschrift wird schlecht erkannt.</p>
       ${src && html`<p class="sum">${src.name} · ${src.n} ${src.n === 1 ? (src.kind === 'pdf' ? 'Seite' : 'Bild') : (src.kind === 'pdf' ? 'Seiten' : 'Bilder')}</p>`}
+      ${src && src.kind === 'img' && html`<${Toggle} label="Foto aufbereiten" v=${prep} set=${setPrep}/>`}
       ${adv && src && src.kind === 'pdf' && html`<label class="fld"><span>Seiten (leer = alle)</span><input value=${range} onInput=${e => setRange(e.target.value)} placeholder="zum Beispiel 1-3, 5" autocomplete="off"/></label>`}
       ${adv && src && html`<div class="g2" style="margin-top:8px"><button class="btn alt sm" type="button" disabled=${busy} onClick=${() => setRot((rot + 3) % 4)}>Drehen ↺</button><button class="btn alt sm" type="button" disabled=${busy} onClick=${() => setRot((rot + 1) % 4)}>Drehen ↻</button></div>
         <${Toggle} label="Kontrast verbessern (Graustufen)" v=${boost} set=${setBoost}/>`}

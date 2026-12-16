@@ -260,6 +260,54 @@
     return {data: out, width: w, height: h};
   }
 
-  const api = {refine, fitLine, boxBlur, otsu, hull, bestQuad, order, detect, homography, outSize, warp, rotate, filter, polyArea, DEF};
+  /* Gewölbte Zeilen glätten (zum Beispiel Buchseiten): Das Bild wird in senkrechte Streifen geteilt. Für jeden Streifen
+     zählt das Tool die dunklen Punkte je Zeile und sucht, um wie viel der Nachbarstreifen nach oben oder unten versetzt ist.
+     Danach wird jede Spalte um ihren Versatz zurückgeschoben. Gibt das Bild und den größten Versatz in Pixeln zurück. */
+  function straighten(img, o) {
+    o = o || {}; const {width: w, height: h, data: d} = img, S = o.strips || 24, D = o.max || Math.round(h * 0.03), g = gray(img);
+    let sum = 0; for (let j = 0; j < w * h; j++) sum += g[j]; const t = sum / (w * h) - 40;
+    const sw = w / S, prof = [];
+    for (let s = 0; s < S; s++) {
+      const p = new Float32Array(h), x0 = Math.round(s * sw), x1 = Math.round((s + 1) * sw);
+      for (let y = 0; y < h; y++) { let c = 0; for (let x = x0, j = y * w + x0; x < x1; x++, j++) if (g[j] < t) c++; p[y] = c; }
+      const q = new Float32Array(h); for (let y = 0; y < h; y++) { let a = 0, n = 0; for (let k = -2; k <= 2; k++) { const yy = y + k; if (yy >= 0 && yy < h) { a += p[yy]; n++; } } q[y] = a / n; }
+      let m = 0; for (let y = 0; y < h; y++) m += q[y]; m /= h; let e = 0; for (let y = 0; y < h; y++) { q[y] -= m; e += q[y] * q[y]; }
+      prof.push({q, e});
+    }
+    /* Zeilenabstand schätzen: Der Versatz zwischen zwei Nachbarstreifen muss deutlich kleiner sein, sonst rutscht er eine Zeile weiter */
+    const corr = (a, b, dd) => { let c = 0; for (let y = Math.max(0, -dd); y < Math.min(h, h - dd); y++) c += a[y] * b[y + dd]; return c; };
+    let pitch = 0; { const all = new Float32Array(h); prof.forEach(p => { for (let y = 0; y < h; y++) all[y] += p.q[y]; });
+      const c0 = corr(all, all, 0), L = Math.floor(h / 6); let l = 1;
+      while (l < L && corr(all, all, l) > 0.3 * c0) l++;
+      let bv = -Infinity; for (; l < L; l++) { const c = corr(all, all, l); if (c > bv) { bv = c; pitch = l; } }
+      if (bv < 0.15 * c0) pitch = 0; }
+    if (!pitch) return {img, shift: 0, dbg: o.debug ? {pitch: 0} : undefined};
+    const lim = Math.max(2, Math.min(D, Math.round(pitch * 0.3)));
+    const step = new Float32Array(S), ok = new Uint8Array(S);
+    for (let s = 0; s + 1 < S; s++) {
+      const a = prof[s], b = prof[s + 1]; if (a.e < 1e-3 || b.e < 1e-3) continue;
+      let best = 0, bv = -Infinity;
+      for (let dd = -lim; dd <= lim; dd++) { const c = corr(a.q, b.q, dd); if (c > bv) { bv = c; best = dd; } }
+      if (Math.abs(best) < lim && bv / Math.sqrt(a.e * b.e) > 0.5) { step[s] = best; ok[s] = 1; }
+    }
+    const off = new Float32Array(S); for (let s = 1; s < S; s++) off[s] = off[s - 1] + (ok[s - 1] ? step[s - 1] : 0);
+    const sorted = Array.from(off).sort((a, b) => a - b), med = sorted[S >> 1]; for (let s = 0; s < S; s++) off[s] -= med;
+    const sm = off.map((v, s) => (off[Math.max(0, s - 1)] + 2 * v + off[Math.min(S - 1, s + 1)]) / 4);
+    let mx = 0; for (let s = 0; s < S; s++) mx = Math.max(mx, Math.abs(sm[s]));
+    const dbg = o.debug ? {pitch, lim, off: Array.from(sm).map(v => Math.round(v)), ok: Array.from(ok).join('')} : undefined;
+    if (mx < 2) return {img, shift: mx, dbg};
+    const out = new Uint8ClampedArray(d.length), col = new Float32Array(w);
+    for (let x = 0; x < w; x++) { const f = (x + 0.5) / sw - 0.5, i = Math.max(0, Math.min(S - 1, Math.floor(f))), j = Math.min(S - 1, i + 1), u = Math.max(0, Math.min(1, f - i)); col[x] = sm[i] * (1 - u) + sm[j] * u; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const sy = y + col[x], y0 = Math.floor(sy), v = sy - y0, k = (y * w + x) * 4;
+      if (y0 < 0 || y0 + 1 >= h) { out[k] = out[k + 1] = out[k + 2] = out[k + 3] = 255; continue; }
+      const a = (y0 * w + x) * 4, b = a + w * 4;
+      for (let c = 0; c < 3; c++) out[k + c] = d[a + c] * (1 - v) + d[b + c] * v;
+      out[k + 3] = 255;
+    }
+    return {img: {data: out, width: w, height: h}, shift: mx, dbg};
+  }
+
+  const api = {refine, fitLine, boxBlur, otsu, hull, bestQuad, order, detect, homography, outSize, warp, rotate, filter, straighten, polyArea, DEF};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.SCAN = api;
 })(typeof self !== 'undefined' ? self : this);

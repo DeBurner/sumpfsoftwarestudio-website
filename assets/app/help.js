@@ -50,11 +50,12 @@ export const HELP = {
     intro: 'Hier machst du aus Fotos und Scans kopierbaren Text.',
     steps: [
       ['Quelle', 'Wähle ein Foto, einen Scan oder eine PDF. Auf dem Handy kannst du auch direkt fotografieren.'],
+      ['Aufbereiten', 'Fotos rückt das Tool selbst gerade, gleicht Schatten aus und glättet gewölbte Zeilen. Die Vorschau zeigt, was gelesen wird. Sieht sie falsch aus, schalte unter „Quelle“ „Foto aufbereiten“ aus.'],
       ['Sprache', 'Wähle die Sprache des Textes. Bei gemischten Texten nimm „Beides“.'],
       ['Text erkennen', 'Tippe auf „Text erkennen“. Beim ersten Mal lädt das Tool die Sprachdaten, das dauert etwas.'],
       ['Text und Export', 'Unter „Text“ korrigierst und kopierst du das Ergebnis. Unter „Export“ speicherst du es als Textdatei oder durchsuchbare PDF.'],
     ],
-    tips: ['Gerade, scharf und bei gutem Licht fotografiert klappt es am besten.', 'Dieses Tool wird noch überarbeitet.'],
+    tips: ['Das ganze Blatt aufs Foto, scharf und ohne Spiegelung. Handschrift wird schlecht erkannt.', 'Bei PDFs wird nichts aufbereitet, sie werden so gelesen, wie sie sind.', 'Dieses Tool wird noch überarbeitet.'],
   },
   'dokument-scanner.html': {
     intro: 'Hier fotografierst du Blätter und speicherst sie als saubere PDF.',
