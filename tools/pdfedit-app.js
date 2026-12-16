@@ -1,0 +1,307 @@
+/* PDF bearbeiten als App: Text, Zeichnungen, Markierungen und Unterschrift in eine PDF setzen.
+   Anzeige mit pdf.js, Schreiben mit pdf-lib (pdfedit-core.js). Alles läuft im Browser, die Datei wird nicht gespeichert. */
+import {html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Seg, Swatch, Range, Toggle, useToast, register} from '../assets/app/app.js';
+import {Fragment, rd, wr, save, fmtBytes, baseName} from './common.js';
+
+const E = window.PDFEDIT, MKEY = 'sw-pdfedit-mode', SKEY = 'sw-pdf-sign', MAXBYTES = 100 * 1024 * 1024, MAXHIST = 80;
+const FAM = {sans: 'Helvetica, Arial, "Liberation Sans", sans-serif', serif: '"Times New Roman", Times, "Liberation Serif", serif', mono: '"Courier New", Courier, "Liberation Mono", monospace'};
+const HL = ['#ffe600', '#7ee07e', '#ff8fcf', '#7fd4ff'], INK = ['#1b3fa0', '#111111', '#c62828', '#2e7d32'], TXT = ['#111111', '#1b3fa0', '#c62828', '#2e7d32'];
+const lib = () => import('./lib/pdf.min.js').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.js', location.href).href; return m; });
+async function openJs(bytes) {
+  const m = await lib();
+  return m.getDocument({data: new Uint8Array(bytes.slice(0)), standardFontDataUrl: new URL('./lib/standard_fonts/', location.href).href, wasmUrl: new URL('./lib/wasm/', location.href).href, isEvalSupported: false}).promise;
+}
+let mctx = null;
+const measure = (a) => {
+  mctx = mctx || document.createElement('canvas').getContext('2d');
+  mctx.font = (a.bold ? 'bold ' : '') + a.size + 'px ' + FAM[a.font || 'sans'];
+  return Math.max(...String(a.text).split('\n').map(l => mctx.measureText(l).width), a.size);
+};
+const bbox = a => {
+  if (a.t === 'text') return {x: a.x, y: a.y, w: measure(a), h: String(a.text).split('\n').length * a.size * E.LEAD};
+  if (a.t === 'ink') { const xs = a.pts.map(p => p[0]), ys = a.pts.map(p => p[1]), m = a.w / 2, x = Math.min(...xs) - m, y = Math.min(...ys) - m; return {x, y, w: Math.max(...xs) + m - x, h: Math.max(...ys) + m - y}; }
+  if (a.t === 'line') { const x = Math.min(a.x1, a.x2), y = Math.min(a.y1, a.y2); return {x, y, w: Math.abs(a.x2 - a.x1), h: Math.abs(a.y2 - a.y1)}; }
+  return {x: a.x, y: a.y, w: a.w, h: a.h};
+};
+const shift = (a, dx, dy) => {
+  const b = {...a};
+  if (a.t === 'ink') b.pts = a.pts.map(p => [p[0] + dx, p[1] + dy]);
+  else if (a.t === 'line') { b.x1 += dx; b.y1 += dy; b.x2 += dx; b.y2 += dy; }
+  else { b.x += dx; b.y += dy; }
+  return b;
+};
+const arrowHead = a => {
+  const th = a.w2 || 2, L = Math.max(8, th * 4), ang = Math.atan2(a.y2 - a.y1, a.x2 - a.x1);
+  return [0.45, -0.45].map(d => [a.x2 - L * Math.cos(ang - d), a.y2 - L * Math.sin(ang - d)]);
+};
+
+function Shape({a, sel}) {
+  const id = a.id, hit = {'data-id': id}, col = a.color;
+  if (a.t === 'text') {
+    const lines = String(a.text).split('\n'), b = bbox(a);
+    return html`<g ...${hit}><rect x=${b.x - 2} y=${b.y - 2} width=${b.w + 4} height=${b.h + 4} fill="transparent"/>${lines.map((l, i) => html`<text x=${a.x} y=${a.y + a.size * E.ASC + i * a.size * E.LEAD} font-size=${a.size} font-family=${FAM[a.font || 'sans']} font-weight=${a.bold ? 'bold' : 'normal'} fill=${col} style="white-space:pre">${l}</text>`)}</g>`;
+  }
+  if (a.t === 'ink') {
+    const d = a.pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ') + (a.pts.length === 1 ? ' l0.1 0' : '');
+    return html`<g ...${hit}><path d=${d} fill="none" stroke="transparent" stroke-width=${Math.max(a.w, 16)} stroke-linecap="round" stroke-linejoin="round"/><path d=${d} fill="none" stroke=${col} stroke-width=${a.w} stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  }
+  if (a.t === 'hl') return html`<rect ...${hit} x=${a.x} y=${a.y} width=${a.w} height=${a.h} fill=${col} fill-opacity=${a.alpha == null ? 0.35 : a.alpha}/>`;
+  if (a.t === 'redact') return html`<rect ...${hit} x=${a.x} y=${a.y} width=${a.w} height=${a.h} fill="rgba(0,0,0,.6)" stroke="#d33" stroke-dasharray="4 3" stroke-width="1"/>`;
+  if (a.t === 'rect') return html`<rect ...${hit} x=${a.x} y=${a.y} width=${a.w} height=${a.h} fill="transparent" stroke=${col} stroke-width=${a.w2 || 2} pointer-events="all"/>`;
+  if (a.t === 'line') {
+    const heads = a.arrow ? arrowHead(a) : [];
+    return html`<g ...${hit}><line x1=${a.x1} y1=${a.y1} x2=${a.x2} y2=${a.y2} stroke="transparent" stroke-width=${Math.max(a.w2 || 2, 16)}/><line x1=${a.x1} y1=${a.y1} x2=${a.x2} y2=${a.y2} stroke=${col} stroke-width=${a.w2 || 2} stroke-linecap="round"/>${heads.map(h => html`<line x1=${h[0]} y1=${h[1]} x2=${a.x2} y2=${a.y2} stroke=${col} stroke-width=${a.w2 || 2} stroke-linecap="round"/>`)}</g>`;
+  }
+  if (a.t === 'img') return html`<image ...${hit} x=${a.x} y=${a.y} width=${a.w} height=${a.h} href=${a.url} preserveAspectRatio="none"/>`;
+  return null;
+}
+
+function App() {
+  const [adv, setAdv] = useState(() => rd(MKEY) === 'advanced');
+  const [tab, setTab] = useState('text'), [tool, setTool] = useState('text');
+  const [file, setFile] = useState(null), [pg, setPg] = useState(0), [dim, setDim] = useState({w: 595, h: 842}), [zoom, setZoom] = useState(1), [size, setSize] = useState(0);
+  const [hs, setHs] = useState({stack: [[]], i: 0}), [sel, setSel] = useState(null), [live, setLive] = useState(null), [draft, setDraft] = useState(null);
+  const [txt, setTxt] = useState(''), [fs, setFs] = useState('16'), [tc, setTc] = useState(TXT[0]), [font, setFont] = useState('sans'), [bold, setBold] = useState(false);
+  const [pc, setPc] = useState(INK[0]), [pw, setPw] = useState(3), [shape, setShape] = useState('free'), [hand, setHand] = useState(false);
+  const [hc, setHc] = useState(HL[0]), [mm, setMm] = useState('hl');
+  const [sigW, setSigW] = useState(160), [sigData, setSigData] = useState(() => { const s = rd(SKEY); return s && /^data:image\/png;base64,/.test(s) && s.length < 400000 ? s : ''; }), [keep, setKeep] = useState(() => !!rd(SKEY));
+  const [fields, setFields] = useState([]), [fv, setFv] = useState({});
+  const [busy, setBusy] = useState(false), [over, setOver] = useState(false);
+  const [msg, say] = useToast();
+  const pdfRef = useRef(null), cvRef = useRef(), svgRef = useRef(), workRef = useRef(), fileRef = useRef(), padRef = useRef(), taskRef = useRef(null);
+  const uid = useRef(1), drag = useRef(null), stroke = useRef(null), pad = useRef({down: false, any: false}), fid = useRef(0);
+
+  const closeSheet = () => setTab(matchMedia('(min-width:900px)').matches ? tool : null);
+  const list = live || hs.stack[hs.i], ann = hs.stack[hs.i];
+  const selA = sel != null ? list.find(a => a.id === sel) : null;
+  useEffect(() => { wr(MKEY, adv ? 'advanced' : 'simple'); }, [adv]);
+
+  /* Verlauf (Rückgängig und Wiederholen) */
+  const commit = l => setHs(h => ({stack: [...h.stack.slice(Math.max(0, h.i - MAXHIST + 2), h.i + 1), l], i: Math.min(h.i, MAXHIST - 2) + 1}));
+  const patch = (id, props) => setHs(h => { const s = h.stack.slice(); s[h.i] = s[h.i].map(a => a.id === id ? {...a, ...props} : a); return {...h, stack: s}; });
+  const undo = () => { setHs(h => ({...h, i: Math.max(0, h.i - 1)})); setSel(null); };
+  const redo = () => { setHs(h => ({...h, i: Math.min(h.stack.length - 1, h.i + 1)})); setSel(null); };
+  const remove = id => { commit(ann.filter(a => a.id !== id)); setSel(null); };
+  useEffect(() => {
+    const k = e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && sel != null && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) { e.preventDefault(); remove(sel); }
+    };
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k);
+  });
+
+  /* Datei laden */
+  async function load(f) {
+    if (!f) return;
+    if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) return say('Das ist keine PDF. Wähle eine Datei mit der Endung .pdf.');
+    if (f.size > MAXBYTES) return say('Die Datei ist größer als 100 MB. Das ist für den Browser zu viel.');
+    say('Wird gelesen …', true);
+    try {
+      const bytes = new Uint8Array(await f.arrayBuffer()), d = await PDFLib.PDFDocument.load(bytes), n = d.getPageCount();
+      const pdf = await openJs(bytes); if (pdfRef.current) { try { pdfRef.current.destroy(); } catch (e) {} } pdfRef.current = pdf;
+      const first = !file, fl = await E.listFields(bytes);
+      setFile({name: f.name, bytes, n, id: ++fid.current}); setPg(0); setHs({stack: [[]], i: 0}); setSel(null); setZoom(1); setFields(fl); setFv(Object.fromEntries(fl.map(x => [x.name, x.value])));
+      if (first) closeSheet();
+      say('');
+    } catch (e) { say(/encrypt/i.test((e && e.message) || '') ? 'Die PDF ist passwortgeschützt und kann hier nicht bearbeitet werden.' : 'Die Datei konnte nicht gelesen werden. Ist es eine gültige PDF?'); }
+  }
+  const loadRef = useRef(); loadRef.current = load;
+  useEffect(() => {
+    let depth = 0; const has = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+    const on = {dragenter: e => { if (has(e)) { depth++; setOver(true); } }, dragleave: e => { if (has(e)) { depth = Math.max(0, depth - 1); if (!depth) setOver(false); } },
+      dragover: e => { if (has(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } },
+      drop: e => { if (!has(e)) return; e.preventDefault(); depth = 0; setOver(false); if (e.dataTransfer.files.length) loadRef.current(e.dataTransfer.files[0]); }};
+    Object.entries(on).forEach(([k, f]) => addEventListener(k, f)); return () => Object.entries(on).forEach(([k, f]) => removeEventListener(k, f));
+  }, []);
+  useEffect(() => { let t; const f = () => { clearTimeout(t); t = setTimeout(() => setSize(s => s + 1), 250); }; addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+
+  /* Seite zeichnen */
+  useEffect(() => {
+    if (!file || !pdfRef.current) return; let dead = false;
+    (async () => {
+      try {
+        const page = await pdfRef.current.getPage(pg + 1), v1 = page.getViewport({scale: 1}); setDim({w: v1.width, h: v1.height});
+        const box = workRef.current, cssW = Math.max(160, (box ? box.clientWidth : 340) - 12) * zoom, dpr = Math.min(2, window.devicePixelRatio || 1);
+        let sc = cssW * dpr / v1.width; if (v1.width * v1.height * sc * sc > 14e6) sc = Math.sqrt(14e6 / (v1.width * v1.height));
+        const v = page.getViewport({scale: sc}), cv = cvRef.current; if (!cv || dead) return;
+        if (taskRef.current) { try { taskRef.current.cancel(); } catch (e) {} }
+        cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+        const task = page.render({canvas: cv, viewport: v, background: 'white'}); taskRef.current = task; await task.promise; page.cleanup();
+      } catch (e) { if (!dead && !(e && /cancel/i.test(e.name + e.message))) say('Die Seite konnte nicht angezeigt werden.'); }
+    })();
+    return () => { dead = true; };
+  }, [file && file.id, pg, zoom, size]);
+
+  /* Eingaben auf der Seite */
+  const drawing = (tool === 'pen' || tool === 'mark') && !hand;
+  const pt = e => { const r = svgRef.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * dim.w, (e.clientY - r.top) / r.height * dim.h]; };
+  const place = (x, y) => {
+    if (tool === 'text') {
+      const size2 = +fs, text = txt.trim() ? txt : 'Text', a = {id: uid.current++, p: pg, t: 'text', x: Math.max(0, x), y: Math.max(0, y - size2 * 0.6), size: size2, color: tc, font, bold, text};
+      commit([...ann, a]); setSel(a.id); if (!txt.trim()) setTxt('Text');
+    } else if (tool === 'sign' && sigData) placeSig(x, y);
+  };
+  const down = e => {
+    if (!file) return;
+    const [x, y] = pt(e), el = e.target.closest && e.target.closest('[data-id]');
+    if (drawing) {
+      e.preventDefault(); svgRef.current.setPointerCapture(e.pointerId);
+      if (tool === 'pen' && shape === 'free' || tool === 'pen' && !adv) { stroke.current = {kind: 'ink', pts: [[x, y]]}; setDraft({id: 0, p: pg, t: 'ink', pts: [[x, y]], w: pw, color: pc}); }
+      else if (tool === 'pen') { stroke.current = {kind: shape, x, y}; setDraft(null); }
+      else { stroke.current = {kind: mm, x, y}; setDraft(null); }
+      return;
+    }
+    if (el) { const id = +el.getAttribute('data-id'), a = ann.find(z => z.id === id); if (a) { setSel(id); drag.current = {id, x, y, a, moved: false}; svgRef.current.setPointerCapture(e.pointerId); } return; }
+    setSel(null); place(x, y);
+  };
+  const move = e => {
+    if (!file) return;
+    const [x, y] = pt(e);
+    if (drag.current) {
+      const d = drag.current, dx = x - d.x, dy = y - d.y; if (Math.abs(dx) + Math.abs(dy) > 1) d.moved = true;
+      if (d.moved) setLive(ann.map(a => a.id === d.id ? shift(d.a, dx, dy) : a)); return;
+    }
+    const s = stroke.current; if (!s) return;
+    if (s.kind === 'ink') { const l = s.pts[s.pts.length - 1]; if (Math.hypot(x - l[0], y - l[1]) > 1.2) { s.pts.push([x, y]); setDraft(d => ({...d, pts: s.pts.slice()})); } }
+    else setDraft(shapeFrom(s, x, y));
+  };
+  const shapeFrom = (s, x, y) => {
+    const X = Math.min(s.x, x), Y = Math.min(s.y, y), W = Math.abs(x - s.x), H = Math.abs(y - s.y);
+    if (s.kind === 'hl') return {id: 0, p: pg, t: 'hl', x: X, y: Y, w: W, h: H, color: hc, alpha: 0.35};
+    if (s.kind === 'redact') return {id: 0, p: pg, t: 'redact', x: X, y: Y, w: W, h: H};
+    if (s.kind === 'rect') return {id: 0, p: pg, t: 'rect', x: X, y: Y, w: W, h: H, color: pc, w2: pw};
+    return {id: 0, p: pg, t: 'line', x1: s.x, y1: s.y, x2: x, y2: y, color: pc, w2: pw, arrow: s.kind === 'arrow'};
+  };
+  const up = e => {
+    if (drag.current) {
+      const d = drag.current; drag.current = null;
+      if (d.moved && live) { commit(live); } setLive(null); return;
+    }
+    const s = stroke.current; if (!s) return; stroke.current = null;
+    const d = draft; setDraft(null); if (!d) return;
+    const tiny = d.t === 'ink' ? false : d.t === 'line' ? Math.hypot(d.x2 - d.x1, d.y2 - d.y1) < 4 : d.w < 4 || d.h < 4;
+    if (tiny) return;
+    const a = {...d, id: uid.current++}; commit([...ann, a]); setSel(a.id);
+    if (a.t === 'redact') say('Schwärzen: Beim Speichern wird diese Seite zu einem Bild, damit der Text darunter weg ist.', true);
+  };
+
+  /* Unterschrift */
+  const padPt = e => { const c = padRef.current, r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * c.width, (e.clientY - r.top) / r.height * c.height]; };
+  const padDown = e => { const c = padRef.current, x = c.getContext('2d'); e.preventDefault(); c.setPointerCapture(e.pointerId); const [px, py] = padPt(e); pad.current = {down: true, any: true, last: [px, py]};
+    x.strokeStyle = '#111'; x.fillStyle = '#111'; x.lineWidth = 5; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.arc(px, py, 2.5, 0, 7); x.fill(); };
+  const padMove = e => { if (!pad.current.down) return; const x = padRef.current.getContext('2d'), [px, py] = padPt(e), l = pad.current.last; x.beginPath(); x.moveTo(l[0], l[1]); x.lineTo(px, py); x.stroke(); pad.current.last = [px, py]; };
+  const padUp = () => { pad.current.down = false; };
+  const padClear = () => { const c = padRef.current; c.getContext('2d').clearRect(0, 0, c.width, c.height); pad.current = {down: false, any: false}; };
+  const cropPad = () => {
+    const c = padRef.current, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 <= x0 || y1 <= y0) return null;
+    const m = 6, o = document.createElement('canvas'); o.width = x1 - x0 + 2 * m; o.height = y1 - y0 + 2 * m; o.getContext('2d').drawImage(c, x0 - m, y0 - m, o.width, o.height, 0, 0, o.width, o.height); return o.toDataURL('image/png');
+  };
+  const useSig = url => { setSigData(url); if (keep) wr(SKEY, url); };
+  const takeSig = () => { const url = cropPad(); if (!url) return say('Male zuerst deine Unterschrift in das Feld.'); useSig(url); say('Unterschrift übernommen. Tippe auf die Seite, wo sie hin soll.', true); closeSheet(); };
+  const placeSig = (x, y, urlArg) => {
+    const url = urlArg || sigData, im = new Image();
+    im.onload = () => { const w = sigW, h = w * im.height / im.width, a = {id: uid.current++, p: pg, t: 'img', x: Math.max(0, x === undefined ? dim.w / 2 - w / 2 : x - w / 2), y: Math.max(0, y === undefined ? dim.h * 0.7 : y - h / 2), w, h, url, png: Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0))};
+      setHs(hh => { const l = [...hh.stack[hh.i], a]; return {stack: [...hh.stack.slice(0, hh.i + 1), l], i: hh.i + 1}; }); setSel(a.id); };
+    im.src = url;
+  };
+
+  /* Speichern */
+  async function flatten(p, reds) {
+    const page = await pdfRef.current.getPage(p + 1), v1 = page.getViewport({scale: 1}); let sc = 150 / 72; const mx = Math.max(v1.width, v1.height) * sc; if (mx > 2600) sc *= 2600 / mx;
+    const v = page.getViewport({scale: sc}), cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+    await page.render({canvas: cv, viewport: v, background: 'white'}).promise;
+    const x = cv.getContext('2d'); x.fillStyle = '#000'; reds.forEach(r => x.fillRect(r.x * sc, r.y * sc, r.w * sc, r.h * sc));
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.88)); page.cleanup();
+    return {bytes: new Uint8Array(await blob.arrayBuffer()), w: v1.width, h: v1.height};
+  }
+  async function doSave() {
+    if (busy || !file) return; setBusy(true); say('Wird gespeichert …', true);
+    try {
+      const bad = await E.checkText(ann); if (bad) throw new Error(bad);
+      const reds = ann.filter(a => a.t === 'redact'), flat = {};
+      for (const p of [...new Set(reds.map(a => a.p))]) flat[p] = await flatten(p, reds.filter(a => a.p === p));
+      const changed = {}; fields.forEach(f => { if (fv[f.name] !== f.value) changed[f.name] = fv[f.name]; });
+      const bytes = await E.save(file.bytes, ann, {flat, fields: changed});
+      save(new Blob([bytes], {type: 'application/pdf'}), baseName(file.name) + '-bearbeitet.pdf');
+      say('Gespeichert (' + fmtBytes(bytes.length) + '). Das Original bleibt unverändert.', true);
+    } catch (e) { say(e && e.message ? e.message : 'Das Speichern hat nicht geklappt.'); }
+    setBusy(false);
+  }
+
+  /* Tabs */
+  const pickTab = t => { if (t) { setTool(t === 'page' ? tool : t); } setTab(t); say(''); };
+  const hasWork = ann.length > 0 || fields.some(f => fv[f.name] !== f.value);
+  const tools = [{id: 'text', label: 'Text', icon: 'type'}, {id: 'pen', label: 'Stift', icon: 'sliders'}, {id: 'mark', label: 'Marker', icon: 'palette'}, {id: 'sign', label: 'Name', icon: 'user'}, {id: 'page', label: 'Seite', icon: 'doc'}];
+  const txtVal = selA && selA.t === 'text' ? selA.text : txt;
+  const onTxt = v => { if (selA && selA.t === 'text') patch(selA.id, {text: v}); else setTxt(v); };
+  const styleT = (k, setter) => v => { setter(v); if (selA && selA.t === 'text') patch(selA.id, {[k === 'size' ? 'size' : k]: k === 'size' ? +v : v}); };
+  const delBtn = html`<button class="btn alt sm full" type="button" disabled=${!selA} onClick=${() => selA && remove(selA.id)} style="margin-top:10px"><${Icon} n="trash"/>Ausgewähltes löschen</button>`;
+  const handTog = html`<${Toggle} label="Finger verschiebt die Seite (statt zu zeichnen)" v=${hand} set=${setHand}/>`;
+  const here = ann.filter(a => a.p === pg).length;
+
+  const panels = {
+    text: html`<div><${Area} label="Text" v=${txtVal} set=${onTxt} rows="3" placeholder="Schreib hier, dann tippst du auf die Seite" style="min-height:70px"/>
+      <div class="g2"><${Pick} label="Größe" v=${selA && selA.t === 'text' ? String(selA.size) : fs} set=${styleT('size', setFs)} opts=${['10', '12', '14', '16', '20', '24', '32', '48'].map(x => [x, x + ' pt'])}/>
+        <${Swatch} label="Farbe" v=${selA && selA.t === 'text' ? selA.color : tc} set=${styleT('color', setTc)} presets=${TXT}/></div>
+      ${adv && html`<${Seg} label="Schrift" v=${selA && selA.t === 'text' ? selA.font || 'sans' : font} set=${styleT('font', setFont)} opts=${[['sans', 'Sans'], ['serif', 'Serif'], ['mono', 'Mono']]}/>
+        <${Toggle} label="Fett" v=${selA && selA.t === 'text' ? !!selA.bold : bold} set=${styleT('bold', setBold)}/>`}
+      <p class="hint">Tippe auf die Seite, um den Text zu setzen. Tippe einen gesetzten Text an, um ihn zu ändern oder zu verschieben.</p>${delBtn}</div>`,
+    pen: html`<div><${Swatch} label="Farbe" v=${pc} set=${setPc} presets=${INK}/>
+      <${Range} label="Dicke" v=${pw} set=${setPw} min=${1} max=${12} unit=" pt"/>
+      ${adv && html`<${Seg} label="Form" v=${shape} set=${setShape} opts=${[['free', 'Frei'], ['line', 'Linie'], ['arrow', 'Pfeil'], ['rect', 'Rahmen']]}/>`}
+      ${handTog}<p class="hint">Mit dem Finger oder Stift auf der Seite zeichnen. Ist der Schalter an, kannst du die Seite verschieben.</p>${delBtn}</div>`,
+    mark: html`<div>${mm === 'hl' ? html`<${Swatch} label="Farbe" v=${hc} set=${setHc} presets=${HL}/>` : null}
+      ${adv && html`<${Seg} label="Was?" v=${mm} set=${setMm} opts=${[['hl', 'Markieren'], ['redact', 'Schwärzen']]}/>`}
+      ${handTog}
+      <p class="hint">${mm === 'redact' ? 'Ziehe ein Rechteck über das, was weg soll. Beim Speichern wird die Seite zu einem Bild, damit der Text darunter wirklich verschwindet. Sie ist danach nicht mehr durchsuchbar.' : 'Ziehe ein Rechteck über den Text, den du hervorheben willst.'}</p>${delBtn}</div>`,
+    sign: html`<div><canvas ref=${padRef} class="sigpad" width="600" height="220" onPointerDown=${padDown} onPointerMove=${padMove} onPointerUp=${padUp} onPointerCancel=${padUp} aria-label="Unterschrift malen"/>
+      <div class="g2" style="margin:8px 0"><button class="btn alt sm" type="button" onClick=${padClear}>Löschen</button><button class="btn sm" type="button" onClick=${takeSig}>Übernehmen</button></div>
+      ${sigData && html`<button class="btn alt sm full" type="button" disabled=${!file} onClick=${() => { placeSig(undefined, undefined); closeSheet(); }}>Unterschrift in die Seitenmitte setzen</button>`}
+      <${Range} label="Größe" v=${selA && selA.t === 'img' ? Math.round(selA.w) : sigW} set=${v => { setSigW(v); if (selA && selA.t === 'img') patch(selA.id, {w: v, h: v * selA.h / selA.w}); }} min=${60} max=${320} unit=" pt"/>
+      ${adv && html`<${Toggle} label="Unterschrift auf diesem Gerät merken" v=${keep} set=${v => { setKeep(v); if (v && sigData) wr(SKEY, sigData); if (!v) { try { localStorage.removeItem(SKEY); } catch (e) {} } }}/>
+        <p class="hint">Gespeichert wird nur das Bild der Unterschrift, nur auf diesem Gerät. Mit dem Schalter aus wird es gelöscht.</p>`}
+      <p class="safe"><${Icon} n="shield"/><span>Das ist ein Bild deiner Unterschrift, keine qualifizierte elektronische Signatur mit Zertifikat.</span></p>${delBtn}</div>`,
+    page: html`<div>
+      ${file && html`<div class="g2"><${Text} label=${'Seite (1 bis ' + file.n + ')'} type="number" inputmode="numeric" min="1" max=${file.n} v=${pg + 1} set=${v => { const n = Math.floor(+v); if (n >= 1 && n <= file.n) { setPg(n - 1); setSel(null); } }}/>
+        <${Range} label="Zoom" v=${Math.round(zoom * 100)} set=${v => setZoom(v / 100)} min=${100} max=${300} unit=" %"/></div>`}
+      <button class="btn alt sm full" type="button" disabled=${!here} onClick=${() => { commit(ann.filter(a => a.p !== pg)); setSel(null); }}>Alle Einträge dieser Seite entfernen</button>
+      ${adv && fields.length > 0 && html`<div style="margin-top:14px"><div class="lbl">Formularfelder (${fields.length})</div>${fields.map(f => f.type === 'check'
+        ? html`<${Toggle} key=${f.name} label=${f.name} v=${!!fv[f.name]} set=${v => setFv(o => ({...o, [f.name]: v}))}/>`
+        : f.type === 'choice' ? html`<${Pick} key=${f.name} label=${f.name} v=${fv[f.name]} set=${v => setFv(o => ({...o, [f.name]: v}))} opts=${[['', '–'], ...f.options.map(x => [x, x])]}/>`
+        : html`<${Text} key=${f.name} label=${f.name} v=${fv[f.name]} set=${v => setFv(o => ({...o, [f.name]: v}))} autocomplete="off"/>`)}</div>`}
+      <p class="hint">Seiten drehen, löschen und ordnen geht im <a href="pdf-werkzeug.html">PDF-Werkzeug</a>. Vorhandenen Text kann dieses Werkzeug nicht ändern, nur etwas darüber setzen.</p>
+      <p class="safe"><${Icon} n="shield"/><span>Deine PDF bleibt auf deinem Gerät. Es gibt keinen Server, der sie sehen könnte.</span></p></div>`
+  };
+
+  /* Bühne */
+    const shown = [...list.filter(a => a.p === pg), ...(draft && draft.p === pg ? [draft] : [])];
+  const sb = selA && selA.p === pg ? bbox(selA) : null;
+  const stage = html`<${Fragment}>
+    ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
+    <div class="work pewrk" ref=${workRef}>${!file
+      ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="doc"/><strong>PDF auswählen</strong><span>Tippen oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
+      : html`<div class="pvwrap ${drawing ? 'draw' : ''}" style=${'--ar:' + dim.w / dim.h + ';--z:' + zoom + ';aspect-ratio:' + dim.w + '/' + dim.h}>
+          <canvas ref=${cvRef}/>
+          <svg ref=${svgRef} viewBox=${'0 0 ' + dim.w + ' ' + dim.h} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+            ${shown.map(a => html`<${Shape} key=${a.id} a=${a} sel=${a.id === sel}/>`)}
+            ${sb && html`<rect x=${sb.x - 3} y=${sb.y - 3} width=${sb.w + 6} height=${sb.h + 6} fill="none" stroke="#2a6df4" stroke-width="1.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`}
+          </svg></div>`}</div>
+    <div>
+      ${file && html`<div class="pnav"><button class="ib sm" type="button" aria-label="Vorherige Seite" disabled=${pg === 0} onClick=${() => { setPg(pg - 1); setSel(null); }}>‹</button>
+        <span>Seite ${pg + 1} von ${file.n}</span><button class="ib sm" type="button" aria-label="Nächste Seite" disabled=${pg >= file.n - 1} onClick=${() => { setPg(pg + 1); setSel(null); }}>›</button></div>`}
+      <div class="row2">
+        <button class="ib" type="button" aria-label="Rückgängig" disabled=${hs.i === 0} onClick=${undo}><${Icon} n="undo"/></button>
+        <button class="ib" type="button" aria-label="Wiederholen" disabled=${hs.i >= hs.stack.length - 1} onClick=${redo} style="transform:scaleX(-1)"><${Icon} n="undo"/></button>
+        ${file ? html`<button class="btn" type="button" disabled=${busy || !hasWork} onClick=${doSave}><${Icon} n="download"/>${busy ? 'Einen Moment …' : 'Speichern'}</button>`
+          : html`<button class="btn" type="button" onClick=${() => fileRef.current.click()}><${Icon} n="plus"/>PDF wählen</button>`}
+      </div>
+    </div>
+    <input ref=${fileRef} class="sr" type="file" accept="application/pdf,.pdf" tabindex="-1" onChange=${e => { const f = e.target.files[0]; e.target.value = ''; load(f); }}/>
+  <//>`;
+  const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => { setAdv(!adv); if (adv) { setShape('free'); setMm('hl'); } }} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
+  return html`<${Shell} title="PDF bearbeiten" current="pdf-bearbeiten.html" bar=${bar} stage=${stage} tabs=${tools} panels=${panels} tab=${tab} setTab=${pickTab}/>`;
+}
+render(html`<${App}/>`, document.getElementById('app'));
+register('../sw.js');

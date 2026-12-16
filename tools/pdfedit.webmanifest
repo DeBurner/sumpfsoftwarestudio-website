@@ -1,0 +1,14 @@
+{
+  "name": "PDF bearbeiten – Sumpfsoftwarestudio",
+  "short_name": "PDF bearbeiten",
+  "description": "In PDFs schreiben und unterschreiben, alles im Browser, ohne Konto.",
+  "lang": "de",
+  "start_url": "./pdf-bearbeiten.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efe9e0",
+  "theme_color": "#efe9e0",
+  "icons": [
+    {"src": "../assets/brand/logo-600.png", "sizes": "600x600", "type": "image/png", "purpose": "any"}
+  ]
+}

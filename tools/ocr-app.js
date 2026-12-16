@@ -1,0 +1,203 @@
+/* Text aus Bild als App: Tesseract (Texterkennung) läuft als WebAssembly im Browser. Alles liegt lokal im Repo. */
+import {html, render, useState, useEffect, useRef, Shell, Icon, Seg, Toggle, useToast, register} from '../assets/app/app.js';
+import {Fragment, fmtBytes, baseName, rd, wr, save, copyText} from './common.js';
+
+const O = window.OCR, MKEY = 'sw-ocr-mode', DPI = 200, MAXEDGE = 3000, MAXPAGES = 100, WARNPAGES = 30, MAXBYTES = 100 * 1024 * 1024;
+const LANGS = {deu: ['Deutsch', 'deu'], eng: ['Englisch', 'eng'], both: ['Beides', 'deu+eng']};
+const LDATA = {deu: '1,3 MB', eng: '2,9 MB', both: '4,2 MB'};
+const dir = new URL('./lib/tesseract/', location.href).href;
+const tick = () => new Promise(r => setTimeout(r, 0));
+const toBlob = (cv, t, q) => new Promise(r => cv.toBlob(r, t, q));
+let pdfjsP = null;
+const lib = () => pdfjsP || (pdfjsP = import('./lib/pdf.min.js').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.js', location.href).href; return m; }));
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Das Erkennungsprogramm konnte nicht geladen werden. Lade die Seite neu und versuche es noch einmal.')); document.head.appendChild(s); });
+
+async function imgToCanvas(file, rot, boost) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch (e) { throw new Error(/heic|heif/i.test(file.type + file.name) ? 'HEIC-Fotos kann dieser Browser nicht lesen. Wandle sie zuerst mit „HEIC zu JPG“ um.' : 'Das Bild konnte nicht gelesen werden. Erlaubt sind JPG, PNG und WebP.'); }
+  const k = Math.min(1, MAXEDGE / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k), swap = rot % 2;
+  const cv = document.createElement('canvas'); cv.width = swap ? h : w; cv.height = swap ? w : h;
+  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.translate(cv.width / 2, cv.height / 2); x.rotate(rot * Math.PI / 2); x.drawImage(bmp, -w / 2, -h / 2, w, h);
+  if (bmp.close) bmp.close();
+  return enhance(cv, boost);
+}
+/* Graustufen und Kontrast strecken, hilft bei Fotos mit grauem Papier */
+function enhance(cv, boost) {
+  if (!boost) return cv;
+  const x = cv.getContext('2d'), d = x.getImageData(0, 0, cv.width, cv.height), p = d.data, hist = new Uint32Array(256);
+  for (let i = 0; i < p.length; i += 4) { const g = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) | 0; p[i] = p[i + 1] = p[i + 2] = g; hist[g]++; }
+  const n = p.length / 4; let lo = 0, hi = 255, s = 0; for (; lo < 255; lo++) { s += hist[lo]; if (s > n * 0.01) break; } s = 0; for (; hi > 0; hi--) { s += hist[hi]; if (s > n * 0.01) break; }
+  if (hi - lo > 20) for (let i = 0; i < p.length; i += 4) { const v = Math.max(0, Math.min(255, (p[i] - lo) * 255 / (hi - lo))); p[i] = p[i + 1] = p[i + 2] = v; }
+  x.putImageData(d, 0, 0); return cv;
+}
+
+function App() {
+  const [adv, setAdv] = useState(() => rd(MKEY) === 'advanced');
+  const [tab, setTab] = useState('src'), [lang, setLang] = useState('deu');
+  const [src, setSrc] = useState(null), [pg, setPg] = useState(0);
+  const [res, setRes] = useState(null), [edited, setEdited] = useState(null), [join, setJoin] = useState(false), [dehy, setDehy] = useState(false);
+  const [rot, setRot] = useState(0), [boost, setBoost] = useState(false), [range, setRange] = useState('');
+  const [prog, setProg] = useState(-1), [step, setStep] = useState(''), [busy, setBusy] = useState(false), [over, setOver] = useState(false), [prev, setPrev] = useState('');
+  const [msg, say] = useToast();
+  const fileRef = useRef(), workerRef = useRef(null), workerLang = useRef(''), cancel = useRef(false), pdfRef = useRef(null);
+
+  useEffect(() => { wr(MKEY, adv ? 'advanced' : 'simple'); }, [adv]);
+  useEffect(() => () => { if (workerRef.current) workerRef.current.terminate(); }, []);
+  const urlRef = useRef(''); const setPreview = blob => { if (urlRef.current) URL.revokeObjectURL(urlRef.current); urlRef.current = blob ? URL.createObjectURL(blob) : ''; setPrev(urlRef.current); };
+
+  async function take(files) {
+    files = Array.from(files || []).filter(Boolean); if (!files.length) return;
+    const pdf = files.find(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+    if (pdf) files = [pdf]; else files = files.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name));
+    if (!files.length) return say('Das habe ich nicht verstanden. Wähle ein Foto (JPG, PNG, WebP) oder eine PDF.');
+    if (files.some(f => f.size > MAXBYTES)) return say('Die Datei ist größer als 100 MB. Das ist für den Browser zu viel.');
+    say('Wird gelesen …', true);
+    try {
+      let s;
+      if (pdf) {
+        const m = await lib(), bytes = new Uint8Array(await pdf.arrayBuffer());
+        const doc = await m.getDocument({data: bytes.slice(0), standardFontDataUrl: new URL('./lib/standard_fonts/', location.href).href, wasmUrl: new URL('./lib/wasm/', location.href).href, isEvalSupported: false}).promise;
+        if (pdfRef.current) { try { pdfRef.current.destroy(); } catch (e) {} } pdfRef.current = doc;
+        s = {kind: 'pdf', name: pdf.name, n: doc.numPages, files: [pdf]};
+      } else { if (pdfRef.current) { try { pdfRef.current.destroy(); } catch (e) {} pdfRef.current = null; } s = {kind: 'img', name: files[0].name + (files.length > 1 ? ' + ' + (files.length - 1) : ''), n: files.length, files}; }
+      setSrc(s); setRes(null); setEdited(null); setPg(0); setRange(''); setRot(0);
+      await showPage(s, 0, 0, boost); setTab(null);
+      say(s.kind === 'pdf' && s.n > WARNPAGES ? 'Die PDF hat ' + s.n + ' Seiten. Das dauert lange. Im Experten-Modus kannst du Seiten auswählen.' : '', s.kind !== 'pdf' || s.n <= WARNPAGES);
+    } catch (e) { say(/password/i.test((e && (e.name + e.message)) || '') ? 'Die PDF ist passwortgeschützt und kann hier nicht gelesen werden.' : (e && e.message && !/getDocument|Invalid PDF/i.test(e.message) ? e.message : 'Die Datei konnte nicht gelesen werden.')); }
+  }
+  const takeRef = useRef(); takeRef.current = take;
+  useEffect(() => {
+    let depth = 0; const has = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+    const on = {dragenter: e => { if (has(e)) { depth++; setOver(true); } }, dragleave: e => { if (has(e)) { depth = Math.max(0, depth - 1); if (!depth) setOver(false); } },
+      dragover: e => { if (has(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } },
+      drop: e => { if (!has(e)) return; e.preventDefault(); depth = 0; setOver(false); takeRef.current(e.dataTransfer.files); },
+      paste: e => { const fs = e.clipboardData && e.clipboardData.files; if (fs && fs.length && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) { e.preventDefault(); takeRef.current(fs); } }};
+    Object.entries(on).forEach(([k, f]) => addEventListener(k, f)); return () => Object.entries(on).forEach(([k, f]) => removeEventListener(k, f));
+  }, []);
+
+  /* eine Seite als Bild bereitstellen (Canvas) */
+  async function pageCanvas(s, i, r, b) {
+    if (s.kind === 'img') return imgToCanvas(s.files[i], r, b);
+    const page = await pdfRef.current.getPage(i + 1), v1 = page.getViewport({scale: 1, rotation: (page.rotate + r * 90) % 360});
+    let sc = DPI / 72; const mx = Math.max(v1.width, v1.height) * sc; if (mx > MAXEDGE) sc *= MAXEDGE / mx;
+    const v = page.getViewport({scale: sc, rotation: (page.rotate + r * 90) % 360}), cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+    await page.render({canvas: cv, viewport: v, background: 'white'}).promise; page.cleanup(); return enhance(cv, b);
+  }
+  async function showPage(s, i, r, b) { const cv = await pageCanvas(s, i, r, b); setPreview(await toBlob(cv, 'image/jpeg', 0.85)); }
+  useEffect(() => { if (src && !busy) showPage(src, pg, rot, boost).catch(() => {}); }, [pg, rot, boost]);
+
+  function pageList() {
+    if (!src) return [];
+    if (!(adv && src.kind === 'pdf' && range.trim())) return Array.from({length: src.n}, (_, i) => i);
+    const out = [], seen = {};
+    range.split(/[,;\s]+/).filter(Boolean).forEach(x => {
+      const m = /^(\d+)?(?:-(\d+)?)?$/.exec(x); if (!m || (!m[1] && !m[2])) throw new Error('„' + x + '“ ist kein gültiger Seitenbereich. Erlaubt ist zum Beispiel 1-3, 5');
+      let a, b; if (x.indexOf('-') < 0) a = b = +m[1]; else { a = m[1] ? +m[1] : 1; b = m[2] ? +m[2] : src.n; } if (a > b) [a, b] = [b, a];
+      if (a < 1 || b > src.n) throw new Error('Die Datei hat nur ' + src.n + ' Seiten, „' + x + '“ passt nicht.');
+      for (let i = a; i <= b; i++) if (!seen[i]) { seen[i] = 1; out.push(i - 1); }
+    });
+    return out;
+  }
+  async function engine(code) {
+    if (workerRef.current && workerLang.current === code) return workerRef.current;
+    if (workerRef.current) { await workerRef.current.terminate(); workerRef.current = null; }
+    if (!window.Tesseract) await loadScript(dir + 'tesseract.min.js');
+    const w = await window.Tesseract.createWorker(code.split('+'), 1, {workerPath: dir + 'worker.min.js', corePath: dir, langPath: dir + 'lang', cacheMethod: 'none', workerBlobURL: false, gzip: true,
+      logger: m => { if (m.status === 'recognizing text') setProg(progBase.current + m.progress * progSpan.current); else if (/loading|initializ/.test(m.status)) setStep('Sprachdaten werden geladen …'); }});
+    workerRef.current = w; workerLang.current = code; return w;
+  }
+  const progBase = useRef(0), progSpan = useRef(1);
+
+  async function run() {
+    if (busy || !src) return; let list;
+    try { list = pageList(); } catch (e) { return say(e.message); }
+    if (!list.length) return say('Keine Seite ausgewählt.');
+    if (list.length > MAXPAGES) return say('Das sind mehr als ' + MAXPAGES + ' Seiten. Wähle im Experten-Modus einen Bereich.');
+    setBusy(true); cancel.current = false; setProg(0); setStep('Wird vorbereitet …'); say('');
+    const pages = [], t0 = Date.now();
+    try {
+      const w = await engine(LANGS[lang][1]);
+      for (let k = 0; k < list.length; k++) {
+        if (cancel.current) throw new Error('cancel');
+        setStep(list.length > 1 ? 'Seite ' + (k + 1) + ' von ' + list.length : 'Text wird erkannt …'); progBase.current = k / list.length; progSpan.current = 1 / list.length; setProg(k / list.length);
+        const cv = await pageCanvas(src, list[k], rot, boost), blob = await toBlob(cv, 'image/jpeg', 0.85);
+        const r = await w.recognize(blob, {}, {text: true, blocks: true});
+        if (cancel.current) throw new Error('cancel');
+        const ws = O.words(r.data);
+        pages.push({n: list[k], text: r.data.text || '', words: ws, wpx: cv.width, hpx: cv.height, jpeg: blob, conf: O.confidence(ws)}); await tick();
+      }
+      const text = pages.map(p => p.text.trim()).filter(Boolean).join('\n\n');
+      setRes({pages, raw: text, secs: Math.round((Date.now() - t0) / 1000)}); setEdited(null); setPg(0);
+      const first = pages[0]; if (first) setPreview(first.jpeg);
+      setTab('text');
+      say(text.trim() ? '' : 'Es wurde kein Text erkannt. Mach das Foto gerade, bei gutem Licht und ohne Spiegelung, oder wähle eine andere Sprache.');
+    } catch (e) {
+      if (e && e.message === 'cancel') { say('Abgebrochen.', true); try { if (workerRef.current) await workerRef.current.terminate(); } catch (x) {} workerRef.current = null; workerLang.current = ''; }
+      else { say((e && e.message && /geladen|Sprachdaten|network|fetch|load/i.test(e.message) ? 'Die Sprachdaten konnten nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal.' : 'Die Texterkennung hat nicht geklappt: ' + ((e && e.message) || 'unbekannter Fehler'))); workerRef.current = null; workerLang.current = ''; }
+    }
+    setBusy(false); setProg(-1); setStep('');
+  }
+  const stop = () => { cancel.current = true; if (workerRef.current) { workerRef.current.terminate(); workerRef.current = null; workerLang.current = ''; } };
+
+  const shown = res ? (edited != null ? edited : O.tidy(res.raw, {join, dehyphen: dehy})) : '';
+  const st = O.stats(shown);
+  async function copy() { if (!shown) return; const ok = await copyText(shown); say(ok ? 'Text kopiert.' : 'Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand.', ok); }
+  const txtSave = () => { save(new Blob(['﻿' + shown], {type: 'text/plain;charset=utf-8'}), baseName(src.name) + '.txt'); say('Textdatei gespeichert.', true); };
+  async function pdfSave() {
+    setBusy(true); say('Wird gespeichert …', true);
+    try {
+      const pages = await Promise.all(res.pages.map(async p => ({img: new Uint8Array(await p.jpeg.arrayBuffer()), wpx: p.wpx, hpx: p.hpx, words: p.words})));
+      const bytes = await O.searchablePdf(PDFLib, pages, src.kind === 'pdf' ? DPI : 72 * Math.max(1, Math.round(Math.max(...pages.map(p => Math.max(p.wpx, p.hpx))) / 842)));
+      save(new Blob([bytes], {type: 'application/pdf'}), baseName(src.name) + '-durchsuchbar.pdf'); say('Gespeichert (' + fmtBytes(bytes.length) + '). Der Text ist unsichtbar über dem Bild.', true);
+    } catch (e) { say('Das Speichern hat nicht geklappt.'); }
+    setBusy(false);
+  }
+  const cur = res && res.pages.find(p => p.n === (src && src.kind === 'pdf' ? pg : pg)) || (res && res.pages[pg]);
+  const pagesN = res ? res.pages.length : src ? src.n : 0;
+
+  const tabs = [{id: 'src', label: 'Quelle', icon: 'camera'}, {id: 'lang', label: 'Sprache', icon: 'swap'}, {id: 'text', label: 'Text', icon: 'type', badge: res && st.words ? '' : undefined}, {id: 'out', label: 'Export', icon: 'download'}];
+  tabs[2].badge = undefined;
+  const panels = {
+    src: html`<div><button class="btn sm full" type="button" onClick=${() => fileRef.current.click()}><${Icon} n="camera"/>Foto oder PDF wählen</button>
+      <p class="hint">Auf dem Handy kannst du hier auch direkt ein Foto aufnehmen. Am PC geht auch Einfügen mit Strg+V oder Ziehen auf die Seite. Mehrere Fotos auf einmal sind möglich.</p>
+      <p class="hint"><strong>Für ein gutes Ergebnis:</strong> Foto gerade und bei Licht aufnehmen, ohne Schatten und Spiegelung. Handschrift wird schlecht erkannt.</p>
+      ${src && html`<p class="sum">${src.name} · ${src.n} ${src.n === 1 ? (src.kind === 'pdf' ? 'Seite' : 'Bild') : (src.kind === 'pdf' ? 'Seiten' : 'Bilder')}</p>`}
+      ${adv && src && src.kind === 'pdf' && html`<label class="fld"><span>Seiten (leer = alle)</span><input value=${range} onInput=${e => setRange(e.target.value)} placeholder="zum Beispiel 1-3, 5" autocomplete="off"/></label>`}
+      ${adv && src && html`<div class="g2" style="margin-top:8px"><button class="btn alt sm" type="button" disabled=${busy} onClick=${() => setRot((rot + 3) % 4)}>Drehen ↺</button><button class="btn alt sm" type="button" disabled=${busy} onClick=${() => setRot((rot + 1) % 4)}>Drehen ↻</button></div>
+        <${Toggle} label="Kontrast verbessern (Graustufen)" v=${boost} set=${setBoost}/>`}
+      <p class="safe"><${Icon} n="shield"/><span>Deine Datei bleibt auf deinem Gerät. Es gibt keinen Server, der sie sehen könnte.</span></p></div>`,
+    lang: html`<div><${Seg} label="Sprache im Text" v=${lang} set=${setLang} opts=${Object.entries(LANGS).map(([k, v]) => [k, v[0]])}/>
+      <p class="hint">Beim ersten Mal lädt das Tool die Sprachdaten (${LDATA[lang]}) von dieser Website. Das ist keine Verbindung zu Dritten. Danach hält sie dein Browser bereit, auch ohne Internet.</p>
+      <p class="hint">Bei gemischten Texten wähle „Beides“. Das dauert etwas länger.</p></div>`,
+    text: html`<div>${res ? html`<label class="fld"><span>Erkannter Text (du kannst ihn ändern)</span><textarea rows="9" value=${shown} onInput=${e => setEdited(e.target.value)} style="min-height:150px;font-family:'DM Mono',monospace;font-size:.85rem"/></label>
+        <p class="sum">${st.words} Wörter · ${st.chars} Zeichen${res.pages.length ? ' · Sicherheit ' + Math.round(res.pages.reduce((a, p) => a + p.conf, 0) / res.pages.length) + ' %' : ''}</p>
+        ${adv && html`<${Toggle} label="Zeilenumbrüche im Absatz zusammenführen" v=${join} set=${v => { setJoin(v); setEdited(null); }}/><${Toggle} label="Silbentrennung am Zeilenende auflösen" v=${dehy} set=${v => { setDehy(v); setEdited(null); }}/>`}
+        <button class="btn sm full" type="button" disabled=${!shown} onClick=${copy}><${Icon} n="copy"/>Text kopieren</button>
+        <p class="hint">Den kopierten Text können andere Apps auf deinem Gerät aus der Zwischenablage lesen. Bei Ausweisen oder Verträgen denke daran.</p>` : html`<p class="hint">Hier erscheint der Text, sobald du „Text erkennen“ gedrückt hast.</p>`}</div>`,
+    out: html`<div>${res ? html`<button class="btn sm full" type="button" disabled=${!shown || busy} onClick=${txtSave}><${Icon} n="download"/>Als Textdatei (.txt)</button>
+        <button class="btn alt sm full" type="button" style="margin-top:10px" disabled=${busy || !res.pages.some(p => p.words.length)} onClick=${pdfSave}><${Icon} n="doc"/>Als durchsuchbare PDF</button>
+        <p class="hint">Die durchsuchbare PDF zeigt das Originalbild, darüber liegt der erkannte Text unsichtbar. Sie ist größer als die Ausgangsdatei. Sonderzeichen außerhalb des westeuropäischen Satzes fallen dort weg.</p>` : html`<p class="hint">Erst „Text erkennen“, dann kannst du speichern.</p>`}</div>`
+  };
+
+  const boxes = cur && cur.n === (src && src.kind === 'pdf' ? pg : pg) ? cur : null;
+  const stage = html`<${Fragment}>
+    ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
+    <div class="work ocrwork">${!src
+      ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="camera"/><strong>Foto oder PDF wählen</strong><span>Tippen, einfügen oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
+      : html`<div class="ocrpv">${prev && html`<img src=${prev} alt="Vorschau der Seite ${pg + 1}"/>`}
+          ${boxes && adv && html`<svg viewBox=${'0 0 ' + boxes.wpx + ' ' + boxes.hpx} preserveAspectRatio="none">${boxes.words.map(w => html`<rect x=${w.x0} y=${w.y0} width=${w.x1 - w.x0} height=${w.y1 - w.y0} fill="none" stroke=${w.conf < 60 ? '#e07a00' : '#2a8f5a'} stroke-width="2"/>`)}</svg>`}</div>`}</div>
+    <div>
+      ${src && pagesN > 1 && html`<div class="pnav"><button class="ib sm" type="button" aria-label="Vorherige Seite" disabled=${pg === 0} onClick=${() => setPg(pg - 1)}>‹</button><span>Seite ${pg + 1} von ${pagesN}</span><button class="ib sm" type="button" aria-label="Nächste Seite" disabled=${pg >= pagesN - 1} onClick=${() => setPg(pg + 1)}>›</button></div>`}
+      ${prog >= 0 && html`<div class="prog"><i style=${'width:' + Math.round(prog * 100) + '%'}/></div><p class="sum">${step} ${Math.round(prog * 100)} %</p>`}
+      <div class="row2">
+        <button class="ib" type="button" aria-label="Datei wählen" disabled=${busy} onClick=${() => fileRef.current.click()}><${Icon} n="plus"/></button>
+        ${busy ? html`<button class="btn alt" type="button" onClick=${stop}>Abbrechen</button>` : html`<button class="btn" type="button" disabled=${!src} onClick=${run}><${Icon} n="type"/>Text erkennen</button>`}
+      </div>
+    </div>
+    <input ref=${fileRef} class="sr" type="file" multiple accept="image/*,application/pdf,.pdf" tabindex="-1" onChange=${e => { const f = e.target.files; take(f); e.target.value = ''; }}/>
+  <//>`;
+  const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => setAdv(!adv)} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
+  return html`<${Shell} title="Text aus Bild" current="text-erkennen.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${t => { setTab(t); say(''); }}/>`;
+}
+render(html`<${App}/>`, document.getElementById('app'));
+register('../sw.js');

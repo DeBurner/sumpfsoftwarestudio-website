@@ -1,0 +1,14 @@
+{
+  "name": "Text aus Bild – Sumpfsoftwarestudio",
+  "short_name": "Text aus Bild",
+  "description": "Text aus Fotos lesen, alles im Browser, ohne Konto.",
+  "lang": "de",
+  "start_url": "./text-erkennen.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efe9e0",
+  "theme_color": "#efe9e0",
+  "icons": [
+    {"src": "../assets/brand/logo-600.png", "sizes": "600x600", "type": "image/png", "purpose": "any"}
+  ]
+}

@@ -1,0 +1,13 @@
+Silueta
+  Reduced-size U2Net model distributed by rembg.
+  Original project: https://github.com/xuebinqin/U-2-Net
+  Model source discussion: https://github.com/xuebinqin/U-2-Net/issues/295
+  Original release: https://github.com/danielgatis/rembg/releases/download/v0.0.0/silueta.onnx
+  License: Apache-2.0, reproduced in licenses/Silueta-LICENSE
+  License source commit: ac7e1c817ecab7c7dff5ce6b1abba61cd213ff29
+  Fixed ONNX mirror: https://huggingface.co/jellybox/silueta
+  Fixed model and license metadata revision: e7790d0bfdea4b12877cf4189cf9c1a2e97401c9
+  The mirror declares Apache-2.0. Its weight exactly matches the original rembg release.
+  Original release MD5: 55e59e0d8062d2f5d013f4725ee84782
+  No model weights are modified by this application.
+  The application supplies encoder configuration and U2Net-compatible preprocessing.
