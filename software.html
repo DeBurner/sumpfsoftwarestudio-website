@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de" data-type="software">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<title>Verwendete Software – Sumpfsoftwarestudio</title>
+<meta name="description" content="Welche freie Software in den Tools des Sumpfsoftwarestudios steckt, mit Urhebern und Lizenzen">
+<meta name="theme-color" content="#efe9e0">
+<link rel="icon" href="assets/brand/favicon-64.png" type="image/png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="banner.css">
+<style>.brand-logo{width:78px;height:78px;flex:none;display:block;margin:-6px 0 -28px}.logo,.nav__logo{align-items:center;gap:12px}.nav__logo .brand-logo{width:58px;height:58px;margin:0}.footer .brand-logo,.footer .nav__logo .brand-logo{width:40px;height:40px;margin:0}@media(max-width:560px){.brand-logo{width:60px;height:60px;margin:-8px 0}.nav__logo .brand-logo{width:52px;height:52px}}</style>
+<style>.swlist{list-style:none;padding:0;margin:0 0 8px}.swlist li{padding:12px 0;border-top:1px solid #d9d0c1}.swlist li strong{display:block}.swlist li span{display:block;color:#5a5c53;font-size:.95rem;line-height:1.45}</style>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header>
+  <a class="logo" href="index.html"><img class="brand-logo" src="assets/brand/logo-160.png" width="44" height="44" alt="">Sumpfsoftwarestudio</a>
+  <div class="navgroup">
+    <nav>
+    <a href="index.html#tools">Tools</a>
+    <a href="datenschutz.html">Datenschutz</a>
+    <a href="wer-sind-wir.html">Wer wir sind</a>
+    <a href="grundsaetze.html">Grundsätze</a>
+  </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="legal">
+    <h1>Verwendete Software</h1>
+    <p class="stand">Stand: 16. Dezember 2026</p>
+    <p>Unsere Tools bauen auf freier Software auf. Danke an alle, die sie geschrieben haben. Alle Bausteine liegen auf unserem eigenen Webspace, auch die Lizenztexte, die hier verlinkt sind. Beim Öffnen wird nichts von fremden Servern geladen.</p>
+    <p>Alles, was hier nicht steht, haben wir selbst geschrieben, zum Beispiel den QR-Code, die ZIP-Dateien, den Dokument-Scanner, das Gerade-Rücken und die Sprechblasen-Suche in Text aus Bild und den GIF-Baustein im Video-Werkzeug.</p>
+    <h2>Grundlage aller Tools</h2>
+    <ul class="swlist">
+      <li><strong>Preact</strong><span>Bausteine der Bedienoberfläche.</span><span>Urheber: Jason Miller und Mitwirkende. Lizenz: MIT (<a href="assets/app/vendor/LICENSE-preact.txt">Lizenztext</a>).</span></li>
+      <li><strong>htm</strong><span>Schreibweise für die Oberfläche, ohne Übersetzungsschritt.</span><span>Urheber: Google Inc., Jason Miller und Mitwirkende. Lizenz: Apache 2.0 (<a href="assets/app/vendor/LICENSE-htm.txt">Lizenztext</a>).</span></li>
+    </ul>
+    <h2>Schriften</h2>
+    <ul class="swlist">
+      <li><strong>Instrument Sans</strong><span>Schrift der Website und der Tools.</span><span>Urheber: The Instrument Sans Project Authors. Lizenz: SIL Open Font License 1.1 (<a href="assets/fonts/LICENSE-InstrumentSans.txt">Lizenztext</a>).</span></li>
+      <li><strong>DM Mono</strong><span>Schrift für Zahlen und Meldungen.</span><span>Urheber: The DM Mono Project Authors. Lizenz: SIL Open Font License 1.1 (<a href="assets/fonts/LICENSE-DMMono.txt">Lizenztext</a>).</span></li>
+    </ul>
+    <h2>PDF</h2>
+    <ul class="swlist">
+      <li><strong>pdf-lib</strong><span>PDFs schreiben: PDF, PDF bearbeiten, Rechnung, Bild und PDF, Scanner, Text aus Bild.</span><span>Urheber: Andrew Dillon. Lizenz: MIT (<a href="tools/lib/LICENSE-pdf-lib.txt">Lizenztext</a>).</span></li>
+      <li><strong>PDF.js (Version 6.5.438)</strong><span>PDFs anzeigen und lesen: PDF, PDF bearbeiten, Rechnung, Bild und PDF, Text aus Bild.</span><span>Urheber: Mozilla Foundation und Mitwirkende. Lizenz: Apache 2.0 (<a href="tools/lib/LICENSE-pdfjs.txt">Lizenztext</a>).</span></li>
+      <li><strong>OpenJPEG (Teil von PDF.js)</strong><span>Bilder im Format JPEG 2000 in PDFs.</span><span>Urheber: Université catholique de Louvain und Mitwirkende. Lizenz: BSD (2 Klauseln) (<a href="tools/lib/wasm/LICENSE_OPENJPEG">Lizenztext</a>, <a href="tools/lib/wasm/LICENSE_PDFJS_OPENJPEG">Zusatz PDF.js</a>).</span></li>
+      <li><strong>JBIG2-Decoder aus PDFium (Teil von PDF.js)</strong><span>Schwarz-Weiß-Bilder in gescannten PDFs.</span><span>Urheber: The PDFium Authors. Lizenz: BSD (3 Klauseln) (<a href="tools/lib/wasm/LICENSE_JBIG2">Lizenztext</a>, <a href="tools/lib/wasm/LICENSE_PDFJS_JBIG2">Zusatz PDF.js</a>).</span></li>
+      <li><strong>qcms (Teil von PDF.js)</strong><span>Farbprofile in PDFs.</span><span>Urheber: Mozilla Corporation, Marti Maria. Lizenz: MIT (<a href="tools/lib/wasm/LICENSE_QCMS">Lizenztext</a>, <a href="tools/lib/wasm/LICENSE_PDFJS_QCMS">Zusatz PDF.js</a>).</span></li>
+      <li><strong>Foxit-Schriften (Teil von PDF.js)</strong><span>Ersatzschriften für PDFs ohne eingebettete Schrift.</span><span>Urheber: The PDFium Authors. Lizenz: BSD (3 Klauseln) (<a href="tools/lib/standard_fonts/LICENSE_FOXIT">Lizenztext</a>).</span></li>
+      <li><strong>Liberation-Schriften (Teil von PDF.js)</strong><span>Ersatzschriften für PDFs ohne eingebettete Schrift.</span><span>Urheber: Red Hat, Inc.. Lizenz: GNU GPL 2 mit Ausnahme für Schriften (<a href="tools/lib/standard_fonts/LICENSE_LIBERATION">Lizenztext</a>).</span></li>
+    </ul>
+    <h2>HEIC zu JPG</h2>
+    <ul class="swlist">
+      <li><strong>libheif</strong><span>iPhone-Fotos (HEIC) öffnen.</span><span>Urheber: struktur AG, Dirk Farin. Lizenz: GNU LGPL (<a href="tools/lib/LICENSE-libheif.txt">Lizenztext</a>).</span></li>
+      <li><strong>libheif-js</strong><span>libheif für den Browser.</span><span>Urheber: Kiril Vatev und Mitwirkende. Lizenz: GNU LGPL 3.0 (<a href="tools/lib/LICENSE-libheif-js.txt">Lizenztext</a>).</span></li>
+      <li><strong>libde265 (in libheif enthalten)</strong><span>Bilddaten von HEIC-Fotos entschlüsseln.</span><span>Urheber: struktur AG, Dirk Farin. Lizenz: GNU LGPL (<a href="tools/lib/LICENSE-libde265.txt">Lizenztext</a>).</span></li>
+    </ul>
+    <h2>Text aus Bild</h2>
+    <ul class="swlist">
+      <li><strong>Tesseract.js (Version 7)</strong><span>Texterkennung im Browser.</span><span>Urheber: Projekt Naptha und Mitwirkende. Lizenz: Apache 2.0 (<a href="tools/lib/tesseract/LICENSE-tesseract.js.txt">Lizenztext</a>).</span></li>
+      <li><strong>tesseract.js-core mit Tesseract OCR</strong><span>Die eigentliche Texterkennung, als WebAssembly.</span><span>Urheber: Projekt Naptha, Tesseract-Mitwirkende (ursprünglich Hewlett-Packard und Google). Lizenz: Apache 2.0 (<a href="tools/lib/tesseract/LICENSE-tesseract.js-core.txt">Lizenztext</a>).</span></li>
+      <li><strong>Leptonica (in tesseract.js-core enthalten)</strong><span>Bildverarbeitung für die Texterkennung.</span><span>Urheber: Leptonica (Dan Bloomberg). Lizenz: BSD (2 Klauseln) (<a href="tools/lib/tesseract/LICENSE-leptonica.txt">Lizenztext</a>).</span></li>
+      <li><strong>Sprachdaten Deutsch und Englisch</strong><span>Wissen der Texterkennung über Buchstaben und Wörter.</span><span>Urheber: Tesseract-Mitwirkende, bereitgestellt über tesseract.js-data. Lizenz: siehe Angabe (<a href="tools/lib/tesseract/LICENSE-sprachdaten.txt">Angabe</a>).</span></li>
+      <li><strong>Wortlisten Deutsch und Englisch (Rechtschreibung)</strong><span>Häufige Wörter, mit denen das Tool unsichere Wörter findet und Vorschläge macht. Von uns gekürzt.</span><span>Urheber: Hermit Dave (FrequencyWords), auf Grundlage von Untertiteln aus OpenSubtitles. Lizenz: CC BY-SA 4.0 (<a href="tools/lib/words/LIZENZ.txt">Angabe und Änderungen</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" rel="noopener">Lizenz</a>).</span></li>
+    </ul>
+    <p>Hast du einen Fehler in dieser Liste gefunden? Schreib uns an <a href="mailto:info@sumpfsoftware.de">info@sumpfsoftware.de</a>.</p>
+  </div>
+</main>
+<footer>
+  <span>© 2026 Sumpfsoftwarestudio</span>
+  <nav aria-label="Rechtliches"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><a href="software.html" aria-current="page">Software</a></nav>
+</footer>
+<aside class="ixi-banner" aria-label="Hinweis auf Ixilotl">
+  <span>In eigener Sache: <strong>Ixilotl</strong><span class="ixi-more">, die Einmaleins-App für Kinder. Ohne Werbung, ohne Abo.</span></span>
+  <a class="ixi-go" href="https://ixilotl.de">Zur Ixilotl-Website</a>
+  <a class="ixi-go" href="https://play.google.com/store/apps/details?id=com.ixilotl.ixilotl">Zum Playstore</a>
+</aside>
+<script src="report.js" defer></script>
+<script src="banner.js" defer></script>
+</body>
+</html>

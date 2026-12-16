@@ -1,0 +1,20 @@
+Wortlisten de-v1.txt und en-v1.txt
+
+Quelle: FrequencyWords von Hermit Dave
+https://github.com/hermitdave/FrequencyWords
+Grundlage: Untertitel aus OpenSubtitles 2018 (http://www.opensubtitles.org/)
+
+Lizenz der Inhalte: Creative Commons Namensnennung - Weitergabe unter gleichen
+Bedingungen 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/deed.de
+Vollständiger Lizenztext: https://creativecommons.org/licenses/by-sa/4.0/legalcode.de
+
+Änderungen durch Sumpfsoftwarestudio (16.12.2026):
+- aus den Dateien content/2018/de/de_full.txt und content/2018/en/en_full.txt
+  die häufigsten Wörter genommen (Deutsch 100.000, Englisch 60.000),
+- nur Wörter aus Buchstaben behalten (Englisch auch mit Apostroph),
+- Häufigkeitszahlen entfernt, die Reihenfolge (häufigste zuerst) bleibt,
+- Schimpfwörter mit "!" markiert: Sie gelten als richtig geschrieben, werden
+  aber nie als Vorschlag angezeigt.
+
+Die geänderten Wortlisten stehen ebenfalls unter CC BY-SA 4.0.
