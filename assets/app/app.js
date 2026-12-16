@@ -37,6 +37,8 @@ const P = {
   camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   docimg:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><circle cx="10" cy="12" r="1.3"/><path d="m8 19 3-3 2 2 2-2 1 1"/>',
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/>',
+  crop:'<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M2 6h14a2 2 0 0 1 2 2v14"/>',
   sparkle:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>'
 };
 export const Icon = ({n}) => html`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML=${{__html: P[n] || ''}}/>`;
@@ -51,7 +53,7 @@ function useWide() {
 
 const NAV = [
   ['Startseite','../index.html'], ['QR-Code','qr-code.html'], ['Rechnung','rechnungsgenerator.html'],
-  ['Bild-Kompressor','bild-kompressor.html'], ['PDF-Werkzeug','pdf-werkzeug.html'], ['PDF bearbeiten','pdf-bearbeiten.html'], ['Text aus Bild','text-erkennen.html'], ['Video-Werkzeug','video-werkzeug.html'], ['HEIC zu JPG','heic-zu-jpg.html'], ['Bild und PDF','bild-pdf.html'],
+  ['Bild-Kompressor','bild-kompressor.html'], ['PDF-Werkzeug','pdf-werkzeug.html'], ['PDF bearbeiten','pdf-bearbeiten.html'], ['Text aus Bild','text-erkennen.html'], ['Dokument-Scanner','dokument-scanner.html'], ['Video-Werkzeug','video-werkzeug.html'], ['HEIC zu JPG','heic-zu-jpg.html'], ['Bild und PDF','bild-pdf.html'],
   ['Passwort','passwort-generator.html'], ['Wort-Zähler','wort-zaehler.html'], ['Einheiten','einheiten-umrechner.html'],
   ['Datum und Alter','datumsrechner.html'], ['Prozent','prozent-rechner.html'], ['JSON','json-formatter.html']
 ];
