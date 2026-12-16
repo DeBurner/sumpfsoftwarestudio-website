@@ -1,5 +1,6 @@
 /* Gemeinsame Bausteine der Sumpfsoftwarestudio-Tool-Apps (Preact + htm, lokal, ohne Build). */
 import {html, render, useState, useEffect, useRef, useMemo, useCallback} from './vendor/preact-htm.js';
+import {HELP, HELP_ALL} from './help.js';
 export {html, render, useState, useEffect, useRef, useMemo, useCallback};
 
 const P = {
@@ -33,6 +34,7 @@ const P = {
   copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
   refresh:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
   swap:'<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.2.9-1.2 1.7v.4M12 16.8v.2"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   docimg:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><circle cx="10" cy="12" r="1.3"/><path d="m8 19 3-3 2 2 2-2 1 1"/>',
@@ -87,6 +89,20 @@ function Menu({tool, current, onClose}) {
   </div>`;
 }
 
+/* Kurze Anleitung zum Tool (Texte in help.js) */
+function Help({title, h, onClose}) {
+  useEffect(() => { const k = e => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  return html`<div class="scrim" onClick=${e => e.target === e.currentTarget && onClose()}>
+    <div class="menu help" role="dialog" aria-label=${'So geht ' + title}>
+      <div class="helphd"><h2>So geht ${title}</h2><button class="ib" type="button" aria-label="Schließen" onClick=${onClose}>×</button></div>
+      <p class="helpin">${h.intro}</p>
+      <ol>${h.steps.map(([t, d]) => html`<li><strong>${t}</strong><span>${d}</span></li>`)}</ol>
+      ${[...(h.tips || []), ...HELP_ALL].map(t => html`<p class="helptip">${t}</p>`)}
+      <button class="btn full" type="button" onClick=${onClose}>Verstanden</button>
+    </div>
+  </div>`;
+}
+
 /* tabs: [{id,label,icon}], panels: {id: vnode}, tab: gewählt oder null (zu) */
 /* Bildschirmtastatur erkennen: sichtbare Höhe deutlich kleiner als sonst und ein Textfeld hat den Fokus.
    Dann bekommt <html> die Klasse "kb", und das CSS blendet aus, was beim Tippen nur im Weg ist. */
@@ -103,7 +119,7 @@ function Menu({tool, current, onClose}) {
 
 export function Shell({title, current, back = '../index.html#tools', bar, stage, tabs, panels, tab, setTab, full, onBack}) {
   const wide = useWide();
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState(false), [help, setHelp] = useState(false), h = HELP[current];
   const ids = tabs.map(t => t.id);
   let cur = ids.includes(tab) ? tab : null;
   if (tabs.length === 1 || (wide && !cur)) cur = ids[0];
@@ -112,6 +128,7 @@ export function Shell({title, current, back = '../index.html#tools', bar, stage,
       <a class="ib" href=${back} aria-label=${full && onBack ? "Vollansicht schließen" : "Zurück zu den Tools"} onClick=${e => { if (full && onBack) { e.preventDefault(); onBack(); } }}><${Icon} n="back"/></a>
       <h1>${title}</h1><div class="grow"></div>
       ${bar}
+      ${h && html`<button class="ib hq" type="button" aria-label="Hilfe: So geht das Tool" onClick=${() => setHelp(true)}><${Icon} n="help"/></button>`}
       <button class="ib" type="button" aria-label="Menü" onClick=${() => setMenu(true)}><${Icon} n="menu"/></button>
     </header>
     <main class="stage">${stage}</main>
@@ -120,6 +137,7 @@ export function Shell({title, current, back = '../index.html#tools', bar, stage,
       ${tabs.map(t => html`<button type="button" role="tab" aria-selected=${cur === t.id} onClick=${() => setTab(cur === t.id && !wide ? null : t.id)}>
         <${Icon} n=${t.icon}/><span>${t.label}</span>${t.badge ? html`<i class="tabbadge">${t.badge}</i>` : null}</button>`)}
     </nav>`}
+    ${help && h && html`<${Help} title=${title} h=${h} onClose=${() => setHelp(false)}/>`}
     ${menu && html`<${Menu} tool=${title} current=${current} onClose=${() => setMenu(false)}/>`}
   </div>`;
 }

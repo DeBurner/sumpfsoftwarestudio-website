@@ -32,6 +32,7 @@ Der Inhaber spricht Deutsch und delegiert technische Entscheidungen ("Aufwand da
 - Farben (CSS-Variablen): `--bg #efe9e0`, `--surface #f8f5ef`, `--ink #22261f`, `--moss-d #244a37` (Hauptfarbe/Knöpfe), Linien `#d9d0c1`. Schrift Instrument Sans, Zahlen/Meldungen DM Mono. Ecken 14 bis 20 px, ruhig, keine Schatten außer beim Hover.
 - Rückmeldung immer sichtbar: `useToast()` (OK-Meldungen verschwinden nach 6 s, Fehler bleiben), deaktivierte Knöpfe grau statt unsichtbar.
 - Texte: Du-Form, kurz, ohne Ausrufezeichen, Fehlermeldungen sagen, was zu tun ist.
+- **Hilfe (Fragezeichen in der Kopfzeile):** Jedes Tool hat eine kurze Anleitung in `assets/app/help.js` (Schlüssel = Dateiname wie `current`, Aufbau `intro`, `steps`, `tips`). `Shell` zeigt das Fragezeichen nur, wenn es einen Eintrag gibt. **Die Hilfe immer aktuell halten:** Bei jeder Änderung an Reitern, Knöpfen oder Abläufen eines Tools den Text dort im selben Commit anpassen, bei neuen Tools einen Eintrag anlegen. Nur beschreiben, was es wirklich gibt (Reiter- und Knopfnamen wörtlich).
 - Icons: nur die SVG-Pfade in `P` in `assets/app/app.js` (24er Raster, Strich 1,8). Neue Icons dort ergänzen.
 
 ## Daten im Browser (Datenschutz!)
@@ -46,7 +47,8 @@ Der Inhaber spricht Deutsch und delegiert technische Entscheidungen ("Aufwand da
 
 1. `tools/<name>.html` aus `qr-code.html` kopieren (Titel, Beschreibung, `apple-mobile-web-app-title`, Manifest, Skripte anpassen).
 2. Rechenkern `tools/<name>-core.js` ohne UI schreiben (testbar), UI in `tools/<name>-app.js` mit `Shell`. Hauptknopf je Funktion, Optionen im Sheet, Modus-Schlüssel `sw-<name>-mode`.
-3. `tools/<name>.webmanifest` aus `qr.webmanifest` ableiten.
+3. Hilfe-Eintrag in `assets/app/help.js` anlegen.
+3a. `tools/<name>.webmanifest` aus `qr.webmanifest` ableiten.
 4. `sw.js`: neue Dateien in `CORE` aufnehmen und den Cache-Namen hochzählen (`sw-apps-vN`).
 5. `NAV` in `assets/app/app.js` (Menü) ergänzen.
 6. Startseite: neue `<a class="app-tile">` in `index.html` (Icon-Badge, Name, eine kurze Zeile) und Eintrag in der Footer-Liste "Tools"; Überschrift "Zwölf Werkzeuge" (Anzahl) anpassen. 2x2-Raster bleibt, bei ungerader Zahl letzte Kachel nicht strecken.
