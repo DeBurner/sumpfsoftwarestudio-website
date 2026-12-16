@@ -5,7 +5,7 @@ window.INV=(function(){
   function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function blank(){return {sender:{name:'',street:'',zip:'',city:'',tax:'',vatId:'',iban:'',bic:'',bank:'',email:'',phone:''},
     rec:{name:'',extra:'',street:'',zip:'',city:'',no:'',vatId:''},
-    inv:{no:'RE-'+new Date().getFullYear()+'-001',date:today(),service:'',vat:'19',days:'14',intro:'',outro:'',klein:false,mode:'normal',type:'Rechnung',ref:'',gross:false,pay:'open',anz:'',payDate:'',payMethod:'',giro:true},
+    inv:{no:'RE-'+new Date().getFullYear()+'-001',date:today(),service:'',vat:'19',days:'14',intro:'',outro:'',klein:false,mode:'normal',type:'Rechnung',ref:'',gross:false,pay:'open',anz:'',payDate:'',payMethod:'',giro:true,skP:'',skD:'8',pageNo:true},
     items:[newItem()]}}
   function newItem(){return {desc:'',qty:'1',unit:'',price:'',disc:'',vat:''}}
   function get(o,p){return p.split('.').reduce(function(a,k){return a&&a[k]},o)}
@@ -82,6 +82,10 @@ window.INV=(function(){
     if(I.mode==='eu'||I.mode==='export')h.push({t:'Steuerfreie Lieferungen haben weitere Nachweispflichten. Frag im Zweifel dein Steuerbüro.',sev:'warn'});
     if(I.pay==='anz'&&!(num(I.anz)>0))flag('i-anz','Bei einer Anzahlung fehlt der Betrag.');
     if(!st.items.some(used))h.push({t:'Es gibt noch keine Position.',sev:'warn'});
+    if(I.type!=='Angebot'&&I.type!=='Gutschrift'&&!I.service.trim())flag('i-service','Das Leistungsdatum fehlt und steht deshalb nicht auf der Rechnung. Bei Rechnungen gehört es üblicherweise dazu. Frag im Zweifel dein Steuerbüro.');
+    var skP=num(I.skP);
+    if(skP>0&&(skP>=100||skP>10))flag('i-skp','Der Skonto-Satz ist ungewöhnlich hoch. Üblich sind 2 bis 3 %.');
+    if(skP>0&&Math.floor(num(I.skD))>=Math.floor(num(I.days)))flag('i-skd','Die Skonto-Frist ist nicht kürzer als das Zahlungsziel, der Skonto bringt dann nichts.');
     h.bad=bad;
     return h;
   }
@@ -116,9 +120,10 @@ window.INV=(function(){
     /* Infoblock rechts */
     var TY=I.type||'Rechnung',ang=TY==='Angebot',gut=TY==='Gutschrift';
     var info=[[ang?'Angebotsnummer':gut?'Gutschriftnummer':'Rechnungsnummer',I.no],[ang?'Angebotsdatum':gut?'Datum':'Rechnungsdatum',dateDe(I.date)]];
-    if(!ang)info.push(['Leistungsdatum',I.service.trim()||dateDe(I.date)]);
+    if(!ang&&I.service.trim())info.push(['Leistungsdatum',I.service.trim()]);
     if(I.ref.trim())info.push(['Referenz',I.ref.trim()]);
     if(r.no.trim())info.push(['Kundennummer',r.no.trim()]);
+    info=info.filter(function(p){return String(p[1]||'').trim()});
     var iy=y-96;
     info.forEach(function(p){txt(p[0],350,iy,8,F,gray);rtxt(p[1],A4[0]-M,iy,9.5,B);iy-=15});
     /* Absenderzeile + Empfänger */
@@ -181,15 +186,17 @@ window.INV=(function(){
     }
     var note=TAX[I.mode]&&TAX[I.mode][1];
     if(note){wrap(F,9,note,W).forEach(function(l){txt(l,M,y,9,F,gray);y-=12});y-=4}
-    var due=addDays(I.date,Math.max(0,Math.floor(num(I.days))));
+    var due=String(I.days==null?'':I.days).trim()===''?'':addDays(I.date,Math.max(0,Math.floor(num(I.days))));
     var payLines=[];
-    if(ang){payLines.push('Dieses Angebot ist'+(due?' bis zum '+dateDe(due):'')+' gültig.')}
+    if(ang){if(due)payLines.push('Dieses Angebot ist bis zum '+dateDe(due)+' gültig.')}
     else if(gut){payLines.push('Der Betrag wird Ihnen gutgeschrieben beziehungsweise erstattet.')}
     else if(I.pay==='paid'){payLines.push('Der Rechnungsbetrag wurde'+(I.payDate?' am '+dateDe(I.payDate):'')+(I.payMethod.trim()?' '+I.payMethod.trim():'')+' dankend erhalten. Es ist nichts mehr zu zahlen.')}
     else{
       var pay='Bitte überweisen Sie '+(I.pay==='anz'?'den Restbetrag von '+eur(open)+' €':'den Rechnungsbetrag')+(due?' bis zum '+dateDe(due):'')+' ohne Abzug';
       if(s.iban.trim())pay+=' auf das Konto IBAN '+s.iban.trim()+(s.bic.trim()?', BIC '+s.bic.trim():'')+(s.bank.trim()?' ('+s.bank.trim()+')':'')+'.';else pay+='.';
       payLines.push(pay);
+      var skP=num(I.skP),skD=Math.floor(num(I.skD));
+      if(skP>0&&skP<100&&skD>=0&&open>0)payLines.push('Bei Zahlung bis zum '+dateDe(addDays(I.date,skD))+' gewähren wir '+String(skP).replace('.',',')+' % Skonto. Sie zahlen dann '+eur(r2(open*(1-skP/100)))+' €.');
     }
     var giroOn=I.giro!==false&&!ang&&!gut&&I.pay!=='paid'&&open>0&&ibanOk(s.iban)&&s.name.trim()&&window.QR;
     var qrSize=giroOn?74:0;
@@ -209,9 +216,10 @@ window.INV=(function(){
     if(I.outro.trim()){y-=6;wrap(F,9.5,I.outro,W).forEach(function(l){if(y<100){newPage();y=A4[1]-M}txt(l,M,y,9.5,F);y-=13})}
     /* Fuß */
     var n=pages.length,foot=[[s.name.trim(),s.street.trim(),[s.zip.trim(),s.city.trim()].filter(Boolean).join(' ')].filter(Boolean).join(' · '),[s.email.trim(),s.phone.trim()].filter(Boolean).join(' · '),[s.tax.trim()?'Steuernr.: '+s.tax.trim():'',s.vatId.trim()?'USt-IdNr.: '+s.vatId.trim():''].filter(Boolean).join(' · ')].filter(Boolean);
-    pages.forEach(function(pg,i){P=pg;var fy=48;P.drawLine({start:{x:M,y:fy+22},end:{x:A4[0]-M,y:fy+22},thickness:.4,color:line});
+    var showNo=I.pageNo!==false&&n>1;
+    pages.forEach(function(pg,i){P=pg;var fy=48;if(foot.length||showNo)P.drawLine({start:{x:M,y:fy+22},end:{x:A4[0]-M,y:fy+22},thickness:.4,color:line});
       foot.slice(0,3).forEach(function(t,k){txt(t,M,fy+12-k*9.5,7.5,F,gray)});
-      rtxt('Seite '+(i+1)+' von '+n,A4[0]-M,fy+12,7.5,F,gray)});
+      if(showNo)rtxt('Seite '+(i+1)+' von '+n,A4[0]-M,fy+12,7.5,F,gray)});
     doc.setTitle('Rechnung '+I.no);doc.setProducer('Sumpfsoftwarestudio Rechnungsgenerator');doc.setCreator('Sumpfsoftwarestudio');
     var bytes=await doc.save();
     return {bytes:bytes,pages:n,hits:rowsHit,w:A4[0],h:A4[1],calc:c};

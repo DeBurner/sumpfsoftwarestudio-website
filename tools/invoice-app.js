@@ -5,6 +5,17 @@ const MKEY = 'sw-inv-mode', DKEY = 'sw-inv-draft', RKEY = 'sw-inv-remember';
 const rd = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const wr = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const clone = o => JSON.parse(JSON.stringify(o));
+const LKEY = 'sw-inv-lib';
+/* Gespeicherte Vorlagen (Kunden, Posten): nur, was du selbst per Knopf ablegst. Beim Laden alles prüfen. */
+function loadLib() {
+  const r = {cust: [], items: []};
+  try {
+    const o = JSON.parse(rd(LKEY) || '{}'), s = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
+    if (Array.isArray(o.cust)) r.cust = o.cust.slice(0, 30).filter(c => c && c.rec).map(c => { const b = INV.blank().rec, x = {}; Object.keys(b).forEach(k => { x[k] = s(c.rec[k]); }); return {rec: x}; }).filter(c => c.rec.name.trim());
+    if (Array.isArray(o.items)) r.items = o.items.slice(0, 50).filter(i => i && i.it).map(i => { const b = INV.newItem(), x = {}; Object.keys(b).forEach(k => { x[k] = s(i.it[k], 400); }); return {it: x}; }).filter(i => i.it.desc.trim());
+  } catch (e) {}
+  return r;
+}
 
 /* Gespeicherte oder geladene Daten sicher in die Grundform einpassen */
 function merge(d) {
@@ -30,7 +41,7 @@ const fromB64 = t => { const b = atob(t), u = new Uint8Array(b.length); for (let
 let pdfjsP = null;
 const lib = () => pdfjsP || (pdfjsP = import('./lib/pdf.min.js').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.js', location.href).href; return m; }));
 
-function Items({st, adv, setSt, c, focus}) {
+function Items({st, adv, setSt, c, focus, lib, saveItem, useItem}) {
   const box = useRef();
   const upd = (i, k, v) => setSt(p => { const n = clone(p); n.items[i][k] = v; return n; });
   const mutate = fn => setSt(p => { const n = clone(p); fn(n.items); return n; });
@@ -60,17 +71,20 @@ function Items({st, adv, setSt, c, focus}) {
         <div class="bot"><span class="ctl">
           <button class="ib sm" type="button" aria-label="Nach oben" disabled=${i === 0} onClick=${() => mutate(a => { [a[i - 1], a[i]] = [a[i], a[i - 1]]; })}>↑</button>
           <button class="ib sm" type="button" aria-label="Nach unten" disabled=${i === st.items.length - 1} onClick=${() => mutate(a => { [a[i + 1], a[i]] = [a[i], a[i + 1]]; })}>↓</button>
-          <button class="ib sm" type="button" aria-label="Zeile kopieren" onClick=${() => mutate(a => { a.splice(i + 1, 0, clone(a[i])); })}>⧉</button></span>
+          <button class="ib sm" type="button" aria-label="Zeile kopieren" onClick=${() => mutate(a => { a.splice(i + 1, 0, clone(a[i])); })}>⧉</button>
+          <button class="ib sm" type="button" aria-label="Zeile als Vorlage merken" disabled=${!it.desc.trim()} onClick=${() => saveItem(it)}>★</button></span>
           <button class="ib sm" type="button" aria-label="Zeile löschen" onClick=${() => mutate(a => { if (a.length === 1) a[0] = INV.newItem(); else a.splice(i, 1); })}>✕</button></div>
       </div>`;
     })}</div>
     <button class="btn alt sm full" type="button" onClick=${() => setSt(p => { const n = clone(p); n.items.push(INV.newItem()); return n; })}>+ Zeile hinzufügen</button>
+    ${lib.items.length > 0 && html`<div style="margin-top:12px"><${Pick} label="Gemerkten Posten einfügen" v="" set=${v => { if (v !== '') useItem(+v); }} opts=${[['', 'Auswählen …'], ...lib.items.map((x, i) => [String(i), x.it.desc.slice(0, 40) + (x.it.price ? ' · ' + x.it.price + ' €' : '')])]}/></div>`}
   </div>`;
 }
 
 function App() {
   const [adv, setAdv] = useState(() => rd(MKEY) === 'advanced');
   const [st, setSt] = useState(initial);
+  const [lib, setLib] = useState(loadLib);
   const [logo, setLogo] = useState(null);
   const [tab, setTab] = useState('sender');
   const [remember, setRemember] = useState(() => rd(RKEY) === '1');
@@ -94,6 +108,23 @@ function App() {
   const fld = (label, path, props = {}) => { const id = props.id; return html`<${Text} label=${label} v=${INV.get(st, path) ?? ''} set=${u(path)} class=${id && bad[id] ? 'warn' : ''} ...${props}/>`; };
 
   useEffect(() => { wr(MKEY, adv ? 'advanced' : 'simple'); }, [adv]);
+  const putLib = n => { setLib(n); if (n.cust.length || n.items.length) wr(LKEY, JSON.stringify(n)); else { try { localStorage.removeItem(LKEY); } catch (e) {} } };
+  const saveCust = () => {
+    if (!R.name.trim()) return say('Trag zuerst den Namen des Kunden ein.');
+    const same = lib.cust.findIndex(c => c.rec.name.trim().toLowerCase() === R.name.trim().toLowerCase()), n = {...lib, cust: lib.cust.slice()};
+    if (same >= 0) n.cust[same] = {rec: clone(R)}; else { if (n.cust.length >= 30) return say('Es lassen sich höchstens 30 Kunden merken. Lösche unter „Mehr“ alte Vorlagen.'); n.cust.push({rec: clone(R)}); }
+    putLib(n); say('Kunde gemerkt (nur auf diesem Gerät).', true);
+  };
+  const useCust = i => { setSt(p => { const n = clone(p); n.rec = clone(lib.cust[i].rec); return n; }); say(''); };
+  const saveItem = it => {
+    const n = {...lib, items: lib.items.slice()}; if (n.items.length >= 50) return say('Es lassen sich höchstens 50 Posten merken. Lösche unter „Mehr“ alte Vorlagen.');
+    n.items = n.items.filter(x => x.it.desc.trim().toLowerCase() !== it.desc.trim().toLowerCase()); n.items.push({it: clone(it)}); putLib(n); say('Posten gemerkt (nur auf diesem Gerät).', true);
+  };
+  const useItem = i => setSt(p => { const n = clone(p), x = clone(lib.items[i].it); if (n.items.length === 1 && !INV.used(n.items[0])) n.items[0] = x; else n.items.push(x); return n; });
+  const nextInvoice = () => { if (!confirm('Eine neue Rechnung beginnen? Absender und Zahlungsangaben bleiben, Kunde und Posten werden geleert.')) return;
+    setSt(p => { const n = clone(p), b = INV.blank(); n.rec = b.rec; n.items = b.items; n.inv.date = b.inv.date; n.inv.pay = 'open'; n.inv.anz = ''; n.inv.payDate = ''; n.inv.payMethod = ''; n.inv.service = ''; n.inv.ref = '';
+      const m = /(\d+)(\D*)$/.exec(n.inv.no); if (m) n.inv.no = n.inv.no.slice(0, m.index) + String(+m[1] + 1).padStart(m[1].length, '0') + m[2]; return n; });
+    setTab('rec'); say('Neue Rechnung vorbereitet.', true); };
   useEffect(() => { if (remember) wr(DKEY, JSON.stringify(st)); }, [st, remember]);
   useEffect(() => { const f = () => setRev(n => n + 1); let t; const g = () => { clearTimeout(t); t = setTimeout(f, 300); }; addEventListener('resize', g); return () => removeEventListener('resize', g); }, []);
 
@@ -211,25 +242,30 @@ function App() {
       ${fld('Straße und Hausnummer', 'rec.street', {id: 'r-street', maxlength: 80})}
       <div class="g-zip">${fld('PLZ', 'rec.zip', {id: 'r-zip', inputmode: 'numeric', maxlength: 10})}${fld('Ort', 'rec.city', {id: 'r-city', maxlength: 60})}</div>
       ${adv && html`<div class="g2">${fld('Kundennummer', 'rec.no', {maxlength: 30})}${fld('USt-IdNr. Kunde', 'rec.vatId', {id: 'r-vat', maxlength: 30})}</div>`}
+      ${lib.cust.length > 0 && html`<${Pick} label="Gemerkten Kunden einsetzen" v="" set=${v => { if (v !== '') useCust(+v); }} opts=${[['', 'Auswählen …'], ...lib.cust.map((c, i) => [String(i), c.rec.name])]}/>`}
+      <button class="btn alt sm full" type="button" disabled=${!R.name.trim()} onClick=${saveCust}>Diesen Kunden merken</button>
     </div>`,
     inv: html`<div>
       ${adv && html`<${Pick} label="Art des Dokuments" v=${I.type} set=${u('inv.type')} opts=${['Rechnung', 'Abschlagsrechnung', 'Schlussrechnung', 'Gutschrift', 'Angebot'].map(x => [x, x])}/>`}
       <div class="with-btn">${fld(ang ? 'Angebotsnummer' : gut ? 'Gutschriftnummer' : 'Rechnungsnummer', 'inv.no', {id: 'i-no', maxlength: 30})}
         <button class="ib" type="button" aria-label="Nummer um 1 erhöhen" onClick=${incNo}><${Icon} n="plus"/></button></div>
       ${fld('Datum', 'inv.date', {id: 'i-date', type: 'date'})}
+      <${Toggle} label="Seitenzahl unten (nur bei mehreren Seiten)" v=${I.pageNo !== false} set=${u('inv.pageNo')}/>
       ${adv && fld('Ihre Referenz oder Bezug', 'inv.ref', {maxlength: 60})}
-      ${adv && fld('Leistungsdatum oder -zeitraum', 'inv.service', {maxlength: 60, placeholder: 'z. B. März 2026'})}
+      ${!ang && !gut && fld('Leistungsdatum oder -zeitraum', 'inv.service', {id: 'i-service', maxlength: 60, placeholder: 'z. B. März 2026'})}
       <div class="g2"><${Pick} label="Umsatzsteuer" v=${I.vat} set=${u('inv.vat')} disabled=${nv} opts=${[['19', '19 %'], ['7', '7 %'], ['0', '0 %']]}/>
         ${fld(ang ? 'Gültigkeit (Tage)' : 'Zahlungsziel (Tage)', 'inv.days', {type: 'number', inputmode: 'numeric', min: 0, max: 365})}</div>
       ${adv && html`<${Toggle} label="Preise inklusive MwSt eingeben (brutto)" v=${!!I.gross} set=${u('inv.gross')}/>
         <${Area} label="Text oben" v=${I.intro} set=${u('inv.intro')} maxlength="300" placeholder="z. B. Vielen Dank für Ihren Auftrag." style="min-height:70px"/>
         <${Area} label="Text unten" v=${I.outro} set=${u('inv.outro')} maxlength="300" placeholder="z. B. Ich freue mich auf die weitere Zusammenarbeit." style="min-height:70px"/>`}
     </div>`,
-    items: html`<${Items} st=${st} adv=${adv} setSt=${setSt} c=${c} focus=${focus}/>`,
+    items: html`<${Items} st=${st} adv=${adv} setSt=${setSt} c=${c} focus=${focus} lib=${lib} saveItem=${saveItem} useItem=${useItem}/>`,
     pay: html`<div>
       <${Pick} label="Stand der Zahlung" v=${I.pay} set=${u('inv.pay')} opts=${[['open', 'Noch offen'], ['paid', 'Betrag bereits erhalten'], ['anz', 'Anzahlung erhalten']]}/>
       ${I.pay !== 'open' && html`<div class="g2">${I.pay === 'anz' ? fld('Anzahlung (€)', 'inv.anz', {id: 'i-anz', inputmode: 'decimal'}) : html`<div/>`}${fld('Erhalten am', 'inv.payDate', {type: 'date'})}</div>
         ${adv && fld('Zahlungsart (z. B. „per Überweisung“)', 'inv.payMethod', {maxlength: 40})}`}
+      ${adv && I.pay !== 'paid' && html`<div class="g2">${fld('Skonto in %', 'inv.skP', {id: 'i-skp', inputmode: 'decimal', placeholder: 'z. B. 2'})}${fld('Skonto-Frist (Tage)', 'inv.skD', {id: 'i-skd', inputmode: 'numeric'})}</div>
+        <p class="hint">Mit Skonto bietet die Rechnung einen Nachlass, wenn der Kunde schneller zahlt. Er steht als Satz unter dem Betrag.</p>`}
       <${Toggle} label="GiroCode (QR zum Bezahlen) auf der Rechnung" v=${I.giro !== false} set=${u('inv.giro')}/>
       <p class="hint">Der Kunde scannt den Code mit seiner Banking-App. Betrag, IBAN und Verwendungszweck sind schon ausgefüllt (EPC-QR). Braucht eine gültige IBAN.</p>
     </div>`,
@@ -241,6 +277,8 @@ function App() {
         <input ref=${jsonRef} class="sr" type="file" accept="application/json,.json" onChange=${loadJson} tabindex="-1"/>
         <div class="g2"><button class="btn alt sm" type="button" onClick=${() => save(new Blob([JSON.stringify({sumpfsoftware: 'rechnung', version: 1, data: st, logo: logo ? {type: logo.type, b64: toB64(logo.bytes)} : null}, null, 2)], {type: 'application/json'}), fname('json'))}>Daten sichern</button>
           <button class="btn alt sm" type="button" onClick=${() => jsonRef.current.click()}>Daten laden</button></div>
+        <button class="btn alt sm full" type="button" style="margin-top:8px" onClick=${nextInvoice}>Nächste Rechnung (Absender bleibt)</button>
+        ${(lib.cust.length > 0 || lib.items.length > 0) && html`<button class="btn alt sm full" type="button" style="margin-top:8px" onClick=${() => { if (confirm('Alle gemerkten Kunden und Posten (' + lib.cust.length + ' und ' + lib.items.length + ') von diesem Gerät löschen?')) { putLib({cust: [], items: []}); say('Vorlagen gelöscht.', true); } }}>Gemerkte Kunden und Posten löschen</button>`}
         <button class="btn alt sm full" type="button" style="margin-top:8px" onClick=${() => { if (confirm('Alle Eingaben löschen und neu beginnen?')) { setSt(INV.blank()); setLogo(null); say(''); } }}>Neu beginnen</button>
         <p class="hint" style="margin-top:8px">Die Datei enthält alle Angaben samt Logo. Damit öffnest du eine fertige Rechnung später wieder oder startest die nächste mit denselben Absenderdaten. Sie bleibt bei dir, nichts wird hochgeladen.</p>`}
       <p class="safe"><${Icon} n="shield"/><span>Deine Angaben bleiben auf deinem Gerät und werden nicht hochgeladen. Der Generator ersetzt keine Steuerberatung, du bleibst für die Angaben verantwortlich. Das PDF ist keine E-Rechnung (XRechnung oder ZUGFeRD).</span></p>

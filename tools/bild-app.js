@@ -7,6 +7,8 @@ const PRESETS = {
   balanced: {q: 80, max: 2560, hint: 'Guter Mittelweg: höchstens 2560 Pixel, Qualität 80 %, kaum sichtbarer Verlust.'},
   best: {q: 92, max: 0, hint: 'Möglichst wenig Verlust: Pixelgröße bleibt, Qualität 92 %.'}
 };
+const RATIOS = {'1:1': 1, '4:3': 4 / 3, '3:4': 3 / 4, '3:2': 3 / 2, '2:3': 2 / 3, '16:9': 16 / 9, '9:16': 9 / 16, '4:5': 4 / 5, '5:4': 5 / 4};
+const ED0 = {rot: 0, flip: false, ratio: 'orig', zoom: 100, px: 50, py: 50, mark: '', mpos: 'br', mcolor: 'white', mop: 70};
 const EXT = {'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/png': '.png'};
 const fmt = b => b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(2).replace('.', ',') + ' MB';
 const pct = (a, b) => Math.max(0, Math.round((1 - b / a) * 100));
@@ -24,8 +26,32 @@ async function hasAlpha(item) {
   return item.alpha = a;
 }
 
+/* Drehen, Spiegeln und Zuschneiden. Gibt das Bild (oder eine bearbeitete Fläche) und seine Größe zurück. */
+function source(bmp, ed) {
+  if (!ed.rot && !ed.flip && ed.ratio === 'orig' && ed.zoom <= 100) return {img: bmp, w: bmp.width, h: bmp.height, edited: false};
+  const bw = bmp.width, bh = bmp.height, odd = ed.rot % 2 === 1, rw = odd ? bh : bw, rh = odd ? bw : bh, r = RATIOS[ed.ratio];
+  let cw = rw, ch = rh; if (r) { if (rw / rh > r) cw = rh * r; else ch = rw / r; }
+  cw /= ed.zoom / 100; ch /= ed.zoom / 100;
+  const cx = (rw - cw) * ed.px / 100, cy = (rh - ch) * ed.py / 100, cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(cw)); cv.height = Math.max(1, Math.round(ch));
+  const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high';
+  x.translate(-cx, -cy);
+  if (ed.flip) { x.translate(rw, 0); x.scale(-1, 1); }
+  if (ed.rot === 1) { x.translate(bh, 0); x.rotate(Math.PI / 2); } else if (ed.rot === 2) { x.translate(bw, bh); x.rotate(Math.PI); } else if (ed.rot === 3) { x.translate(0, bw); x.rotate(-Math.PI / 2); }
+  x.drawImage(bmp, 0, 0);
+  return {img: cv, w: cv.width, h: cv.height, edited: true};
+}
+function stampText(ctx, w, h, ed) {
+  const size = Math.max(12, Math.round(Math.min(w, h * 1.4) * 0.05)), white = ed.mcolor === 'white';
+  ctx.save(); ctx.globalAlpha = Math.min(1, ed.mop / 100); ctx.font = '600 ' + size + 'px "Instrument Sans", system-ui, sans-serif';
+  ctx.fillStyle = white ? '#fff' : '#111'; ctx.shadowColor = white ? 'rgba(0,0,0,.5)' : 'rgba(255,255,255,.5)'; ctx.shadowBlur = size * 0.2;
+  if (ed.mpos === 'mid') { ctx.translate(w / 2, h / 2); ctx.rotate(-Math.PI / 7); ctx.font = '700 ' + Math.round(size * 2) + 'px "Instrument Sans", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ed.mark, 0, 0); }
+  else { ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(ed.mark, w - size, h - size * 0.7); }
+  ctx.restore();
+}
+
 async function run(item, s) {
-  const bmp = item.bmp, w = bmp.width, h = bmp.height; let k = 1;
+  const src = source(item.bmp, s.ed), bmp = src.img, w = src.w, h = src.h, marked = !!s.ed.mark.trim(); let k = 1;
   if (s.max && Math.max(w, h) > s.max) k = s.max / Math.max(w, h);
   let type = s.fmt === 'auto' ? null : 'image/' + s.fmt;
   if (!type) {
@@ -41,6 +67,7 @@ async function run(item, s) {
     if (type === 'image/jpeg') { ctx.fillStyle = s.bg; ctx.fillRect(0, 0, cv.width, cv.height); }
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    if (marked) stampText(ctx, cv.width, cv.height, s.ed);
   };
   let blob, tries = 0;
   draw(k);
@@ -57,7 +84,7 @@ async function run(item, s) {
   } else blob = await enc(cv, type, type === 'image/png' ? undefined : s.q);
   if (!blob) throw new Error('Dieses Format wird von deinem Browser nicht unterstützt.');
   let out = {blob, w: cv.width, h: cv.height, type: blob.type || type, name: base(item.file.name) + s.suf + (EXT[blob.type || type] || '.jpg'), same: false};
-  if (!s.kb && s.fmt === 'auto' && blob.size >= item.file.size && cv.width === w && cv.height === h)
+  if (!s.kb && s.fmt === 'auto' && !src.edited && !marked && blob.size >= item.file.size && cv.width === w && cv.height === h)
     out = {blob: item.file, w, h, type: item.file.type, name: item.file.name, same: true};
   return out;
 }
@@ -70,6 +97,7 @@ function save(blob, name) {
 function App() {
   const [adv, setAdv] = useState(() => rd(MKEY) === 'advanced');
   const [preset, setPreset] = useState('balanced');
+  const [ed, setEd] = useState(ED0);
   const [o, setO] = useState({fmt: 'auto', q: 80, max: 2560, kb: '', suf: '-klein', bg: '#ffffff'});
   const [, tick] = useState(0);
   const [selId, setSelId] = useState(null);
@@ -81,7 +109,10 @@ function App() {
   const [pvUrl, setPvUrl] = useState(null);
   const setOpt = k => v => setO(p => ({...p, [k]: v}));
 
-  const s = adv ? {fmt: o.fmt, q: o.q / 100, max: +o.max, kb: +o.kb || 0, suf: o.suf, bg: o.bg} : {fmt: 'auto', q: PRESETS[preset].q / 100, max: PRESETS[preset].max, kb: 0, suf: '-klein', bg: '#ffffff'};
+  const edit = k => v => setEd(p => ({...p, [k]: v}));
+  const edited = JSON.stringify(ed) !== JSON.stringify(ED0);
+  const sfx = e => e ? '-bearbeitet' : '-klein';
+  const s = adv ? {fmt: o.fmt, q: o.q / 100, max: +o.max, kb: +o.kb || 0, suf: o.suf, bg: o.bg, ed} : {fmt: 'auto', q: PRESETS[preset].q / 100, max: PRESETS[preset].max, kb: 0, suf: edited ? '-bearbeitet' : '-klein', bg: '#ffffff', ed};
   const skey = JSON.stringify(s);
   const sel = items.current.find(i => i.id === selId) || null;
 
@@ -181,8 +212,8 @@ function App() {
   <//>`;
 
   const tabs = adv
-    ? [{id: 'files', label: 'Bilder', icon: 'image'}, {id: 'set', label: 'Stärke', icon: 'sliders'}, {id: 'more', label: 'Experte', icon: 'palette'}]
-    : [{id: 'files', label: 'Bilder', icon: 'image'}, {id: 'set', label: 'Stärke', icon: 'sliders'}];
+    ? [{id: 'files', label: 'Bilder', icon: 'image'}, {id: 'edit', label: 'Ändern', icon: 'refresh'}, {id: 'set', label: 'Stärke', icon: 'sliders'}, {id: 'more', label: 'Experte', icon: 'palette'}]
+    : [{id: 'files', label: 'Bilder', icon: 'image'}, {id: 'edit', label: 'Ändern', icon: 'refresh'}, {id: 'set', label: 'Stärke', icon: 'sliders'}];
 
   const panels = {
     files: html`<div>
@@ -194,6 +225,18 @@ function App() {
         <img src=${it.thumb} alt=""/><span><span class="nm">${it.file.name}</span><span class="sz">${it.err ? 'Fehler' : it.out ? fmt(it.file.size) + ' → ' + fmt(it.out.blob.size) : 'Wird verarbeitet …'}</span></span>
         <span class="sv">${it.out ? (it.out.same ? '=' : '−' + pct(it.file.size, it.out.blob.size) + ' %') : ''}</span></button></li>`)}</ul>
       ${!items.current.length && html`<p class="hint">Noch keine Bilder. Deine Bilder bleiben auf deinem Gerät, beim Verkleinern fallen versteckte Angaben wie Aufnahmeort und Kameradaten weg.</p>`}</div>`,
+    edit: html`<div>
+      <div class="g3" style="margin-bottom:12px;white-space:nowrap"><button class="btn alt sm" type="button" style="padding-inline:6px" aria-label="Nach links drehen" onClick=${() => setEd(p => ({...p, rot: (p.rot + 3) % 4}))}>↶ Links</button>
+        <button class="btn alt sm" type="button" style="padding-inline:6px" aria-label="Nach rechts drehen" onClick=${() => setEd(p => ({...p, rot: (p.rot + 1) % 4}))}>↷ Rechts</button>
+        <button class="btn alt sm" type="button" aria-pressed=${ed.flip} onClick=${() => setEd(p => ({...p, flip: !p.flip}))} style=${'padding-inline:6px;' + (ed.flip ? 'background:var(--moss-d);color:#fff' : '')}>Spiegeln</button></div>
+      <${Pick} label="Zuschneiden auf" v=${ed.ratio} set=${edit('ratio')} opts=${[['orig', 'Nicht zuschneiden'], ['1:1', 'Quadrat 1:1'], ['4:3', 'Quer 4:3'], ['3:4', 'Hoch 3:4'], ['3:2', 'Quer 3:2'], ['2:3', 'Hoch 2:3'], ['16:9', 'Quer 16:9'], ['9:16', 'Hoch 9:16'], ['5:4', 'Quer 5:4'], ['4:5', 'Hoch 4:5 (Instagram)']]}/>
+      ${(ed.ratio !== 'orig' || ed.zoom > 100) && html`<${Range} label="Ausschnitt vergrößern" v=${ed.zoom} set=${edit('zoom')} min=${100} max=${300} unit=" %"/>
+        <${Range} label="Ausschnitt nach rechts" v=${ed.px} set=${edit('px')} min=${0} max=${100} unit=" %"/><${Range} label="Ausschnitt nach unten" v=${ed.py} set=${edit('py')} min=${0} max=${100} unit=" %"/>`}
+      <${Text} label="Text ins Bild (zum Beispiel ein Name)" v=${ed.mark} set=${edit('mark')} maxlength="60" autocomplete="off" placeholder="leer = kein Text"/>
+      ${ed.mark.trim() && html`<div class="g2"><${Seg} label="Stelle" v=${ed.mpos} set=${edit('mpos')} opts=${[['br', 'Unten rechts'], ['mid', 'Schräg Mitte']]}/><${Seg} label="Farbe" v=${ed.mcolor} set=${edit('mcolor')} opts=${[['white', 'Weiß'], ['black', 'Schwarz']]}/></div>
+        ${adv && html`<${Range} label="Deckkraft" v=${ed.mop} set=${edit('mop')} min=${20} max=${100} unit=" %"/>`}`}
+      <button class="btn alt sm full" type="button" disabled=${!edited} onClick=${() => setEd(ED0)}>Zurücksetzen</button>
+      <p class="hint">Gilt für alle Bilder in der Liste. Die Vorschau zeigt das gewählte Bild. Gespeichert wird immer eine neue Datei.</p></div>`,
     set: html`<div>
       <${Seg} label="Wie stark?" v=${preset} set=${setPreset} opts=${[['strong', 'Klein'], ['balanced', 'Ausgewogen'], ['best', 'Beste Qualität']]}/>
       <p class="hint">${adv ? 'Im Experten-Modus gelten die Werte unter „Experte“.' : PRESETS[preset].hint}</p>

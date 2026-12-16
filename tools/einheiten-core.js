@@ -29,13 +29,30 @@
      quick: [['GB', 'MB'], ['MB', 'KB'], ['GB', 'GiB'], ['MB', 'MiB']]},
     {id: 'zeit', name: 'Zeit', base: 's', units: [
       ['w', 'Woche', 604800], ['d', 'Tag', 86400], ['h', 'Stunde', 3600], ['min', 'Minute', 60], ['s', 'Sekunde', 1], ['ms2', 'Millisekunde', 0.001]],
-     quick: [['h', 'min'], ['d', 'h'], ['w', 'd'], ['min', 's']]}
+     quick: [['h', 'min'], ['d', 'h'], ['w', 'd'], ['min', 's']]},
+    {id: 'druck', name: 'Druck', base: 'Pa', units: [
+      ['bar', 'Bar', 1e5], ['mbar', 'Millibar', 100], ['hpa', 'Hektopascal', 100], ['kpa', 'Kilopascal', 1000], ['mpa', 'Megapascal', 1e6], ['pa', 'Pascal', 1],
+      ['psi', 'psi (Pfund pro Zoll²)', 6894.757293168], ['atm', 'Atmosphäre', 101325], ['mmhg', 'mmHg (Torr)', 133.322387415], ['inhg', 'inHg', 3386.38864]],
+     quick: [['bar', 'psi'], ['hpa', 'inhg'], ['bar', 'kpa'], ['atm', 'bar']]},
+    {id: 'energie', name: 'Energie', base: 'J', units: [
+      ['kwh', 'Kilowattstunde', 3.6e6], ['wh', 'Wattstunde', 3600], ['mj', 'Megajoule', 1e6], ['kj', 'Kilojoule', 1000], ['j', 'Joule', 1],
+      ['kcal', 'Kilokalorie (kcal)', 4184], ['cal', 'Kalorie (cal)', 4.184], ['btu', 'BTU', 1055.05585262]],
+     quick: [['kcal', 'kj'], ['kwh', 'mj'], ['wh', 'kj'], ['btu', 'kwh']]},
+    {id: 'leistung', name: 'Leistung', base: 'W', units: [
+      ['mw', 'Megawatt', 1e6], ['kw', 'Kilowatt', 1000], ['w', 'Watt', 1], ['ps', 'PS (Pferdestärke)', 735.49875], ['hp', 'hp (mechanisch)', 745.69987158], ['btuh', 'BTU pro Stunde', 0.29307107]],
+     quick: [['ps', 'kw'], ['kw', 'ps'], ['hp', 'kw'], ['btuh', 'w']]},
+    {id: 'verbrauch', name: 'Spritverbrauch', special: 'cons', units: [['l100', 'Liter pro 100 km'], ['kml', 'km pro Liter'], ['mpgus', 'mpg (US)'], ['mpguk', 'mpg (UK)']],
+     quick: [['l100', 'mpgus'], ['mpgus', 'l100'], ['l100', 'mpguk'], ['l100', 'kml']]}
   ];
+  var MPG_US = 235.214583333, MPG_UK = 282.480936;
   function cat(id) { for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i]; return null; }
   function toK(v, u) { return u === 'C' ? v + 273.15 : u === 'F' ? (v - 32) * 5 / 9 + 273.15 : v; }
   function fromK(k, u) { return u === 'C' ? k - 273.15 : u === 'F' ? (k - 273.15) * 9 / 5 + 32 : k; }
+  function toL100(v, u) { return u === 'l100' ? v : u === 'kml' ? 100 / v : u === 'mpgus' ? MPG_US / v : MPG_UK / v; }
+  function fromL100(l, u) { return u === 'l100' ? l : u === 'kml' ? 100 / l : u === 'mpgus' ? MPG_US / l : MPG_UK / l; }
   function convert(catId, value, from, to) {
     var c = cat(catId); if (!c || typeof value !== 'number' || !isFinite(value)) return NaN;
+    if (c.special === 'cons') { if (value <= 0) return NaN; return fromL100(toL100(value, from), to); }
     if (c.special) { var k = toK(value, from); if (k < 0) return NaN; return fromK(k, to); }
     var f = null, t = null;
     c.units.forEach(function (u) { if (u[0] === from) f = u[2]; if (u[0] === to) t = u[2]; });
