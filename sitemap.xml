@@ -1,10 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://sumpfsoftwarestudio.de/datenschutz.html</loc></url>
-  <url><loc>https://sumpfsoftwarestudio.de/grundsaetze.html</loc></url>
-  <url><loc>https://sumpfsoftwarestudio.de/impressum.html</loc></url>
   <url><loc>https://sumpfsoftwarestudio.de/</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/bild-verkleinern.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/bild-zu-pdf.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/datenschutz.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/datum-rechnen.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/dokument-scannen.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/einheiten-umrechnen.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/grundsaetze.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/heic-in-jpg.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/impressum.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/json-formatieren.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/passwort-generator.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/pdf-seiten-loeschen.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/pdf-unterschreiben.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/pdf-verkleinern.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/pdf-zusammenfuegen.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/prozent-rechnen.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/qr-code-erstellen.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/rechnung-erstellen.html</loc></url>
   <url><loc>https://sumpfsoftwarestudio.de/software.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/text-aus-bild.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/video-kuerzen.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/wer-sind-wir.html</loc></url>
+  <url><loc>https://sumpfsoftwarestudio.de/woerter-zaehlen.html</loc></url>
   <url><loc>https://sumpfsoftwarestudio.de/tools/bild-kompressor.html</loc></url>
   <url><loc>https://sumpfsoftwarestudio.de/tools/bild-pdf.html</loc></url>
   <url><loc>https://sumpfsoftwarestudio.de/tools/datumsrechner.html</loc></url>
@@ -21,5 +40,4 @@
   <url><loc>https://sumpfsoftwarestudio.de/tools/text-erkennen.html</loc></url>
   <url><loc>https://sumpfsoftwarestudio.de/tools/video-werkzeug.html</loc></url>
   <url><loc>https://sumpfsoftwarestudio.de/tools/wort-zaehler.html</loc></url>
-  <url><loc>https://sumpfsoftwarestudio.de/wer-sind-wir.html</loc></url>
 </urlset>
