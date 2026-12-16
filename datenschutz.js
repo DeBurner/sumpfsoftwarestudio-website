@@ -1,0 +1,2 @@
+// Knopf "Gespeicherte Daten löschen" auf der Datenschutzseite
+document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("wipe");if(!b)return;b.addEventListener("click",async function(){if(!confirm("Alle auf diesem Gerät gespeicherten Daten dieser Website löschen?"))return;await window.swWipe();document.getElementById("wipe-msg").textContent="Gelöscht. Der Hinweis auf Ixilotl kann beim nächsten Besuch wieder erscheinen."})})

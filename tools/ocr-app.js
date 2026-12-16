@@ -6,6 +6,8 @@ const O = window.OCR, MKEY = 'sw-ocr-mode', DPI = 200, MAXEDGE = 3000, MAXPAGES 
 const LANGS = {deu: ['Deutsch', 'deu'], eng: ['Englisch', 'eng'], both: ['Beides', 'deu+eng']};
 const LDATA = {deu: '1,3 MB', eng: '2,9 MB', both: '4,2 MB'};
 const dir = new URL('./lib/tesseract/', location.href).href;
+/* Der Kern braucht SIMD (alle Browser seit 2023). Kurzer Test mit einem winzigen WebAssembly-Programm. */
+const hasSimd = () => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
 const tick = () => new Promise(r => setTimeout(r, 0));
 const toBlob = (cv, t, q) => new Promise(r => cv.toBlob(r, t, q));
 let pdfjsP = null;
@@ -102,7 +104,8 @@ function App() {
     if (workerRef.current && workerLang.current === code) return workerRef.current;
     if (workerRef.current) { await workerRef.current.terminate(); workerRef.current = null; }
     if (!window.Tesseract) await loadScript(dir + 'tesseract.min.js');
-    const w = await window.Tesseract.createWorker(code.split('+'), 1, {workerPath: dir + 'worker.min.js', corePath: dir, langPath: dir + 'lang', cacheMethod: 'none', workerBlobURL: false, gzip: true,
+    if (!hasSimd()) throw new Error('Dieser Browser ist zu alt für die Texterkennung. Aktualisiere ihn oder probiere einen anderen.');
+    const w = await window.Tesseract.createWorker(code.split('+'), 1, {workerPath: dir + 'worker.min.js', corePath: dir + 'tesseract-core-simd-lstm.wasm.js', langPath: dir + 'lang', cacheMethod: 'none', workerBlobURL: false, gzip: true,
       logger: m => { if (m.status === 'recognizing text') setProg(progBase.current + m.progress * progSpan.current); else if (/loading|initializ/.test(m.status)) setStep('Sprachdaten werden geladen …'); }});
     workerRef.current = w; workerLang.current = code; return w;
   }

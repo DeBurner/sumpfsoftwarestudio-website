@@ -5,6 +5,27 @@ import {Fragment, fmtBytes, baseName, rd, wr, save} from './common.js';
 const V = window.VID, MKEY = 'sw-video-mode', MAXBYTES = 500 * 1024 * 1024, MAXGIF = 15, MAXFRAMES = 200;
 const tick = () => new Promise(r => setTimeout(r, 0));
 const once = (el, ev) => new Promise(r => el.addEventListener(ev, r, {once: true}));
+const BLANK = 'Dein Browser hat aus dem Video nur leere Bilder geliefert. Lade die Seite neu und versuche es noch einmal, oder probiere einen anderen Browser (Chrome oder Firefox).';
+/* Auf ein Bild springen und warten, bis es wirklich angezeigt wird */
+function seekTo(v, t) {
+  return new Promise(ok => {
+    let done = false; const fin = () => { if (!done) { done = true; ok(); } };
+    const seeked = () => { if (v.requestVideoFrameCallback) { v.requestVideoFrameCallback(fin); setTimeout(fin, 500); } else setTimeout(fin, 80); };
+    v.addEventListener('seeked', seeked, {once: true}); setTimeout(fin, 4000);
+    try { v.currentTime = t; } catch (e) { fin(); }
+  });
+}
+/* Bild zeichnen. Mit check: zusätzlich in ein kleines Prüfbild zeichnen und schauen, ob etwas drauf ist (nicht leer, nicht ganz schwarz) */
+let probeX = null;
+function draw(x, v, w, h, check = true) {
+  try { x.drawImage(v, 0, 0, w, h); } catch (e) { return false; }
+  if (!check) return true;
+  if (!probeX) { const c = document.createElement('canvas'); c.width = 24; c.height = 24; probeX = c.getContext('2d', {willReadFrequently: true}); }
+  probeX.clearRect(0, 0, 24, 24); try { probeX.drawImage(v, 0, 0, 24, 24); } catch (e) { return false; }
+  const d = probeX.getImageData(0, 0, 24, 24).data;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && (d[i] > 8 || d[i + 1] > 8 || d[i + 2] > 8)) return true;
+  return false;
+}
 
 function pickMime() {
   if (!window.MediaRecorder) return null;
@@ -19,7 +40,7 @@ function App() {
   const [audio, setAudio] = useState('keep'), [gw, setGw] = useState(480), [gfps, setGfps] = useState(10), [gcol, setGcol] = useState(128);
   const [prog, setProg] = useState(-1), [step, setStep] = useState(''), [busy, setBusy] = useState(false), [over, setOver] = useState(false), [cur, setCur] = useState(0);
   const [msg, say] = useToast();
-  const vref = useRef(), fileRef = useRef(), cancel = useRef(false), lock = useRef(null);
+  const vref = useRef(), audioRef = useRef(null), fileRef = useRef(), cancel = useRef(false), lock = useRef(null);
   const mime = pickMime();
   useEffect(() => { wr(MKEY, adv ? 'advanced' : 'simple'); }, [adv]);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
@@ -62,32 +83,49 @@ function App() {
   const end = () => { setBusy(false); setProg(-1); setStep(''); release(); };
   const guard = e => { if (e && e.message === 'cancel') say('Abgebrochen.', true); else say((e && e.message) || 'Das hat nicht geklappt. Versuche es mit einem kürzeren Video.'); };
 
-  /* Video neu aufnehmen: Bild über ein Canvas, Ton über Web Audio. Läuft in Echtzeit. */
+  /* Video neu aufnehmen: Bild über ein Canvas, Ton über Web Audio. Läuft in Echtzeit.
+     Wir nehmen das sichtbare Vorschau-Video: Aus einem Video, das nicht auf der Seite steht, liefern manche Handy-Browser nur leere Bilder. */
+  function audioGraph(v) {
+    const g = audioRef.current; if (g && g.el === v) return g;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    if (g) try { g.ctx.close(); } catch (e) {}
+    const ctx = new AC(), src = ctx.createMediaElementSource(v); src.connect(ctx.destination);
+    return (audioRef.current = {el: v, ctx, src});
+  }
   async function saveVideo() {
     if (busy || !info) return; if (!mime) return say('Dieser Browser kann keine Videos neu speichern. Probiere Chrome, Edge oder Firefox.');
     if (dur < 0.2) return say('Der gewählte Ausschnitt ist zu kurz.');
-    begin('Aufnahme läuft, Seite offen lassen'); let ctx, rec;
-    const v = document.createElement('video'); v.src = url; v.playsInline = true; v.preload = 'auto';
+    const v = vref.current; if (!v) return;
+    begin('Aufnahme läuft, Seite offen lassen'); let rec, g = null, dest = null; const was = {muted: v.muted, volume: v.volume, controls: v.controls};
     try {
-      await once(v, 'loadeddata'); const cv = document.createElement('canvas'); cv.width = ow; cv.height = oh; const x = cv.getContext('2d');
-      const stream = cv.captureStream(adv ? fps : 30); let dest = null;
-      if (audio !== 'mute') { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { ctx = new AC(); const srcN = ctx.createMediaElementSource(v); dest = ctx.createMediaStreamDestination(); srcN.connect(dest); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t)); } }
+      v.pause(); v.controls = false;
+      if (v.readyState < 2) { v.preload = 'auto'; v.load(); await once(v, 'loadeddata'); }
+      const cv = document.createElement('canvas'); cv.width = ow; cv.height = oh; const x = cv.getContext('2d');
+      const stream = cv.captureStream(adv ? fps : 30);
+      if (audio !== 'mute') { g = audioGraph(v); if (g) { dest = g.ctx.createMediaStreamDestination(); g.src.disconnect(); g.src.connect(dest); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t)); if (g.ctx.state === 'suspended') await g.ctx.resume(); } }
+      v.muted = audio === 'mute'; v.volume = 1;
       const chunks = []; rec = new MediaRecorder(stream, {mimeType: mime.mime, videoBitsPerSecond: bps, audioBitsPerSecond: 96e3}); rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
       const stopped = new Promise(r => { rec.onstop = r; });
-      v.currentTime = a; await once(v, 'seeked'); x.drawImage(v, 0, 0, ow, oh); rec.start(500); if (ctx && ctx.state === 'suspended') await ctx.resume(); await v.play();
+      await seekTo(v, a); let seen = draw(x, v, ow, oh);
+      rec.start(500); await v.play();
       await new Promise((ok, no) => {
+        const next = cb => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(cb) : requestAnimationFrame(cb);
         const loop = () => {
           if (cancel.current) return no(new Error('cancel')); if (document.hidden) setStep('Seite wieder öffnen, sonst stockt die Aufnahme');
-          x.drawImage(v, 0, 0, ow, oh); const p = (v.currentTime - a) / dur; setProg(Math.max(0, Math.min(1, p)));
-          if (v.currentTime >= b - 0.03 || v.ended) return ok(); requestAnimationFrame(loop);
-        }; v.onerror = () => no(new Error('Beim Abspielen ist ein Fehler aufgetreten.')); loop();
+          if (draw(x, v, ow, oh, !seen)) seen = true; const p = (v.currentTime - a) / dur; setProg(Math.max(0, Math.min(1, p)));
+          if (v.currentTime >= b - 0.03 || v.ended) return ok(); next(loop);
+        };
+        v.onerror = () => no(new Error('Beim Abspielen ist ein Fehler aufgetreten.')); v.onended = () => ok(); next(loop);
       });
-      v.pause(); x.drawImage(v, 0, 0, ow, oh); await new Promise(r => setTimeout(r, 150)); rec.stop(); await stopped;
+      v.pause(); if (draw(x, v, ow, oh, !seen)) seen = true; await new Promise(r => setTimeout(r, 150)); rec.stop(); await stopped;
+      if (!seen) throw new Error(BLANK);
       const blob = new Blob(chunks, {type: mime.mime.split(';')[0]}); if (!blob.size) throw new Error('Es wurde nichts aufgenommen.');
       save(blob, baseName(file.name) + '-' + (level === 'chat' ? 'chat' : level === 'best' ? 'neu' : 'klein') + '.' + mime.ext);
       say('Gespeichert: ' + fmtBytes(blob.size) + ' (vorher ' + fmtBytes(info.size) + ', ' + ow + ' × ' + oh + ', ' + mime.ext.toUpperCase() + '). Das Original bleibt unverändert.' + (mime.ext === 'webm' ? ' WebM läuft in Browsern und auf Android, nicht überall auf iPhones.' : ''), true);
     } catch (e) { try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (x) {} guard(e); }
-    try { v.pause(); } catch (e) {} if (ctx) try { ctx.close(); } catch (e) {} end();
+    try { v.pause(); } catch (e) {} v.onended = null; v.onerror = null;
+    if (g) { try { g.src.disconnect(); g.src.connect(g.ctx.destination); } catch (e) {} }
+    v.muted = was.muted; v.volume = was.volume; v.controls = was.controls; end();
   }
 
   /* Nur den Ton als WAV */
@@ -107,22 +145,26 @@ function App() {
     end();
   }
 
-  /* GIF aus dem gewählten Ausschnitt */
+  /* GIF aus dem gewählten Ausschnitt: Bild für Bild aus dem Vorschau-Video */
   async function saveGif() {
-    if (busy || !info) return; const len = Math.min(dur, MAXGIF);
+    if (busy || !info) return; const v = vref.current; if (!v) return; const len = Math.min(dur, MAXGIF);
     if (dur > MAXGIF) say('Das GIF zeigt nur die ersten ' + MAXGIF + ' Sekunden des Ausschnitts.', true);
-    begin('Bilder werden gesammelt'); const v = document.createElement('video'); v.src = url; v.muted = true; v.preload = 'auto';
+    begin('Bilder werden gesammelt'); const ctl = v.controls;
     try {
-      await once(v, 'loadeddata'); const w = Math.min(gw, info.w), h = Math.max(2, Math.round(w * info.h / info.w)), n = Math.max(1, Math.min(MAXFRAMES, Math.round(len * gfps)));
-      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d', {willReadFrequently: true}), frames = [];
+      v.pause(); v.controls = false; if (v.readyState < 2) { v.preload = 'auto'; v.load(); await once(v, 'loadeddata'); }
+      const w = Math.min(gw, info.w), h = Math.max(2, Math.round(w * info.h / info.w)), n = Math.max(1, Math.min(MAXFRAMES, Math.round(len * gfps)));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d', {willReadFrequently: true}), frames = []; let seen = false;
       for (let i = 0; i < n; i++) {
-        if (cancel.current) throw new Error('cancel'); v.currentTime = Math.min(b - 0.01, a + i * len / n); await once(v, 'seeked'); x.drawImage(v, 0, 0, w, h);
-        frames.push({data: x.getImageData(0, 0, w, h).data, w, h}); setProg(0.9 * (i + 1) / n); if (i % 4 === 0) await tick();
+        if (cancel.current) throw new Error('cancel'); await seekTo(v, Math.min(b - 0.01, a + i * len / n));
+        let ok = draw(x, v, w, h); for (let k = 0; !ok && k < 3 && !seen; k++) { await new Promise(r => setTimeout(r, 120)); ok = draw(x, v, w, h); }
+        if (ok) seen = true; frames.push({data: x.getImageData(0, 0, w, h).data, w, h}); setProg(0.9 * (i + 1) / n); if (i % 4 === 0) await tick();
+        if (i === Math.min(n - 1, 5) && !seen) throw new Error(BLANK);
       }
-      setStep('GIF wird gebaut'); await tick(); const g = V.gif(frames, 1000 * len / n, gcol); setProg(1);
-      save(new Blob([g], {type: 'image/gif'}), baseName(file.name) + '.gif'); say('Gespeichert: ' + fmtBytes(g.length) + ' (' + w + ' × ' + h + ', ' + n + ' Bilder).' + (g.length > 8 * 1024 * 1024 ? ' Das GIF ist groß. Nimm eine kleinere Breite oder weniger Bilder pro Sekunde.' : ''), true);
+      if (!seen) throw new Error(BLANK);
+      setStep('GIF wird gebaut'); await tick(); const gf = V.gif(frames, 1000 * len / n, gcol); setProg(1);
+      save(new Blob([gf], {type: 'image/gif'}), baseName(file.name) + '.gif'); say('Gespeichert: ' + fmtBytes(gf.length) + ' (' + w + ' × ' + h + ', ' + n + ' Bilder).' + (gf.length > 8 * 1024 * 1024 ? ' Das GIF ist groß. Nimm eine kleinere Breite oder weniger Bilder pro Sekunde.' : ''), true);
     } catch (e) { guard(e); }
-    end();
+    v.controls = ctl; end();
   }
 
   const fn = tab === 'sound' ? 'sound' : tab === 'gif' ? 'gif' : 'video';
@@ -156,7 +198,7 @@ function App() {
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
     <div class="work vidwork">${!file
       ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="docimg"/><strong>Video wählen</strong><span>Tippen oder hierher ziehen. Das Video bleibt auf deinem Gerät.</span></button>`
-      : html`<video ref=${vref} class="vidpv" src=${url} controls playsInline preload="metadata" onTimeUpdate=${e => setCur(e.target.currentTime)}/>`}</div>
+      : html`<video ref=${vref} key=${url} class="vidpv" src=${url} controls playsInline preload="metadata" onTimeUpdate=${e => setCur(e.target.currentTime)}/>`}</div>
     <div>
       ${prog >= 0 && html`<div class="prog"><i style=${'width:' + Math.round(prog * 100) + '%'}/></div><p class="sum">${step} · ${Math.round(prog * 100)} %</p>`}
       ${busy && prog < 0 && html`<p class="sum">${step} …</p>`}

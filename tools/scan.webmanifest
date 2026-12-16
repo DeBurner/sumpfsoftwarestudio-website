@@ -1,0 +1,14 @@
+{
+  "name": "Dokument-Scanner – Sumpfsoftwarestudio",
+  "short_name": "Scanner",
+  "description": "Dokumente scannen und als PDF speichern, alles im Browser, ohne Konto.",
+  "lang": "de",
+  "start_url": "./dokument-scanner.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efe9e0",
+  "theme_color": "#efe9e0",
+  "icons": [
+    {"src": "../assets/brand/logo-600.png", "sizes": "600x600", "type": "image/png", "purpose": "any"}
+  ]
+}
