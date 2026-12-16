@@ -263,7 +263,7 @@ function App() {
     pen: html`<div><${Swatch} label="Farbe" v=${pc} set=${setPc} presets=${INK}/>
       <${Range} label="Dicke" v=${pw} set=${setPw} min=${1} max=${12} unit=" pt"/>
       ${adv && html`<${Seg} label="Form" v=${shape} set=${setShape} opts=${[['free', 'Frei'], ['line', 'Linie'], ['arrow', 'Pfeil'], ['rect', 'Rahmen']]}/>`}
-      ${handTog}<p class="hint">Mit dem Finger oder Stift auf der Seite zeichnen. Der blau umrandete Strich lässt sich direkt ziehen, andere tippst du erst mit dem Schalter an. Ist der Schalter an, kannst du die Seite verschieben.</p>${delBtn}</div>`,
+      ${handTog}<p class="hint">Mit dem Finger oder Stift auf der Seite zeichnen. Den blau umrandeten Strich kannst du direkt ziehen. Ist der Schalter an, verschiebt der Finger die Seite oder einen anderen Strich.</p>${delBtn}</div>`,
     mark: html`<div>${mm === 'hl' ? html`<${Swatch} label="Farbe" v=${hc} set=${setHc} presets=${HL}/>` : null}
       ${adv && html`<${Seg} label="Was?" v=${mm} set=${setMm} opts=${[['hl', 'Markieren'], ['redact', 'Schwärzen']]}/>`}
       ${handTog}
