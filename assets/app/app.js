@@ -51,7 +51,7 @@ function useWide() {
 
 const NAV = [
   ['Startseite','../index.html'], ['QR-Code','qr-code.html'], ['Rechnung','rechnungsgenerator.html'],
-  ['Bild-Kompressor','bild-kompressor.html'], ['PDF-Werkzeug','pdf-werkzeug.html'], ['PDF bearbeiten','pdf-bearbeiten.html'], ['Text aus Bild','text-erkennen.html'], ['HEIC zu JPG','heic-zu-jpg.html'], ['Bild und PDF','bild-pdf.html'],
+  ['Bild-Kompressor','bild-kompressor.html'], ['PDF-Werkzeug','pdf-werkzeug.html'], ['PDF bearbeiten','pdf-bearbeiten.html'], ['Text aus Bild','text-erkennen.html'], ['Hintergrund entfernen','hintergrund-entfernen.html'], ['HEIC zu JPG','heic-zu-jpg.html'], ['Bild und PDF','bild-pdf.html'],
   ['Passwort','passwort-generator.html'], ['Wort-Zähler','wort-zaehler.html'], ['Einheiten','einheiten-umrechner.html'],
   ['Datum und Alter','datumsrechner.html'], ['Prozent','prozent-rechner.html'], ['JSON','json-formatter.html']
 ];

@@ -245,3 +245,10 @@ noscript p{padding:24px}
 .ocrpv svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ocrwork{display:grid;justify-items:center;align-items:center;container-type:size}
 .ocrwork .ocrpv img{max-height:calc(100cqh - 4px)}
+
+/* Hintergrund entfernen */
+.bgwork{display:grid;justify-items:center;align-items:center;container-type:size}
+.bgpv{width:calc(min(100cqw - 4px,(100cqh - 4px) * var(--ar)));aspect-ratio:var(--ar);position:relative;border:1px solid var(--line);background:#fff}
+.bgpv.chk{background:conic-gradient(#e4e0d6 25%,#fff 0 50%,#e4e0d6 0 75%,#fff 0) 0 0/20px 20px}
+.bgpv canvas{display:block;width:100%;height:100%;touch-action:pan-x pan-y}
+.bgpv.draw canvas{touch-action:none;cursor:crosshair}
