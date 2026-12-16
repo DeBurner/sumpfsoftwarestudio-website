@@ -5,28 +5,45 @@ import {Fragment, fmtBytes, baseName, rd, wr, save} from './common.js';
 const V = window.VID, MKEY = 'sw-video-mode', MAXBYTES = 500 * 1024 * 1024, MAXGIF = 15, MAXFRAMES = 200;
 const tick = () => new Promise(r => setTimeout(r, 0));
 const once = (el, ev) => new Promise(r => el.addEventListener(ev, r, {once: true}));
-const BLANK = 'Dein Browser hat aus dem Video nur leere Bilder geliefert. Lade die Seite neu und versuche es noch einmal, oder probiere einen anderen Browser (Chrome oder Firefox).';
+const BLANK = 'Dein Browser gibt die Bilder dieses Videos nicht heraus, sie bleiben schwarz. Das passiert oft bei HDR-Videos vom Handy oder in Firefox auf Android. Probiere Chrome, oder schalte in der Kamera HDR für Videos aus. Ton als WAV geht trotzdem.';
 /* Auf ein Bild springen und warten, bis es wirklich angezeigt wird */
 function seekTo(v, t) {
   return new Promise(ok => {
     let done = false; const fin = () => { if (!done) { done = true; ok(); } };
-    const seeked = () => { if (v.requestVideoFrameCallback) { v.requestVideoFrameCallback(fin); setTimeout(fin, 500); } else setTimeout(fin, 80); };
+    const seeked = () => { if (v.requestVideoFrameCallback) { v.requestVideoFrameCallback(fin); setTimeout(fin, 500); } else setTimeout(fin, 200); };
     v.addEventListener('seeked', seeked, {once: true}); setTimeout(fin, 4000);
     try { v.currentTime = t; } catch (e) { fin(); }
   });
 }
-/* Bild zeichnen. Mit check: zusätzlich in ein kleines Prüfbild zeichnen und schauen, ob etwas drauf ist (nicht leer, nicht ganz schwarz) */
-let probeX = null;
-function draw(x, v, w, h, check = true) {
-  try { x.drawImage(v, 0, 0, w, h); } catch (e) { return false; }
-  if (!check) return true;
+/* Bild aus dem Video holen. Manche Browser (z. B. Firefox auf Android) liefern beim direkten Zeichnen nur schwarze Bilder,
+   deshalb gibt es drei Wege: direkt, über ein ImageBitmap und über ein VideoFrame. Der erste Weg, der ein echtes Bild liefert, wird gemerkt. */
+let probeX = null, how = null;
+const WAYS = ['direct', 'bitmap', 'frame'];
+async function grab(v, way) {
+  if (way === 'direct') return {img: v, done: () => {}};
+  if (way === 'bitmap') { if (!window.createImageBitmap) return null; const bm = await createImageBitmap(v); return {img: bm, done: () => bm.close && bm.close()}; }
+  if (way === 'frame') { if (!window.VideoFrame) return null; const fr = new VideoFrame(v); return {img: fr, done: () => fr.close()}; }
+  return null;
+}
+function filled(img) {
   if (!probeX) { const c = document.createElement('canvas'); c.width = 24; c.height = 24; probeX = c.getContext('2d', {willReadFrequently: true}); }
-  probeX.clearRect(0, 0, 24, 24); try { probeX.drawImage(v, 0, 0, 24, 24); } catch (e) { return false; }
-  const d = probeX.getImageData(0, 0, 24, 24).data;
+  probeX.clearRect(0, 0, 24, 24); probeX.drawImage(img, 0, 0, 24, 24); const d = probeX.getImageData(0, 0, 24, 24).data;
   for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && (d[i] > 8 || d[i + 1] > 8 || d[i + 2] > 8)) return true;
   return false;
 }
-
+/* Bild zeichnen; gibt zurück, ob etwas drauf ist (nur wenn check) */
+async function draw(x, v, w, h, check = true) {
+  const ways = how ? [how] : WAYS;
+  for (const way of ways) {
+    let g = null; try { g = await grab(v, way); } catch (e) { g = null; } if (!g) continue;
+    try {
+      if (!check && how) { x.drawImage(g.img, 0, 0, w, h); return true; }
+      const ok = filled(g.img);
+      if (ok || way === ways[ways.length - 1]) { x.drawImage(g.img, 0, 0, w, h); if (ok) how = way; return ok; }
+    } catch (e) {} finally { g.done(); }
+  }
+  return false;
+}
 function pickMime() {
   if (!window.MediaRecorder) return null;
   const c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -106,18 +123,18 @@ function App() {
       v.muted = audio === 'mute'; v.volume = 1;
       const chunks = []; rec = new MediaRecorder(stream, {mimeType: mime.mime, videoBitsPerSecond: bps, audioBitsPerSecond: 96e3}); rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
       const stopped = new Promise(r => { rec.onstop = r; });
-      await seekTo(v, a); let seen = draw(x, v, ow, oh);
+      await seekTo(v, a); let seen = await draw(x, v, ow, oh);
       rec.start(500); await v.play();
       await new Promise((ok, no) => {
         const next = cb => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(cb) : requestAnimationFrame(cb);
-        const loop = () => {
+        const loop = async () => {
           if (cancel.current) return no(new Error('cancel')); if (document.hidden) setStep('Seite wieder öffnen, sonst stockt die Aufnahme');
-          if (draw(x, v, ow, oh, !seen)) seen = true; const p = (v.currentTime - a) / dur; setProg(Math.max(0, Math.min(1, p)));
+          if (await draw(x, v, ow, oh, !seen)) seen = true; const p = (v.currentTime - a) / dur; setProg(Math.max(0, Math.min(1, p)));
           if (v.currentTime >= b - 0.03 || v.ended) return ok(); next(loop);
         };
         v.onerror = () => no(new Error('Beim Abspielen ist ein Fehler aufgetreten.')); v.onended = () => ok(); next(loop);
       });
-      v.pause(); if (draw(x, v, ow, oh, !seen)) seen = true; await new Promise(r => setTimeout(r, 150)); rec.stop(); await stopped;
+      v.pause(); if (await draw(x, v, ow, oh, !seen)) seen = true; await new Promise(r => setTimeout(r, 150)); rec.stop(); await stopped;
       if (!seen) throw new Error(BLANK);
       const blob = new Blob(chunks, {type: mime.mime.split(';')[0]}); if (!blob.size) throw new Error('Es wurde nichts aufgenommen.');
       save(blob, baseName(file.name) + '-' + (level === 'chat' ? 'chat' : level === 'best' ? 'neu' : 'klein') + '.' + mime.ext);
@@ -156,7 +173,7 @@ function App() {
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d', {willReadFrequently: true}), frames = []; let seen = false;
       for (let i = 0; i < n; i++) {
         if (cancel.current) throw new Error('cancel'); await seekTo(v, Math.min(b - 0.01, a + i * len / n));
-        let ok = draw(x, v, w, h); for (let k = 0; !ok && k < 3 && !seen; k++) { await new Promise(r => setTimeout(r, 120)); ok = draw(x, v, w, h); }
+        let ok = await draw(x, v, w, h); for (let k = 0; !ok && k < 3 && !seen; k++) { await new Promise(r => setTimeout(r, 150)); ok = await draw(x, v, w, h); }
         if (ok) seen = true; frames.push({data: x.getImageData(0, 0, w, h).data, w, h}); setProg(0.9 * (i + 1) / n); if (i % 4 === 0) await tick();
         if (i === Math.min(n - 1, 5) && !seen) throw new Error(BLANK);
       }
