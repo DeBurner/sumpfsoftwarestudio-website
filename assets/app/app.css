@@ -44,6 +44,9 @@ noscript p{padding:24px}
 .frame canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 1px 2px rgba(34,38,31,.08),0 8px 28px rgba(34,38,31,.12);background:#fff}
 .toast{position:absolute;left:14px;right:14px;top:2px;z-index:3;margin:0 auto;max-width:460px;padding:8px 12px;border-radius:12px;background:#fff3e0;border:1px solid #e8c48f;color:var(--warn);font-size:.85rem;font-weight:600;text-align:center}
 .toast.ok{background:#e6f1ea;border-color:#b6d3c2;color:var(--moss-d)}
+.toast{cursor:pointer;padding-right:34px}
+.toast::after{content:"\2715";position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:.8rem;opacity:.7}
+.toast:hover::after{opacity:1}
 .meta{margin:0;text-align:center;font:.74rem/1.35 var(--mono);color:var(--muted);min-height:1.1em;overflow-wrap:anywhere}
 .actions{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:auto;gap:8px}
 .actions .btn{grid-column:1}
@@ -276,6 +279,7 @@ noscript p{padding:24px}
 .pnav span{white-space:nowrap}
 .pnav .btn.sm{margin-left:4px;font-family:'Instrument Sans',sans-serif;min-height:40px;padding:6px 14px}
 .sctoast{pointer-events:none}
+.sctoast:not(.ok){pointer-events:auto}
 
 /* Bildschirmtastatur offen (Klasse "kb" aus app.js): nur das zeigen, worin getippt wird */
 @media(max-width:899px){
