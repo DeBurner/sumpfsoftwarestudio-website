@@ -280,7 +280,7 @@ function App() {
   const sb = selA && selA.p === pg ? bbox(selA) : null;
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
-    <div class="work" ref=${workRef}>${!file
+    <div class="work pewrk" ref=${workRef}>${!file
       ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="doc"/><strong>PDF auswählen</strong><span>Tippen oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
       : html`<div class="pvwrap ${drawing ? 'draw' : ''}" style=${'--ar:' + dim.w / dim.h + ';--z:' + zoom + ';aspect-ratio:' + dim.w + '/' + dim.h}>
           <canvas ref=${cvRef}/>

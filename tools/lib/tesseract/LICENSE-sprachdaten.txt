@@ -1,0 +1,6 @@
+Sprachdaten (deu.traineddata.gz, eng.traineddata.gz)
+
+Quelle: npm-Pakete @tesseract.js-data/deu und @tesseract.js-data/eng, Ordner 4.0.0_best_int.
+Lizenz laut Paketangabe (package.json): MIT.
+Die Daten gehören zum Texterkennungsprogramm Tesseract OCR.
+Stand der Prüfung: 16.12.2026. Das ist keine Rechtsprüfung.
