@@ -250,8 +250,9 @@ function App() {
       <div class="with-btn">${fld(ang ? 'Angebotsnummer' : gut ? 'Gutschriftnummer' : 'Rechnungsnummer', 'inv.no', {id: 'i-no', maxlength: 30})}
         <button class="ib" type="button" aria-label="Nummer um 1 erhöhen" onClick=${incNo}><${Icon} n="plus"/></button></div>
       ${fld('Datum', 'inv.date', {id: 'i-date', type: 'date'})}
+      <${Toggle} label="Seitenzahl unten (nur bei mehreren Seiten)" v=${I.pageNo !== false} set=${u('inv.pageNo')}/>
       ${adv && fld('Ihre Referenz oder Bezug', 'inv.ref', {maxlength: 60})}
-      ${adv && fld('Leistungsdatum oder -zeitraum', 'inv.service', {maxlength: 60, placeholder: 'z. B. März 2026'})}
+      ${!ang && !gut && fld('Leistungsdatum oder -zeitraum', 'inv.service', {id: 'i-service', maxlength: 60, placeholder: 'z. B. März 2026'})}
       <div class="g2"><${Pick} label="Umsatzsteuer" v=${I.vat} set=${u('inv.vat')} disabled=${nv} opts=${[['19', '19 %'], ['7', '7 %'], ['0', '0 %']]}/>
         ${fld(ang ? 'Gültigkeit (Tage)' : 'Zahlungsziel (Tage)', 'inv.days', {type: 'number', inputmode: 'numeric', min: 0, max: 365})}</div>
       ${adv && html`<${Toggle} label="Preise inklusive MwSt eingeben (brutto)" v=${!!I.gross} set=${u('inv.gross')}/>
