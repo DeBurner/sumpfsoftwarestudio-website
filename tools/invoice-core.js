@@ -5,7 +5,7 @@ window.INV=(function(){
   function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function blank(){return {sender:{name:'',street:'',zip:'',city:'',tax:'',vatId:'',iban:'',bic:'',bank:'',email:'',phone:''},
     rec:{name:'',extra:'',street:'',zip:'',city:'',no:'',vatId:''},
-    inv:{no:'RE-'+new Date().getFullYear()+'-001',date:today(),service:'',vat:'19',days:'14',intro:'',outro:'',klein:false,mode:'normal',type:'Rechnung',ref:'',gross:false,pay:'open',anz:'',payDate:'',payMethod:'',giro:true},
+    inv:{no:'RE-'+new Date().getFullYear()+'-001',date:today(),service:'',vat:'19',days:'14',intro:'',outro:'',klein:false,mode:'normal',type:'Rechnung',ref:'',gross:false,pay:'open',anz:'',payDate:'',payMethod:'',giro:true,skP:'',skD:'8'},
     items:[newItem()]}}
   function newItem(){return {desc:'',qty:'1',unit:'',price:'',disc:'',vat:''}}
   function get(o,p){return p.split('.').reduce(function(a,k){return a&&a[k]},o)}
@@ -82,6 +82,9 @@ window.INV=(function(){
     if(I.mode==='eu'||I.mode==='export')h.push({t:'Steuerfreie Lieferungen haben weitere Nachweispflichten. Frag im Zweifel dein Steuerbüro.',sev:'warn'});
     if(I.pay==='anz'&&!(num(I.anz)>0))flag('i-anz','Bei einer Anzahlung fehlt der Betrag.');
     if(!st.items.some(used))h.push({t:'Es gibt noch keine Position.',sev:'warn'});
+    var skP=num(I.skP);
+    if(skP>0&&(skP>=100||skP>10))flag('i-skp','Der Skonto-Satz ist ungewöhnlich hoch. Üblich sind 2 bis 3 %.');
+    if(skP>0&&Math.floor(num(I.skD))>=Math.floor(num(I.days)))flag('i-skd','Die Skonto-Frist ist nicht kürzer als das Zahlungsziel, der Skonto bringt dann nichts.');
     h.bad=bad;
     return h;
   }
@@ -190,6 +193,8 @@ window.INV=(function(){
       var pay='Bitte überweisen Sie '+(I.pay==='anz'?'den Restbetrag von '+eur(open)+' €':'den Rechnungsbetrag')+(due?' bis zum '+dateDe(due):'')+' ohne Abzug';
       if(s.iban.trim())pay+=' auf das Konto IBAN '+s.iban.trim()+(s.bic.trim()?', BIC '+s.bic.trim():'')+(s.bank.trim()?' ('+s.bank.trim()+')':'')+'.';else pay+='.';
       payLines.push(pay);
+      var skP=num(I.skP),skD=Math.floor(num(I.skD));
+      if(skP>0&&skP<100&&skD>=0&&open>0)payLines.push('Bei Zahlung bis zum '+dateDe(addDays(I.date,skD))+' gewähren wir '+String(skP).replace('.',',')+' % Skonto. Sie zahlen dann '+eur(r2(open*(1-skP/100)))+' €.');
     }
     var giroOn=I.giro!==false&&!ang&&!gut&&I.pay!=='paid'&&open>0&&ibanOk(s.iban)&&s.name.trim()&&window.QR;
     var qrSize=giroOn?74:0;

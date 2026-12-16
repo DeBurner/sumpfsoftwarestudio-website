@@ -73,9 +73,34 @@ async function shrinkOne(f, o, onp) {
   return {blob: blob2, name: base(f.name) + '-klein.pdf', same: false};
 }
 
-function Pages({cur, sel, rot, toggle, canv}) {
-  const n = cur.n;
-  return html`<div class="pages">${Array.from({length: n}, (_, i) => html`<button type="button" class="pg" aria-pressed=${sel.has(i)} aria-label=${'Seite ' + (i + 1)} onClick=${() => toggle(i)}>
+/* Seitenzahlen und Wasserzeichen. idxs = echte Seitennummern (ab 0) der Seiten in doc, total = Gesamtzahl für „von N“. */
+const COLORS = {gray: [.45, .45, .45], red: [.78, .1, .1], blue: [.1, .3, .7], black: [0, 0, 0]};
+async function stampDoc(doc, o, idxs, total) {
+  const F = await doc.embedFont(PDFLib.StandardFonts.Helvetica), rgb = PDFLib.rgb, deg = PDFLib.degrees;
+  const ok = t => { for (const ch of t) { try { F.encodeText(ch); } catch (e) { throw new Error('Das Zeichen „' + ch + '“ lässt sich nicht stempeln. Nimm Buchstaben, Ziffern und übliche Satzzeichen.'); } } return t; };
+  const mark = ok((o.mark || '').trim().slice(0, 40)), st0 = o.start !== '' && isFinite(+o.start) ? Math.max(0, Math.floor(+o.start)) : 1, size = Math.min(24, Math.max(6, +o.size || 10));
+  const last = st0 + total - 1;
+  doc.getPages().forEach((pg, k) => {
+    const i = idxs[k], W = pg.getWidth(), H = pg.getHeight(), r = ((pg.getRotation().angle % 360) + 360) % 360, sw = r % 180 !== 0, Wv = sw ? H : W, Hv = sw ? W : H;
+    /* Punkt und Winkel aus Sicht des Betrachters in die Seite umrechnen (Seiten können gedreht sein) */
+    const at = (vx, vy, a) => { let x, y; if (r === 0) { x = vx; y = vy; } else if (r === 90) { x = W - vy; y = vx; } else if (r === 180) { x = W - vx; y = H - vy; } else { x = vy; y = H - vx; } return {x, y, rotate: deg(a + r)}; };
+    if (mark) {
+      const c = COLORS[o.color] || COLORS.gray, diag = o.wpos !== 'flat', a = diag ? Math.atan2(Hv, Wv) * 180 / Math.PI * 0.9 : 0;
+      const w1 = F.widthOfTextAtSize(mark, 1), len = diag ? Math.hypot(Wv, Hv) * 0.7 : Wv * 0.8, fs = Math.min(160, Math.max(18, len / w1)), w = w1 * fs, h = fs * 0.7, rad = a * Math.PI / 180;
+      const vx = Wv / 2 - (w / 2 * Math.cos(rad) - h / 2 * Math.sin(rad)), vy = Hv / 2 - (w / 2 * Math.sin(rad) + h / 2 * Math.cos(rad));
+      pg.drawText(mark, {...at(vx, vy, a), size: fs, font: F, color: rgb(...c), opacity: Math.min(0.9, Math.max(0.05, (+o.op || 25) / 100))});
+    }
+    if (o.num && !(o.skip && i === 0)) {
+      const n = st0 + i, t = o.fmt === 'seite' ? 'Seite ' + n : o.fmt === 'von' ? 'Seite ' + n + ' von ' + last : o.fmt === 'slash' ? n + ' / ' + last : String(n);
+      const w = F.widthOfTextAtSize(t, size), px = o.pos[1] === 'l' ? 36 : o.pos[1] === 'r' ? Wv - 36 - w : (Wv - w) / 2, py = o.pos[0] === 'b' ? 24 : Hv - 24 - size * 0.7;
+      pg.drawText(t, {...at(px, py, 0), size, font: F, color: rgb(.2, .2, .2)});
+    }
+  });
+}
+
+function Pages({cur, sel, rot, ord, toggle, canv}) {
+  const o = ord.length === cur.n ? ord : Array.from({length: cur.n}, (_, i) => i);
+  return html`<div class="pages">${o.map(i => html`<button type="button" key=${i} class="pg" aria-pressed=${sel.has(i)} aria-label=${'Seite ' + (i + 1)} onClick=${() => toggle(i)}>
     <span class="box">${i < MAXTHUMBS && html`<canvas width="60" height="80" ref=${el => { canv.current[i] = el; }} style=${rot[i] ? 'transform:rotate(' + rot[i] + 'deg)' + (rot[i] % 180 ? ' scale(.72)' : '') : ''}/>`}</span>
     <span class="no">${i + 1}</span></button>`)}</div>`;
 }
@@ -97,6 +122,11 @@ function App() {
   const [preset, setPreset] = useState('lossless');
   const [dpi, setDpi] = useState('130'), [q, setQ] = useState(70), [gray, setGray] = useState(false);
   const [prog, setProg] = useState(-1);
+  const [ord, setOrd] = useState([]);
+  const [stm, setStm] = useState({num: true, fmt: 'n', pos: 'bc', start: '1', size: '10', skip: false, mark: '', color: 'gray', op: 25, wpos: 'diag'});
+  const [meta, setMeta] = useState({title: '', author: '', subject: '', keywords: ''});
+  const pvRef = useRef();
+  const sset = k => v => setStm(o => ({...o, [k]: v}));
   const files = useRef([]), uid = useRef(0), fileRef = useRef(), canv = useRef([]), thumbGen = useRef(0);
   const T = () => force(n => n + 1);
   const cur = files.current.find(f => f.id === curId) || files.current[0] || null;
@@ -119,7 +149,7 @@ function App() {
       } catch (e) { msgs.push(f.name + ': ' + (/encrypt/i.test((e && e.message) || '') ? 'Die PDF ist passwortgeschützt und kann hier nicht bearbeitet werden.' : 'Die Datei konnte nicht gelesen werden.')); }
     }
     say(msgs.join(' '));
-    if (last && fn === 'pages') setCurId(last.id);
+    if (last && (fn === 'pages' || fn === 'stamp' || fn === 'info')) setCurId(last.id);
     if (last && first) setTab(null);
     T();
   }
@@ -140,7 +170,7 @@ function App() {
   /* Miniaturen der aktuellen Datei */
   useEffect(() => {
     if (fn !== 'pages' || !cur) return;
-    setSel(new Set()); setRot(new Array(cur.n).fill(0)); setRangeTxt('');
+    setSel(new Set()); setRot(new Array(cur.n).fill(0)); setRangeTxt(''); setOrd(Array.from({length: cur.n}, (_, i) => i));
     const my = ++thumbGen.current; let pdf = null;
     (async () => {
       await tick();
@@ -159,6 +189,27 @@ function App() {
       } catch (e) { if (my === thumbGen.current) say('Die Vorschau konnte nicht ganz erstellt werden. Das Bearbeiten klappt trotzdem.'); }
     })();
     return () => { thumbGen.current++; };
+  }, [fn, cur && cur.id]);
+
+  /* Vorschau der ersten Seite mit Stempel */
+  const stmKey = JSON.stringify(stm);
+  useEffect(() => {
+    if (fn !== 'stamp' || !cur) return; let dead = false, pdf = null;
+    const t = setTimeout(async () => {
+      try {
+        const src = await PDFLib.PDFDocument.load(cur.bytes), out = await PDFLib.PDFDocument.create(), [p0] = await out.copyPages(src, [0]); out.addPage(p0);
+        await stampDoc(out, stm, [0], cur.n); const bytes = await out.save(); if (dead) return;
+        pdf = await openJs({bytes}); const page = await pdf.getPage(1), v1 = page.getViewport({scale: 1}), cv = pvRef.current; if (!cv || dead) return;
+        const v = page.getViewport({scale: Math.min(2, 700 / Math.max(v1.width, v1.height))}); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+        await page.render({canvas: cv, viewport: v, background: 'white'}).promise; closeJs(pdf); say('');
+      } catch (e) { if (!dead) say(e && e.message ? e.message : 'Die Vorschau konnte nicht erstellt werden.'); }
+    }, 250);
+    return () => { dead = true; clearTimeout(t); };
+  }, [fn, cur && cur.id, stmKey]);
+  useEffect(() => {
+    if (fn !== 'info' || !cur) return; let dead = false;
+    PDFLib.PDFDocument.load(cur.bytes, {updateMetadata: false}).then(d => { if (!dead) setMeta({title: d.getTitle() || '', author: d.getAuthor() || '', subject: d.getSubject() || '', keywords: d.getKeywords() || ''}); }).catch(() => {});
+    return () => { dead = true; };
   }, [fn, cur && cur.id]);
 
   const toggle = i => { const s = new Set(sel); s.has(i) ? s.delete(i) : s.add(i); setSel(s); setRangeTxt(toRange(s)); };
@@ -192,11 +243,33 @@ function App() {
   });
   const fromSel = keep => guard(async () => {
     const src = await PDFLib.PDFDocument.load(cur.bytes), all = src.getPageIndices();
-    const idx = keep ? Array.from(sel).sort((a, b) => a - b) : all.filter(i => !sel.has(i));
+    const o = ord.length === cur.n ? ord : all, idx = o.filter(i => keep ? sel.has(i) : !sel.has(i));
     if (!idx.length) throw new Error('Es würde keine Seite übrig bleiben.');
     const bytes = await (await newDoc(src, idx)).save();
     save(new Blob([bytes], {type: 'application/pdf'}), base(cur.name) + (keep ? '-auswahl' : '-gekuerzt') + '.pdf');
     say((keep ? 'Auswahl' : 'Rest') + ' mit ' + idx.length + ' Seiten gespeichert (' + fmt(bytes.length) + ').', true);
+  });
+  const reorder = fn2 => setOrd(o => { const base = o.length === (cur && cur.n) ? o : Array.from({length: cur.n}, (_, i) => i); return fn2(base); });
+  const front = () => reorder(o => [...o.filter(i => sel.has(i)), ...o.filter(i => !sel.has(i))]);
+  const back = () => reorder(o => [...o.filter(i => !sel.has(i)), ...o.filter(i => sel.has(i))]);
+  const reverse = () => reorder(o => o.slice().reverse());
+  const reset = () => { setOrd(Array.from({length: cur.n}, (_, i) => i)); setRot(new Array(cur.n).fill(0)); };
+  const changed = cur && (ord.some((v, i) => v !== i) || rot.some(r => r));
+  const saveAll = () => guard(async () => {
+    const src = await PDFLib.PDFDocument.load(cur.bytes), idx = ord.length === cur.n ? ord : src.getPageIndices();
+    const bytes = await (await newDoc(src, idx)).save();
+    save(new Blob([bytes], {type: 'application/pdf'}), base(cur.name) + '-neu.pdf'); say('Alle ' + idx.length + ' Seiten in der neuen Reihenfolge gespeichert (' + fmt(bytes.length) + ').', true);
+  });
+  const stampSave = () => guard(async () => {
+    const d = await PDFLib.PDFDocument.load(cur.bytes); await stampDoc(d, stm, d.getPageIndices(), d.getPageCount());
+    const bytes = await d.save(); save(new Blob([bytes], {type: 'application/pdf'}), base(cur.name) + '-beschriftet.pdf'); say('Gespeichert (' + fmt(bytes.length) + ').', true);
+  });
+  const infoSave = clear => guard(async () => {
+    const d = await PDFLib.PDFDocument.load(cur.bytes, {updateMetadata: false});
+    if (clear) { d.setTitle(''); d.setAuthor(''); d.setSubject(''); d.setKeywords([]); d.setProducer(''); d.setCreator(''); try { d.catalog.delete(PDFLib.PDFName.of('Metadata')); } catch (e) {} setMeta({title: '', author: '', subject: '', keywords: ''}); }
+    else { d.setTitle(meta.title.slice(0, 200)); d.setAuthor(meta.author.slice(0, 200)); d.setSubject(meta.subject.slice(0, 200)); d.setKeywords(meta.keywords.split(/[,;]+/).map(x => x.trim()).filter(Boolean)); }
+    const bytes = await d.save(); save(new Blob([bytes], {type: 'application/pdf'}), base(cur.name) + (clear ? '-ohne-angaben' : '-info') + '.pdf');
+    say(clear ? 'Titel, Autor, Programm und weitere Angaben sind entfernt. Das Erstelldatum bleibt in der Datei.' : 'Angaben gespeichert.', true);
   });
   const rotate = () => { setRot(r => { const c = r.slice(); sel.forEach(i => { c[i] = ((c[i] || 0) + 90) % 360; }); return c; }); say('Gedreht. Mit „Auswahl speichern“ bekommst du die Seiten gedreht.', true); };
   const zipParts = async (parts) => {
@@ -238,21 +311,26 @@ function App() {
 
   const fl = files.current, has = fl.length > 0, ns = sel.size;
   const done = fl.filter(f => f.out);
-  const tabs = [{id: 'merge', label: 'Zusammen', icon: 'stack'}, {id: 'pages', label: 'Seiten', icon: 'image'}, {id: 'shrink', label: 'Verkleinern', icon: 'download'}];
+  const tabs = [{id: 'merge', label: 'Fügen', icon: 'stack'}, {id: 'pages', label: 'Seiten', icon: 'image'}, {id: 'stamp', label: 'Stempel', icon: 'type'}, {id: 'info', label: 'Info', icon: 'doc'}, {id: 'shrink', label: 'Klein', icon: 'download'}];
 
   const primary = fn === 'merge' ? ['Zusammenfügen und speichern', merge, !has || busy]
     : fn === 'pages' ? ['Auswahl speichern', () => fromSel(true), !cur || !ns || busy]
+    : fn === 'stamp' ? ['Stempeln und speichern', stampSave, !cur || busy || (!stm.num && !stm.mark.trim())]
+    : fn === 'info' ? ['Angaben speichern', () => infoSave(false), !cur || busy]
     : ['Verkleinern', shrink, !has || busy];
 
   const work = !has
     ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="stack"/><strong>PDFs auswählen</strong><span>Tippen oder hierher ziehen. Die Dateien bleiben auf deinem Gerät.</span></button>`
+    : (fn === 'stamp' || fn === 'info') && cur
+      ? (fn === 'stamp' ? html`<div style="height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:6px;padding:4px"><canvas ref=${pvRef} width="10" height="14" style="max-width:100%;max-height:100%;min-height:0;background:#fff;border:1px solid var(--line);border-radius:6px"/><p class="pcount">${cur.name} · Seite 1 von ${cur.n}</p></div>`
+        : html`<ul class="docs"><li><div><div class="nm">${cur.name}</div><div class="sub">${cur.n} Seiten · ${fmt(cur.size)}</div></div></li></ul>`)
     : fn === 'pages' && cur
       ? html`<div><div class="ptools">
           <button class="btn alt sm" type="button" onClick=${() => setSelAll(new Set(Array.from({length: cur.n}, (_, i) => i)))}>Alle</button>
           <button class="btn alt sm" type="button" onClick=${() => setSelAll(new Set())}>Keine</button>
           <button class="btn alt sm" type="button" onClick=${() => setSelAll(new Set(Array.from({length: cur.n}, (_, i) => i).filter(i => !sel.has(i))))}>Umkehren</button>
           <p class="pcount">${cur.name} · ${ns} von ${cur.n} Seiten gewählt</p></div>
-          <${Pages} cur=${cur} sel=${sel} rot=${rot} toggle=${toggle} canv=${canv} key=${cur.id}/></div>`
+          <${Pages} cur=${cur} sel=${sel} rot=${rot} ord=${ord} toggle=${toggle} canv=${canv} key=${cur.id}/></div>`
       : html`<ul class="docs">${fl.map((f, i) => html`<li>
           <div><div class="nm">${f.name}</div><div class="sub">${f.err ? 'Fehler: ' + f.err : f.out && fn === 'shrink'
             ? html`${f.n} Seiten · ${fmt(f.size)} → <b>${fmt(f.out.blob.size)}</b>${f.out.same ? ' (unverändert)' : ''}` : f.n + ' Seiten · ' + fmt(f.size)}</div></div>
@@ -285,13 +363,35 @@ function App() {
     pages: html`<div>
       ${fl.length > 1 && html`<${Pick} label="Datei" v=${String(cur ? cur.id : '')} set=${v => setCurId(+v)} opts=${fl.map(f => [String(f.id), f.name])}/>`}
       <${Text} label="Seiten wählen" v=${rangeTxt} set=${onRange} placeholder="zum Beispiel 1-3, 5, 8-" autocomplete="off"/>
-      <p class="hint">Oder tippe auf die Seiten in der Vorschau. „Auswahl speichern“ behält nur diese Seiten.</p>
+      <p class="hint">Oder tippe auf die Seiten in der Vorschau. „Auswahl speichern“ behält nur diese Seiten. Mit „Nach vorn“ oder „Nach hinten“ ordnest du sie um.</p>
       <button class="btn alt sm full" type="button" disabled=${!cur || !ns || ns === (cur && cur.n) || busy} onClick=${() => fromSel(false)}>Rest ohne Auswahl speichern</button>
-      ${adv && html`<div class="g2" style="margin-top:10px">
-        <button class="btn alt sm" type="button" disabled=${!ns || busy} onClick=${rotate}>Auswahl drehen ↻</button>
-        <button class="btn alt sm" type="button" disabled=${!cur || busy} onClick=${single}>Einzelseiten (ZIP)</button></div>
+      <div class="g2" style="margin-top:10px"><button class="btn alt sm" type="button" disabled=${!ns || busy} onClick=${rotate}>Drehen ↻</button>
+        <button class="btn alt sm" type="button" disabled=${!cur || busy} onClick=${reverse}>Umgekehrt</button>
+        <button class="btn alt sm" type="button" disabled=${!ns || busy} onClick=${front}>Nach vorn</button>
+        <button class="btn alt sm" type="button" disabled=${!ns || busy} onClick=${back}>Nach hinten</button></div>
+      ${changed && html`<div class="g2" style="margin-top:10px"><button class="btn sm" type="button" disabled=${busy} onClick=${saveAll}>Alle Seiten speichern</button><button class="btn alt sm" type="button" onClick=${reset}>Zurücksetzen</button></div>`}
+      ${adv && html`<div class="g2" style="margin-top:10px"><button class="btn alt sm full" type="button" disabled=${!cur || busy} onClick=${single}>Einzelseiten (ZIP)</button><span></span></div>
         <div class="g2" style="margin-top:10px;align-items:end"><${Text} label="Alle … Seiten teilen" type="number" inputmode="numeric" min="1" v=${chunk} set=${setChunk}/>
         <div class="fld"><button class="btn alt sm full" type="button" disabled=${!cur || busy} onClick=${chunked}>Teilen (ZIP)</button></div></div>`}</div>`,
+    stamp: html`<div>
+      ${fl.length > 1 && html`<${Pick} label="Datei" v=${String(cur ? cur.id : '')} set=${v => setCurId(+v)} opts=${fl.map(f => [String(f.id), f.name])}/>`}
+      <${Toggle} label="Seitenzahlen" v=${stm.num} set=${sset('num')}/>
+      ${stm.num && html`<div class="g2"><${Pick} label="Aussehen" v=${stm.fmt} set=${sset('fmt')} opts=${[['n', '3'], ['seite', 'Seite 3'], ['von', 'Seite 3 von 9'], ['slash', '3 / 9']]}/>
+        <${Pick} label="Stelle" v=${stm.pos} set=${sset('pos')} opts=${[['bc', 'Unten Mitte'], ['br', 'Unten rechts'], ['bl', 'Unten links'], ['tc', 'Oben Mitte'], ['tr', 'Oben rechts'], ['tl', 'Oben links']]}/></div>
+        ${adv && html`<div class="g2"><${Text} label="Erste Zahl" v=${stm.start} set=${sset('start')} inputmode="numeric" autocomplete="off"/><${Pick} label="Schriftgröße" v=${stm.size} set=${sset('size')} opts=${['8', '10', '12', '14'].map(x => [x, x + ' pt'])}/></div>
+          <${Toggle} label="Erste Seite nicht nummerieren" v=${stm.skip} set=${sset('skip')}/>`}`}
+      <${Text} label="Wasserzeichen (Text über jeder Seite)" v=${stm.mark} set=${sset('mark')} maxlength="40" autocomplete="off" placeholder="zum Beispiel ENTWURF oder VERTRAULICH"/>
+      ${stm.mark.trim() && html`<${Seg} label="Farbe" v=${stm.color} set=${sset('color')} opts=${[['gray', 'Grau'], ['red', 'Rot'], ['blue', 'Blau']]}/>
+        ${adv && html`<${Seg} label="Richtung" v=${stm.wpos} set=${sset('wpos')} opts=${[['diag', 'Schräg'], ['flat', 'Waagerecht']]}/><${Range} label="Deckkraft" v=${stm.op} set=${sset('op')} min=${10} max=${70} unit=" %"/>`}`}
+      <p class="hint">Die Vorschau zeigt die erste Seite. Gespeichert wird eine neue Datei, das Original bleibt unverändert.</p></div>`,
+    info: html`<div>
+      ${fl.length > 1 && html`<${Pick} label="Datei" v=${String(cur ? cur.id : '')} set=${v => setCurId(+v)} opts=${fl.map(f => [String(f.id), f.name])}/>`}
+      <p class="hint">Viele PDFs verraten, wer sie mit welchem Programm erstellt hat. Hier siehst du das und kannst es ändern oder entfernen.</p>
+      <${Text} label="Titel" v=${meta.title} set=${v => setMeta(m => ({...m, title: v}))} maxlength="200" autocomplete="off"/>
+      <${Text} label="Autor" v=${meta.author} set=${v => setMeta(m => ({...m, author: v}))} maxlength="200" autocomplete="off"/>
+      ${adv && html`<${Text} label="Betreff" v=${meta.subject} set=${v => setMeta(m => ({...m, subject: v}))} maxlength="200" autocomplete="off"/>
+        <${Text} label="Stichwörter (mit Komma)" v=${meta.keywords} set=${v => setMeta(m => ({...m, keywords: v}))} maxlength="200" autocomplete="off"/>`}
+      <button class="btn alt sm full" type="button" disabled=${!cur || busy} onClick=${() => infoSave(true)}>Alle Angaben entfernen und speichern</button></div>`,
     shrink: html`<div>
       <${Seg} label="Methode" v=${preset} set=${setPreset} opts=${[['lossless', 'Verlustfrei'], ['medium', 'Mittel'], ['strong', 'Stark']]}/>
       <p class="hint">${HINTS[preset]}</p>

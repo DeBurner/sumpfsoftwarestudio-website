@@ -1,5 +1,5 @@
 /* Offline-Fähigkeit der Tool-Apps. Nur eigene Dateien, nichts Fremdes, nichts wird gesendet. */
-const V = 'sw-apps-v4';
+const V = 'sw-apps-v5';
 const CORE = ['tools/qr-code.html','tools/qr-app.js','tools/qr-core.js','tools/zip-store.js','tools/qr.webmanifest',
   'tools/bild-kompressor.html','tools/bild-app.js','tools/bild.webmanifest',
   'tools/pdf-werkzeug.html','tools/pdf-app.js','tools/pdf.webmanifest','tools/lib/pdf-lib.min.js',
