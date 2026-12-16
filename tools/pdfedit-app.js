@@ -35,6 +35,22 @@ const arrowHead = a => {
   return [0.45, -0.45].map(d => [a.x2 - L * Math.cos(ang - d), a.y2 - L * Math.sin(ang - d)]);
 };
 
+/* Eintrag um den Punkt (ox, oy) mit dem Faktor f vergrößern oder verkleinern */
+const scaleA = (a, f, ox, oy) => {
+  const X = v => ox + (v - ox) * f, Y = v => oy + (v - oy) * f, b = {...a};
+  if (a.t === 'text') { b.x = X(a.x); b.y = Y(a.y); b.size = Math.round(a.size * f * 10) / 10; }
+  else if (a.t === 'ink') { b.pts = a.pts.map(p => [X(p[0]), Y(p[1])]); b.w = Math.max(0.5, a.w * f); }
+  else if (a.t === 'line') { b.x1 = X(a.x1); b.y1 = Y(a.y1); b.x2 = X(a.x2); b.y2 = Y(a.y2); }
+  else { b.x = X(a.x); b.y = Y(a.y); b.w = a.w * f; b.h = a.h * f; }
+  return b;
+};
+/* Grenzen, damit nichts unsichtbar klein oder riesig wird */
+const fitF = (a, f) => {
+  const b = bbox(a), m = Math.max(b.w, b.h, 1);
+  if (a.t === 'text') f = Math.min(Math.max(f, 6 / a.size), 144 / a.size);
+  return Math.min(Math.max(f, 8 / m), 2000 / m);
+};
+
 function Shape({a, sel, k = 1}) {
   const id = a.id, T = 28 * k, hit = {'data-id': id}, col = a.color;
   if (a.t === 'text') {
@@ -143,7 +159,7 @@ function App() {
   const touchRef = useRef({sel: null, drawing: false}); touchRef.current = {sel, drawing: (tool === 'pen' || tool === 'mark') && !hand};
   useEffect(() => {
     const el = svgRef.current; if (!el) return;
-    const f = e => { if (e.touches.length !== 1) return; const t = e.target.closest && e.target.closest('[data-id]'); if (!t) return; const c = touchRef.current; if (!c.drawing || +t.getAttribute('data-id') === c.sel) e.preventDefault(); };
+    const f = e => { if (e.touches.length !== 1) return; if (e.target.closest && e.target.closest('[data-handle]')) { e.preventDefault(); return; } const t = e.target.closest && e.target.closest('[data-id]'); if (!t) return; const c = touchRef.current; if (!c.drawing || +t.getAttribute('data-id') === c.sel) e.preventDefault(); };
     el.addEventListener('touchstart', f, {passive: false}); return () => el.removeEventListener('touchstart', f);
   }, [file]);
 
@@ -176,7 +192,9 @@ function App() {
   const down = e => {
     if (!file) return;
     const [x, y] = pt(e), el = e.target.closest && e.target.closest('[data-id]');
-    const grab = id => { const a = ann.find(z => z.id === id); if (!a) return false; e.preventDefault(); setSel(id); drag.current = {id, x, y, a, moved: false}; svgRef.current.setPointerCapture(e.pointerId); return true; };
+    const grab = id => { const a = ann.find(z => z.id === id); if (!a) return false; e.preventDefault(); drag.current = {id, x, y, a, moved: false, was: sel === id}; setSel(id); svgRef.current.setPointerCapture(e.pointerId); return true; };
+    const hd = e.target.closest && e.target.closest('[data-handle]');
+    if (hd && selA) { e.preventDefault(); const b = bbox(selA); drag.current = {id: selA.id, a: selA, size: true, ox: b.x, oy: b.y, d0: Math.max(1, b.w + b.h), x, y, moved: false}; svgRef.current.setPointerCapture(e.pointerId); return; }
     if (edit != null && !(el && +el.getAttribute('data-id') === edit)) { finishEdit(); return; }
     if (el && +el.getAttribute('data-id') === sel && grab(sel)) return;
     if (drawing) {
@@ -184,6 +202,7 @@ function App() {
       if (tool === 'pen' && shape === 'free' || tool === 'pen' && !adv) { stroke.current = {kind: 'ink', pts: [[x, y]]}; setDraft({id: 0, p: pg, t: 'ink', pts: [[x, y]], w: pw, color: pc}); }
       else if (tool === 'pen') { stroke.current = {kind: shape, x, y}; setDraft(null); }
       else { stroke.current = {kind: mm, x, y}; setDraft(null); }
+      stroke.current.hit = el ? +el.getAttribute('data-id') : null; stroke.current.sx = e.clientX; stroke.current.sy = e.clientY;
       return;
     }
     if (el) { grab(+el.getAttribute('data-id')); return; }
@@ -194,6 +213,7 @@ function App() {
     const [x, y] = pt(e);
     if (drag.current) {
       const d = drag.current, dx = x - d.x, dy = y - d.y; if (Math.abs(dx) + Math.abs(dy) > 1) d.moved = true;
+      if (d.size) { if (d.moved) { const f = fitF(d.a, (d.d0 + dx + dy) / d.d0); setLive(ann.map(a => a.id === d.id ? scaleA(d.a, f, d.ox, d.oy) : a)); } return; }
       if (d.moved) setLive(ann.map(a => a.id === d.id ? shift(d.a, dx, dy) : a)); return;
     }
     const s = stroke.current; if (!s) return;
@@ -211,11 +231,13 @@ function App() {
     if (drag.current) {
       const d = drag.current; drag.current = null;
       if (d.moved && live && e.type !== 'pointercancel') { commit(live); } setLive(null);
-      if (!d.moved && e.type !== 'pointercancel' && d.a.t === 'text' && edit !== d.id) openEdit(d.id);
+      if (!d.size && !d.moved && d.was && e.type !== 'pointercancel' && d.a.t === 'text' && edit !== d.id) openEdit(d.id);
       return;
     }
     const s = stroke.current; if (!s) return; stroke.current = null;
-    const d = draft; setDraft(null); if (!d) return;
+    const d = draft; setDraft(null);
+    if (s.hit != null && Math.hypot(e.clientX - s.sx, e.clientY - s.sy) < 10) { setSel(s.hit); return; }
+    if (!d) return;
     const tiny = d.t === 'ink' ? false : d.t === 'line' ? Math.hypot(d.x2 - d.x1, d.y2 - d.y1) < 4 : d.w < 4 || d.h < 4;
     if (tiny) return;
     const a = {...d, id: uid.current++}; commit([...ann, a]); setSel(a.id); afterPlace();
@@ -286,11 +308,11 @@ function App() {
       ${adv && html`<${Seg} label="Schrift" v=${selA && selA.t === 'text' ? selA.font || 'sans' : font} set=${styleT('font', setFont)} opts=${[['sans', 'Sans'], ['serif', 'Serif'], ['mono', 'Mono']]}/>
         <${Toggle} label="Fett" v=${selA && selA.t === 'text' ? !!selA.bold : bold} set=${styleT('bold', setBold)}/>`}
       <button class="btn alt sm" type="button" style="margin:0 0 12px" disabled=${!file} onClick=${() => { if (document.activeElement) document.activeElement.blur(); closeSheet(); if (!selA) say('Tippe auf die Stelle, wo der Text hin soll.', true); }}><${Icon} n="check"/>${selA && selA.t === 'text' ? 'Fertig' : 'Zur Seite'}</button>
-      <p class="hint">Tippe auf die Stelle der Seite, wo der Text hin soll, und schreib im Feld unter der Seite. Die Seite bleibt dabei sichtbar. Ziehen verschiebt einen Text, kurz antippen ändert oder löscht ihn.</p>${delBtn}</div>`,
+      <p class="hint">Tippe auf die Stelle der Seite, wo der Text hin soll, und schreib im Feld unter der Seite. Die Seite bleibt dabei sichtbar. Jeden Eintrag tippst du an, um ihn auszuwählen. Dann kannst du ihn ziehen, mit − und + oder dem runden Griff in der Ecke in der Größe ändern und löschen. Einen ausgewählten Text tippst du noch einmal an, um ihn zu ändern.</p>${delBtn}</div>`,
     pen: html`<div><${Swatch} label="Farbe" v=${pc} set=${setPc} presets=${INK}/>
       <${Range} label="Dicke" v=${pw} set=${setPw} min=${1} max=${12} unit=" pt"/>
       ${adv && html`<${Seg} label="Form" v=${shape} set=${setShape} opts=${[['free', 'Frei'], ['line', 'Linie'], ['arrow', 'Pfeil'], ['rect', 'Rahmen']]}/>`}
-      ${handTog}<p class="hint">Mit dem Finger oder Stift auf der Seite zeichnen. Den blau umrandeten Strich kannst du direkt ziehen. Ist der Schalter an, verschiebt der Finger die Seite oder einen anderen Strich.</p>${delBtn}</div>`,
+      ${handTog}<p class="hint">Mit dem Finger oder Stift auf der Seite zeichnen. Kurz antippen wählt einen Eintrag aus, dann lässt er sich ziehen, in der Größe ändern und löschen. Ist der Schalter an, verschiebt der Finger die Seite.</p>${delBtn}</div>`,
     mark: html`<div>${mm === 'hl' ? html`<${Swatch} label="Farbe" v=${hc} set=${setHc} presets=${HL}/>` : null}
       ${adv && html`<${Seg} label="Was?" v=${mm} set=${setMm} opts=${[['hl', 'Markieren'], ['redact', 'Schwärzen']]}/>`}
       ${handTog}
@@ -317,6 +339,7 @@ function App() {
   /* Bühne */
     const shown = [...list.filter(a => a.p === pg), ...(draft && draft.p === pg ? [draft] : [])];
   const sb = selA && selA.p === pg ? bbox(selA) : null;
+  const resize = f => { if (!selA) return; const b = bbox(selA), g = fitF(selA, f); commit(ann.map(a => a.id === selA.id ? scaleA(a, g, b.x + b.w / 2, b.y + b.h / 2) : a)); };
   const kpx = svgRef.current && svgRef.current.clientWidth ? dim.w / svgRef.current.clientWidth : 1;
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
@@ -327,13 +350,16 @@ function App() {
           <svg ref=${svgRef} viewBox=${'0 0 ' + dim.w + ' ' + dim.h} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
             ${shown.map(a => html`<${Shape} key=${a.id} a=${a} sel=${a.id === sel} k=${kpx}/>`)}
             ${sb && html`<rect data-id=${sel} class="pesel" x=${sb.x - 3} y=${sb.y - 3} width=${sb.w + 6} height=${sb.h + 6} fill="transparent" stroke="#2a6df4" stroke-width="1.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="all"/>`}
+            ${sb && edit == null && html`<g data-handle="1" class="pehd"><circle cx=${sb.x + sb.w + 3} cy=${sb.y + sb.h + 3} r=${22 * kpx} fill="transparent"/><circle cx=${sb.x + sb.w + 3} cy=${sb.y + sb.h + 3} r=${8 * kpx} fill="#fff" stroke="#2a6df4" stroke-width="2" vector-effect="non-scaling-stroke"/></g>`}
           </svg></div>`}</div>
     <div>
       ${file && edit != null && selA && html`<div class="peed">
         <textarea ref=${edRef} rows=${Math.min(3, String(selA.text).split('\n').length)} value=${selA.text} placeholder="Text schreiben" aria-label="Text" onInput=${e => patch(selA.id, {text: e.target.value})}/>
         <button class="ib" type="button" aria-label="Text löschen" onClick=${() => remove(selA.id)}><${Icon} n="trash"/></button>
         <button class="btn sm" type="button" onClick=${finishEdit}><${Icon} n="check"/>Fertig</button></div>`}
-      ${file && edit == null && sb && html`<div class="pnav pesbar"><button class="btn alt sm" type="button" onClick=${() => remove(selA.id)}><${Icon} n="trash"/>Löschen</button>
+      ${file && edit == null && sb && html`<div class="pnav pesbar">
+        <button class="ib sm pesz" type="button" aria-label="Kleiner" onClick=${() => resize(1 / 1.2)}>−</button><button class="ib sm pesz" type="button" aria-label="Größer" onClick=${() => resize(1.2)}>+</button>
+        <button class="btn alt sm" type="button" onClick=${() => remove(selA.id)}><${Icon} n="trash"/>Löschen</button>
         ${selA.t === 'text' && html`<button class="btn alt sm" type="button" onClick=${() => openEdit(selA.id)}><${Icon} n="type"/>Ändern</button>`}
         <button class="btn sm" type="button" onClick=${() => setSel(null)}><${Icon} n="check"/>Fertig</button></div>`}
       ${file && edit == null && !sb && html`<div class="pnav"><button class="ib sm" type="button" aria-label="Vorherige Seite" disabled=${pg === 0} onClick=${() => { setPg(pg - 1); setSel(null); }}>‹</button>
