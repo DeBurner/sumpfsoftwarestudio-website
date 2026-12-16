@@ -2,6 +2,7 @@
 <html lang="de" data-type="software" data-radius="soft" data-ground="sand" data-buttons="solid" data-motion>
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sumpfsoftwarestudio: Kostenlose Web-Tools für alle</title>
 <meta name="description" content="QR-Codes, Rechnungen, PDFs und Bilder bearbeiten, direkt im Browser. Gratis, ohne Konto, ohne Anzeigen, ohne Tracking.">
@@ -40,9 +41,8 @@
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="banner.css">
 <style>body{padding-bottom:72px}@media(max-width:560px){body{padding-bottom:84px}}</style>
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="start.js"></script>
 <script src="assets/backgrounds/backgrounds.js"></script>
-<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <style>
 /* Mock-Oberflächen für die Visuals: gleiche Bausteine wie assets/layout/demo.css, auf den QR-Generator zugeschnitten */
 .d-win { background: #fff; color: #16181a; border-radius: 12px; overflow: hidden; font: 400 14px/1.4 var(--font-text);

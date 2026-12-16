@@ -7,6 +7,7 @@ Der Inhaber spricht Deutsch und delegiert technische Entscheidungen ("Aufwand da
 ## Grundprinzipien (nicht verhandelbar)
 
 - **Alles clientseitig.** Keine Server, kein Konto, keine Cookies, kein Tracking, keine Analyse, keine Anfragen an Dritte (keine CDNs, keine Fremd-Schriften). Dateien und Eingaben verlassen das Gerät nie.
+- **Sicherheitsregel (CSP) in jeder Seite:** `<meta http-equiv="Content-Security-Policy">` direkt nach `charset` (Wortlaut wie in `tools/qr-code.html`). Erlaubt nur die eigene Domain plus `blob:`/`data:` und `'wasm-unsafe-eval'`. Darum keine Inline-Skripte (`<script>…</script>`, `onclick=`) und kein `eval`; Code immer in eigene `.js`-Dateien. Neue Seiten bekommen die Zeile mit, Tests achten auf `securitypolicyviolation`.
 - **Alle Skripte und Schriften liegen im Repo** (`assets/app/vendor`, `tools/lib`, `assets/fonts`) mit Lizenztexten.
 - **Handy zuerst.** Jedes Tool wirkt auf dem Handy wie eine bildschirmfüllende App: kein Wischen, keine Zeilenumbrüche im Layout, Knöpfe für Funktionen. Auf dem PC gleiche Logik (Vorschau links, Optionen rechts).
 - **Einfach vor Experte.** Standardansicht schlank (Schalter "Experte" oben rechts blendet mehr ein).

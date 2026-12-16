@@ -2,6 +2,7 @@
 <html lang="de" data-type="software">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
@@ -53,7 +54,7 @@
     <p>Die Schriften (Instrument Sans und DM Mono) liegen auf unserem eigenen Webspace. Es werden keine Schriften von Google oder anderen Anbietern nachgeladen.</p>
 
     <h2>4. Unsere Web-Tools</h2>
-    <p>Alle Tools laufen vollständig in deinem Browser. Deine Eingaben, Texte, Bilder, Logos und Dateien werden nicht an uns oder an Dritte gesendet und nicht hochgeladen.</p>
+    <p>Alle Tools laufen vollständig in deinem Browser. Deine Eingaben, Texte, Bilder, Logos und Dateien werden nicht an uns oder an Dritte gesendet und nicht hochgeladen. Zusätzlich enthält jede Seite eine Sicherheitsregel für deinen Browser (Content Security Policy): Er darf Skripte, Bilder, Schriften und Verbindungen nur von unserer eigenen Domain laden. Das erschwert es, dass Daten an fremde Server gelangen, auch falls sich einmal fehlerhafter Code einschleichen sollte.</p>
     <h3>Lokale Speicherung im Browser</h3>
     <p>Der Rechnungsgenerator merkt sich den zuletzt gewählten Modus. Deine Rechnungsdaten (Namen, Anschriften, Steuernummer, IBAN, Positionen) werden nur dann in deinem Browser gespeichert, wenn du „Eingaben auf diesem Gerät merken“ ankreuzt. Das Häkchen kannst du jederzeit entfernen, dann wird der Entwurf gelöscht. Es wird nichts an uns oder Dritte gesendet. Das Logo wird nicht im Browser gespeichert. Außerdem kannst du Kunden und Posten per Knopf („Diesen Kunden merken“, Stern an einer Zeile) als Vorlage ablegen. Das passiert nur, wenn du den Knopf drückst. Die Vorlagen (Namen, Anschriften, Beschreibungen und Preise) bleiben im Browser auf deinem Gerät, bis du sie unter „Mehr“ löschst oder die Browserdaten löschst. Rechtsgrundlage für diese Speicherung ist § 25 Abs. 2 Nr. 2 TDDDG, weil du die Funktion selbst auslöst und sie nur dafür dient. Mit „Daten sichern“ erzeugt dein Browser auf deinem Gerät eine Datei (.json) mit allen Angaben samt Logo, die du selbst aufbewahrst, zum Beispiel zum späteren Laden. Sie enthält auch Namen, Anschriften, Steuernummer und IBAN, bewahre sie deshalb sorgfältig auf. Die Datei wird nirgendwohin gesendet.</p>
     <p>Das PDF-Werkzeug merkt sich nur den zuletzt gewählten Modus. Deine PDFs werden nie gespeichert und verlassen dein Gerät nicht. Das gilt auch für Seitenzahlen, Wasserzeichen und das Ändern oder Entfernen von Dokumentangaben wie Titel und Autor: Das alles rechnet dein Browser auf deinem Gerät. Dafür nutzt die Seite die Open-Source-Programme pdf-lib und pdf.js, die wir selbst auf unserem Webspace ausliefern. Es werden keine Programmteile von fremden Servern geladen.</p>
@@ -112,6 +113,6 @@
 <script src="wipe.js" defer></script>
 <script src="report.js" defer></script>
 <script src="banner.js" defer></script>
-<script>document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("wipe");if(!b)return;b.addEventListener("click",async function(){if(!confirm("Alle auf diesem Gerät gespeicherten Daten dieser Website löschen?"))return;await window.swWipe();document.getElementById("wipe-msg").textContent="Gelöscht. Der Hinweis auf Ixilotl kann beim nächsten Besuch wieder erscheinen."})})</script>
+<script src="datenschutz.js"></script>
 </body>
 </html>

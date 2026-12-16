@@ -13,3 +13,5 @@ Grund: Das KI-Modell (44 MB) und onnxruntime (15 MB) erzeugen beim ersten Benutz
 5. `datenschutz.html`: Absatz zu Hintergrund entfernen (Modell Silueta Apache-2.0, onnxruntime-web MIT, Cache über den Service Worker, § 25 Abs. 2 Nr. 2 TDDDG, Einfügen aus der Zwischenablage mit Strg+V).
 6. Anwaltsliste: Herkunft der Modell-Gewichte (U-2-Net über rembg, npm-Paket eines Dritten) und Namensnennung.
 7. Ideen vorher: kleineres Modell (Quantisierung), anderer Hoster ohne Datenlimit.
+
+Hinweis: Die HTML-Datei enthält bereits die Sicherheitsregel (Content Security Policy) wie alle Seiten. Vor dem Einschalten prüfen, dass das Modell und onnxruntime damit ohne Meldung `securitypolicyviolation` laden.
