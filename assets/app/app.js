@@ -79,10 +79,11 @@ function Menu({tool, current, onClose}) {
       <h2>Tools</h2>
       ${NAV.map(([t, h]) => html`<a href=${h} aria-current=${h === current ? 'page' : null}>${t}</a>`)}
       <h2>Mehr</h2>
-      <a href="https://ixilotl.de" style="display:block;line-height:1.3;padding:10px 12px"><span>Ixilotl, die Einmaleins-App für Kinder</span><br><small style="font-weight:400;color:var(--muted)">In eigener Sache: ohne Werbung, ohne Abo</small></a>
+      <a href="https://ixilotl.de" style="display:block;line-height:1.3;padding:10px 12px"><span>Ixilotl, die Einmaleins-App für Kinder</span><br/><small style="font-weight:400;color:var(--muted)">In eigener Sache: ohne Werbung, ohne Abo</small></a>
       <a href="../wer-sind-wir.html">Wer wir sind</a>
       <a href="../datenschutz.html">Datenschutz</a>
       <a href="../impressum.html">Impressum</a>
+      <a href="../software.html">Verwendete Software</a>
       <a href="#" onClick=${async e => { e.preventDefault(); if (confirm('Alle auf diesem Gerät gespeicherten Daten dieser Website löschen (Einstellungen, Entwürfe, Verlauf, Offline-Kopien)? Die Seite lädt danach neu.')) { await wipeData(); location.reload(); } }}>Gespeicherte Daten löschen</a>
       <a href=${reportHref(tool)} onClick=${e => { e.preventDefault(); location.href = reportHref(tool); }}>Fehler melden</a>
     </div>
