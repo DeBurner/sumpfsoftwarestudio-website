@@ -20,6 +20,7 @@ Der Inhaber spricht Deutsch und delegiert technische Entscheidungen ("Aufwand da
 - `tools/<name>-app.js`: die App (UI). Rechenkerne liegen getrennt und ohne UI: `qr-core.js` (`window.QR`), `zip-store.js` (`ZipStore`), `invoice-core.js` (`window.INV`), pdf-lib global `PDFLib`, pdf.js dynamisch aus `tools/lib/`.
 - `tools/<name>.webmanifest`: PWA je Tool. `sw.js` (Root): Service Worker, Seiten network-first, Dateien stale-while-revalidate, Cache-Name `sw-apps-vN`.
 - Gemeinsame Helfer der Tool-Apps: `tools/common.js` (`save`, `copyText`, `parseNum`, `fmtNum`, `fmtBytes`, `rd`/`wr` für `sw-`-Schlüssel). Weitere Tools: `heic-zu-jpg` (`heic-core.js`, libheif in `tools/lib`, lädt erst beim ersten Foto), `bild-pdf`, `passwort-generator`, `wort-zaehler`, `einheiten-umrechner`, `datumsrechner`, `prozent-rechner`, `json-formatter` (jeweils `<name>-core.js` ohne UI, testbar in Node).
+- `_geparkt/<name>/`: fertige, aber nicht veröffentlichte Tools. Ordner mit `_` liefert GitHub Pages (Jekyll) nicht aus, solange es keine `.nojekyll` gibt. Wieder einschalten: siehe `LESEN.md` im Ordner. Aktuell geparkt: Hintergrund entfernen (zu viel Datenverkehr, 59 MB je Nutzer). Es werden vorerst nur Tools veröffentlicht, die wenig Datenverkehr erzeugen.
 - Weitere: `report.js` ("Fehler melden" als kleiner Footer-Link, öffnet nur `mailto:`), `wipe.js` (`window.swWipe()`), `banner.js/.css`.
 
 ## App-Muster (so sehen alle Tools aus)
