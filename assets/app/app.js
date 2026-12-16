@@ -158,9 +158,17 @@ export const Range = ({label, v, set, min, max, unit = '', step, show = true}) =
 export const Toggle = ({label, v, set}) => html`<label class="tog"><input type="checkbox" checked=${v} onChange=${e => set(e.target.checked)}/>${label}</label>`;
 
 /* Hinweise, die nach einigen Sekunden von selbst verschwinden */
+/* Meldungen lassen sich wegklicken: Tippen auf die Meldung oder Esc schließt sie (gilt für alle Tools). */
+let closeToast = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => { if (closeToast && e.target.closest && e.target.closest('.toast')) closeToast(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && closeToast && document.querySelector('.toast')) closeToast(); });
+}
+
 export function useToast() {
   const [msg, setMsg] = useState({t: '', ok: false});
   const timer = useRef();
+  closeToast = () => { clearTimeout(timer.current); setMsg({t: '', ok: false}); };
   const say = useCallback((t, ok = false) => {
     clearTimeout(timer.current); setMsg({t, ok});
     if (t && ok) timer.current = setTimeout(() => setMsg({t: '', ok: false}), 6000);
