@@ -51,7 +51,7 @@ function useWide() {
 
 const NAV = [
   ['Startseite','../index.html'], ['QR-Code','qr-code.html'], ['Rechnung','rechnungsgenerator.html'],
-  ['Bild-Kompressor','bild-kompressor.html'], ['PDF-Werkzeug','pdf-werkzeug.html'], ['PDF bearbeiten','pdf-bearbeiten.html'], ['Text aus Bild','text-erkennen.html'], ['Hintergrund entfernen','hintergrund-entfernen.html'], ['HEIC zu JPG','heic-zu-jpg.html'], ['Bild und PDF','bild-pdf.html'],
+  ['Bild-Kompressor','bild-kompressor.html'], ['PDF-Werkzeug','pdf-werkzeug.html'], ['PDF bearbeiten','pdf-bearbeiten.html'], ['Text aus Bild','text-erkennen.html'], ['Hintergrund entfernen','hintergrund-entfernen.html'], ['Video-Werkzeug','video-werkzeug.html'], ['HEIC zu JPG','heic-zu-jpg.html'], ['Bild und PDF','bild-pdf.html'],
   ['Passwort','passwort-generator.html'], ['Wort-Zähler','wort-zaehler.html'], ['Einheiten','einheiten-umrechner.html'],
   ['Datum und Alter','datumsrechner.html'], ['Prozent','prozent-rechner.html'], ['JSON','json-formatter.html']
 ];
@@ -119,7 +119,7 @@ export const Seg = ({label, v, set, opts, disabled}) => html`<div>${label && htm
 export const Swatch = ({label, v, set, presets}) => html`<div><div class="lbl">${label}</div><div class="sw">
   ${presets.map(c => html`<button type="button" class="dot" style=${'background:' + c} aria-label=${c} aria-pressed=${v.toLowerCase() === c} onClick=${() => set(c)}></button>`)}
   <input type="color" value=${v} aria-label=${label + ' frei wählen'} onInput=${e => set(e.target.value)}/><output>${v}</output></div></div>`;
-export const Range = ({label, v, set, min, max, unit = ''}) => html`<${Field} label=${label + ': ' + v + unit}><input class="rng" type="range" min=${min} max=${max} value=${v} onInput=${e => set(+e.target.value)}/><//>`;
+export const Range = ({label, v, set, min, max, unit = '', step, show = true}) => html`<${Field} label=${show ? label + ': ' + v + unit : label}><input class="rng" type="range" min=${min} max=${max} step=${step || 1} value=${v} onInput=${e => set(+e.target.value)}/><//>`;
 export const Toggle = ({label, v, set}) => html`<label class="tog"><input type="checkbox" checked=${v} onChange=${e => set(e.target.checked)}/>${label}</label>`;
 
 /* Hinweise, die nach einigen Sekunden von selbst verschwinden */

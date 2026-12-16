@@ -1,0 +1,14 @@
+{
+  "name": "Video-Werkzeug – Sumpfsoftwarestudio",
+  "short_name": "Video",
+  "description": "Videos kürzen und verkleinern, alles im Browser, ohne Konto.",
+  "lang": "de",
+  "start_url": "./video-werkzeug.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efe9e0",
+  "theme_color": "#efe9e0",
+  "icons": [
+    {"src": "../assets/brand/logo-600.png", "sizes": "600x600", "type": "image/png", "purpose": "any"}
+  ]
+}

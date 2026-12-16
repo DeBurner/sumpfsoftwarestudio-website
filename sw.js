@@ -1,8 +1,8 @@
 /* Offline-Fähigkeit der Tool-Apps. Nur eigene Dateien, nichts Fremdes, nichts wird gesendet. */
-const V = 'sw-apps-v8';
+const V = 'sw-apps-v9';
 const CORE = ['tools/qr-code.html','tools/qr-app.js','tools/qr-core.js','tools/zip-store.js','tools/qr.webmanifest',
   'tools/bild-kompressor.html','tools/bild-app.js','tools/bild.webmanifest',
-  'tools/hintergrund-entfernen.html','tools/bgremove-app.js','tools/bgremove-core.js','tools/bgremove.webmanifest','tools/text-erkennen.html','tools/ocr-app.js','tools/ocr-core.js','tools/ocr.webmanifest','tools/pdf-bearbeiten.html','tools/pdfedit-app.js','tools/pdfedit-core.js','tools/pdfedit.webmanifest','tools/pdf-werkzeug.html','tools/pdf-app.js','tools/pdf.webmanifest','tools/lib/pdf-lib.min.js',
+  'tools/video-werkzeug.html','tools/video-app.js','tools/video-core.js','tools/video.webmanifest','tools/hintergrund-entfernen.html','tools/bgremove-app.js','tools/bgremove-core.js','tools/bgremove.webmanifest','tools/text-erkennen.html','tools/ocr-app.js','tools/ocr-core.js','tools/ocr.webmanifest','tools/pdf-bearbeiten.html','tools/pdfedit-app.js','tools/pdfedit-core.js','tools/pdfedit.webmanifest','tools/pdf-werkzeug.html','tools/pdf-app.js','tools/pdf.webmanifest','tools/lib/pdf-lib.min.js',
   'tools/rechnungsgenerator.html','tools/invoice-app.js','tools/invoice-core.js','tools/rechnung.webmanifest',
   'tools/common.js','tools/heic-zu-jpg.html','tools/heic-app.js','tools/heic-core.js','tools/heic.webmanifest',
   'tools/bild-pdf.html','tools/bildpdf-app.js','tools/bildpdf.webmanifest',

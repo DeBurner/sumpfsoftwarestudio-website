@@ -252,3 +252,8 @@ noscript p{padding:24px}
 .bgpv.chk{background:conic-gradient(#e4e0d6 25%,#fff 0 50%,#e4e0d6 0 75%,#fff 0) 0 0/20px 20px}
 .bgpv canvas{display:block;width:100%;height:100%;touch-action:pan-x pan-y}
 .bgpv.draw canvas{touch-action:none;cursor:crosshair}
+
+/* Video-Werkzeug */
+.vidwork{display:grid;justify-items:center;align-items:center;container-type:size}
+.vidpv{max-width:calc(100cqw - 4px);max-height:calc(100cqh - 4px);background:#000;border-radius:12px}
+.facts{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px;font:500 .85rem 'DM Mono',monospace}
