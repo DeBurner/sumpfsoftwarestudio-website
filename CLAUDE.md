@@ -19,8 +19,8 @@ Der Inhaber spricht Deutsch und delegiert technische Entscheidungen ("Aufwand da
 - `assets/app/app.js` und `app.css`: gemeinsame App-Shell (Preact + htm, lokal, ohne Build). `Shell({title,current,back,bar,stage,tabs,panels,tab,setTab,full,onBack})`, Bausteine `Icon, Field, Text, Area, Pick, Seg, Swatch, Range, Toggle`, `useToast()`, `register(swPath)`, Menü (Tools, Info-Seiten, "Gespeicherte Daten löschen", "Fehler melden").
 - `tools/<name>.html`: dünne Hülle (`<div id="app">`, Kernskripte, `<script type="module" src="<name>-app.js">`, Manifest-Link, `viewport-fit=cover,interactive-widget=resizes-content`). Vorlage: `tools/qr-code.html`.
 - `tools/<name>-app.js`: die App (UI). Rechenkerne liegen getrennt und ohne UI: `qr-core.js` (`window.QR`), `zip-store.js` (`ZipStore`), `invoice-core.js` (`window.INV`), pdf-lib global `PDFLib`, pdf.js dynamisch aus `tools/lib/`.
-- `tools/<name>.webmanifest`: PWA je Tool. `sw.js` (Root): Service Worker, Seiten network-first, Dateien stale-while-revalidate, Cache-Name `sw-apps-vN`.
-- Gemeinsame Helfer der Tool-Apps: `tools/common.js` (`save`, `copyText`, `parseNum`, `fmtNum`, `fmtBytes`, `rd`/`wr` für `sw-`-Schlüssel). Weitere Tools: `heic-zu-jpg` (`heic-core.js`, libheif in `tools/lib`, lädt erst beim ersten Foto), `bild-pdf`, `passwort-generator`, `wort-zaehler`, `einheiten-umrechner`, `datumsrechner`, `prozent-rechner`, `json-formatter` (jeweils `<name>-core.js` ohne UI, testbar in Node).
+- `tools/<name>.webmanifest`: PWA je Tool. `sw.js` (Root): Service Worker, Seiten network-first, Dateien stale-while-revalidate, Cache-Name `sw-apps-vN`. Alles unter `tools/lib/` liegt in einem eigenen, dauerhaften Cache `sw-lib-v1` (cache-first, wird beim Hochzählen von `sw-apps-vN` nicht gelöscht). Neue große Bibliotheken deshalb unter neuem Dateinamen ablegen, nicht überschreiben.
+- Gemeinsame Helfer der Tool-Apps: `tools/common.js` (`save`, `copyText`, `parseNum`, `fmtNum`, `fmtBytes`, `rd`/`wr` für `sw-`-Schlüssel). Weitere Tools: `heic-zu-jpg` (`heic-core.js`, libheif in `tools/lib`, lädt erst beim ersten Foto), `bild-pdf`, `passwort-generator`, `wort-zaehler`, `einheiten-umrechner`, `datumsrechner`, `prozent-rechner`, `json-formatter` (jeweils `<name>-core.js` ohne UI, testbar in Node). Außerdem `pdf-bearbeiten` (`pdfedit-core.js`, `window.PDFEDIT`, Unterschrift nur mit Zustimmung `sw-pdf-sign`), `text-erkennen` (`ocr-core.js`, Tesseract.js 7 in `tools/lib/tesseract/`, nur die SIMD-Kern-Variante, Optionen `cacheMethod:'none'`, `workerBlobURL:false`, Browser ohne SIMD bekommen eine Meldung) und `video-werkzeug` (`video-core.js`, MediaRecorder und eigener GIF-Encoder, kein FFmpeg wegen GPL).
 - `_geparkt/<name>/`: fertige, aber nicht veröffentlichte Tools. Ordner mit `_` liefert GitHub Pages (Jekyll) nicht aus, solange es keine `.nojekyll` gibt. Wieder einschalten: siehe `LESEN.md` im Ordner. Aktuell geparkt: Hintergrund entfernen (zu viel Datenverkehr, 59 MB je Nutzer). Es werden vorerst nur Tools veröffentlicht, die wenig Datenverkehr erzeugen.
 - Weitere: `report.js` ("Fehler melden" als kleiner Footer-Link, öffnet nur `mailto:`), `wipe.js` (`window.swWipe()`), `banner.js/.css`.
 
@@ -73,6 +73,8 @@ Der Inhaber spricht Deutsch und delegiert technische Entscheidungen ("Aufwand da
 - Nach jedem Merge zuerst `git fetch` und `origin/main` in den Branch mergen (andere Sitzungen können dazwischen gemergt haben).
 - Die Live-Seite ist aus der Sitzung nicht abrufbar (Proxy), deshalb Deployment über die Actions-Läufe prüfen. Nutzer bitten, bei altem Stand einmal neu zu laden (Service Worker).
 - Nichts löschen, was nicht selbst angelegt wurde.
+- Notfallplan (Claude Docs "Notfallplan sumpfsoftwarestudio.de"): Vorsorge, Fälle A bis D, Plan B (bevorzugt Hetzner Webhosting S, Alternative Cloudflare Pages bei gezielten Angriffen). Bei Änderungen an Hosting, Domain oder großen Dateien prüfen, ob der Plan noch stimmt.
+- `testauftrage.md` im Repo-Root ist die Prüfliste für den Inhaber, bewusst nicht im Git (`.git/info/exclude`). Neue Funktionen dort als Prüfpunkt ergänzen.
 
 ## Gelernte Fallen
 
@@ -81,4 +83,7 @@ Der Inhaber spricht Deutsch und delegiert technische Entscheidungen ("Aufwand da
 - Beim Wechsel der Funktion alte Toasts leeren und Listen mit `key` neu aufbauen (sonst bleibt Scrollposition/Meldung).
 - Rechnungs-PDF: Zeilenabstand und Trennlinien in `invoice-core.js` (`buildPdf`) rechnen mit Grundlinien; eine Linie liegt bei `y+12` nach `y-=h`, sonst läuft sie durch den nächsten Posten.
 - Doppeltipp-Zoom/Vollansicht der Rechnungsvorschau: Logik in `invoice-app.js` (`onPreview`, `leave`); einfacher Tipp wartet 290 ms, um Doppeltipp zu erkennen.
+- Vorschau-Größe in Tools mit Arbeitsfläche (PDF bearbeiten, Text aus Bild, Video): CSS-Container-Abfragen (`container-type:size` nur auf der jeweiligen Arbeitsfläche, z. B. `.pewrk`, nie global auf `.work`), sonst springt die Seite beim Öffnen des Sheets.
+- Große Dateien nicht über GitHub-Releases ausliefern: die Downloads kommen ohne CORS-Freigabe, der Browser darf sie nicht laden (getestet). Codeberg als Hoster scheidet aus (verbietet seit 2026 überwiegend KI-geschriebene Projekte).
+- KI-Tools: Nicht das Modell, sondern die Laufzeit ist das Gewicht (MediaPipe-WASM 14,7 MB, onnxruntime-web 15 MB). Vor jedem KI-Tool die Gesamtgröße je Nutzer ausrechnen.
 - Sicherheitsprüfung der Umgebung blockiert manchmal lange Inline-Heredocs mit Browser-API-Namen: Patch-Skripte lieber als Datei im Scratchpad anlegen und ausführen.
