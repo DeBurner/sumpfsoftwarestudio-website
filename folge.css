@@ -1,0 +1,18 @@
+/* Schmale Leiste oben: "Folge uns auf:", Netzwerk-Logos, Share. Klein und ruhig, Farben der Website. */
+:root{--folge:32px}
+.folge{height:var(--folge);display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0 clamp(12px,3vw,24px);background:var(--mint,#e2d9cb);color:var(--ink,#22261f);border-bottom:1px solid var(--line,#d9d0c1);font:600 13px/1 var(--font,var(--font-text,system-ui,sans-serif))}
+.folge a{color:inherit;text-decoration:none}
+.folge__links{display:flex;align-items:center;gap:4px}
+.folge__label{margin-right:6px;white-space:nowrap;color:var(--muted,#5a5c53)}
+.folge__links>a{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;opacity:.8;transition:opacity .15s,background .15s}
+.folge__links>a:hover{opacity:1;background:rgba(34,38,31,.08)}
+.folge .folge__teilen{margin-left:8px;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;cursor:pointer;background:var(--moss-d,#244a37)!important;color:#fff!important;border:0;font:inherit}
+.folge .folge__teilen:hover{filter:brightness(1.25)}
+.folge a:focus-visible,.folge button:focus-visible{outline:2px solid var(--moss,#2e5b44);outline-offset:2px}
+@media(max-width:559px){.folge{justify-content:center;font-size:12.5px}}
+@media(max-width:350px){.folge__label{display:none}}
+/* Startseite: Leiste liegt oben in der festen Kopfzeile, die dadurch um ihre Höhe wächst */
+:root{--nav:calc(72px + var(--folge))}
+@media(max-width:639px){:root{--nav:calc(56px + var(--folge))}}
+.nav{padding-top:var(--folge)}
+.nav .folge{position:absolute;top:0;left:0;right:0}
