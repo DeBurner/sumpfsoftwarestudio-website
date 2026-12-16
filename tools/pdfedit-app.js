@@ -35,22 +35,22 @@ const arrowHead = a => {
   return [0.45, -0.45].map(d => [a.x2 - L * Math.cos(ang - d), a.y2 - L * Math.sin(ang - d)]);
 };
 
-function Shape({a, sel}) {
-  const id = a.id, hit = {'data-id': id}, col = a.color;
+function Shape({a, sel, k = 1}) {
+  const id = a.id, T = 28 * k, hit = {'data-id': id}, col = a.color;
   if (a.t === 'text') {
     const lines = String(a.text).split('\n'), b = bbox(a);
-    return html`<g ...${hit}><rect x=${b.x - 2} y=${b.y - 2} width=${b.w + 4} height=${b.h + 4} fill="transparent"/>${lines.map((l, i) => html`<text x=${a.x} y=${a.y + a.size * E.ASC + i * a.size * E.LEAD} font-size=${a.size} font-family=${FAM[a.font || 'sans']} font-weight=${a.bold ? 'bold' : 'normal'} fill=${col} style="white-space:pre">${l}</text>`)}</g>`;
+    return html`<g ...${hit}><rect x=${b.x - 10 * k} y=${b.y - 10 * k} width=${b.w + 20 * k} height=${b.h + 20 * k} fill="transparent"/>${lines.map((l, i) => html`<text x=${a.x} y=${a.y + a.size * E.ASC + i * a.size * E.LEAD} font-size=${a.size} font-family=${FAM[a.font || 'sans']} font-weight=${a.bold ? 'bold' : 'normal'} fill=${col} style="white-space:pre">${l}</text>`)}</g>`;
   }
   if (a.t === 'ink') {
     const d = a.pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ') + (a.pts.length === 1 ? ' l0.1 0' : '');
-    return html`<g ...${hit}><path d=${d} fill="none" stroke="transparent" stroke-width=${Math.max(a.w, 16)} stroke-linecap="round" stroke-linejoin="round"/><path d=${d} fill="none" stroke=${col} stroke-width=${a.w} stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    return html`<g ...${hit}><path d=${d} fill="none" stroke="transparent" stroke-width=${Math.max(a.w, T)} stroke-linecap="round" stroke-linejoin="round"/><path d=${d} fill="none" stroke=${col} stroke-width=${a.w} stroke-linecap="round" stroke-linejoin="round"/></g>`;
   }
   if (a.t === 'hl') return html`<rect ...${hit} x=${a.x} y=${a.y} width=${a.w} height=${a.h} fill=${col} fill-opacity=${a.alpha == null ? 0.35 : a.alpha}/>`;
   if (a.t === 'redact') return html`<rect ...${hit} x=${a.x} y=${a.y} width=${a.w} height=${a.h} fill="rgba(0,0,0,.6)" stroke="#d33" stroke-dasharray="4 3" stroke-width="1"/>`;
   if (a.t === 'rect') return html`<rect ...${hit} x=${a.x} y=${a.y} width=${a.w} height=${a.h} fill="transparent" stroke=${col} stroke-width=${a.w2 || 2} pointer-events="all"/>`;
   if (a.t === 'line') {
     const heads = a.arrow ? arrowHead(a) : [];
-    return html`<g ...${hit}><line x1=${a.x1} y1=${a.y1} x2=${a.x2} y2=${a.y2} stroke="transparent" stroke-width=${Math.max(a.w2 || 2, 16)}/><line x1=${a.x1} y1=${a.y1} x2=${a.x2} y2=${a.y2} stroke=${col} stroke-width=${a.w2 || 2} stroke-linecap="round"/>${heads.map(h => html`<line x1=${h[0]} y1=${h[1]} x2=${a.x2} y2=${a.y2} stroke=${col} stroke-width=${a.w2 || 2} stroke-linecap="round"/>`)}</g>`;
+    return html`<g ...${hit}><line x1=${a.x1} y1=${a.y1} x2=${a.x2} y2=${a.y2} stroke="transparent" stroke-width=${Math.max(a.w2 || 2, T)}/><line x1=${a.x1} y1=${a.y1} x2=${a.x2} y2=${a.y2} stroke=${col} stroke-width=${a.w2 || 2} stroke-linecap="round"/>${heads.map(h => html`<line x1=${h[0]} y1=${h[1]} x2=${a.x2} y2=${a.y2} stroke=${col} stroke-width=${a.w2 || 2} stroke-linecap="round"/>`)}</g>`;
   }
   if (a.t === 'img') return html`<image ...${hit} x=${a.x} y=${a.y} width=${a.w} height=${a.h} href=${a.url} preserveAspectRatio="none"/>`;
   return null;
@@ -116,6 +116,13 @@ function App() {
     Object.entries(on).forEach(([k, f]) => addEventListener(k, f)); return () => Object.entries(on).forEach(([k, f]) => removeEventListener(k, f));
   }, []);
   useEffect(() => { let t; const f = () => { clearTimeout(t); t = setTimeout(() => setSize(s => s + 1), 250); }; addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+  /* Auf dem Handy: Finger auf einem Eintrag verschiebt den Eintrag, nicht die Seite */
+  const touchRef = useRef({sel: null, drawing: false}); touchRef.current = {sel, drawing: (tool === 'pen' || tool === 'mark') && !hand};
+  useEffect(() => {
+    const el = svgRef.current; if (!el) return;
+    const f = e => { if (e.touches.length !== 1) return; const t = e.target.closest && e.target.closest('[data-id]'); if (!t) return; const c = touchRef.current; if (!c.drawing || +t.getAttribute('data-id') === c.sel) e.preventDefault(); };
+    el.addEventListener('touchstart', f, {passive: false}); return () => el.removeEventListener('touchstart', f);
+  }, [file]);
 
   /* Seite zeichnen */
   useEffect(() => {
@@ -146,6 +153,8 @@ function App() {
   const down = e => {
     if (!file) return;
     const [x, y] = pt(e), el = e.target.closest && e.target.closest('[data-id]');
+    const grab = id => { const a = ann.find(z => z.id === id); if (!a) return false; e.preventDefault(); setSel(id); drag.current = {id, x, y, a, moved: false}; svgRef.current.setPointerCapture(e.pointerId); return true; };
+    if (el && +el.getAttribute('data-id') === sel && grab(sel)) return;
     if (drawing) {
       e.preventDefault(); svgRef.current.setPointerCapture(e.pointerId);
       if (tool === 'pen' && shape === 'free' || tool === 'pen' && !adv) { stroke.current = {kind: 'ink', pts: [[x, y]]}; setDraft({id: 0, p: pg, t: 'ink', pts: [[x, y]], w: pw, color: pc}); }
@@ -153,7 +162,7 @@ function App() {
       else { stroke.current = {kind: mm, x, y}; setDraft(null); }
       return;
     }
-    if (el) { const id = +el.getAttribute('data-id'), a = ann.find(z => z.id === id); if (a) { setSel(id); drag.current = {id, x, y, a, moved: false}; svgRef.current.setPointerCapture(e.pointerId); } return; }
+    if (el) { grab(+el.getAttribute('data-id')); return; }
     setSel(null); place(x, y);
   };
   const move = e => {
@@ -177,7 +186,7 @@ function App() {
   const up = e => {
     if (drag.current) {
       const d = drag.current; drag.current = null;
-      if (d.moved && live) { commit(live); } setLive(null); return;
+      if (d.moved && live && e.type !== 'pointercancel') { commit(live); } setLive(null); return;
     }
     const s = stroke.current; if (!s) return; stroke.current = null;
     const d = draft; setDraft(null); if (!d) return;
@@ -250,11 +259,11 @@ function App() {
       ${adv && html`<${Seg} label="Schrift" v=${selA && selA.t === 'text' ? selA.font || 'sans' : font} set=${styleT('font', setFont)} opts=${[['sans', 'Sans'], ['serif', 'Serif'], ['mono', 'Mono']]}/>
         <${Toggle} label="Fett" v=${selA && selA.t === 'text' ? !!selA.bold : bold} set=${styleT('bold', setBold)}/>`}
       <button class="btn alt sm" type="button" style="margin:0 0 12px" disabled=${!file} onClick=${() => { if (document.activeElement) document.activeElement.blur(); closeSheet(); if (!selA) say('Tippe auf die Stelle, wo der Text hin soll.', true); }}><${Icon} n="check"/>${selA && selA.t === 'text' ? 'Fertig' : 'Zur Seite'}</button>
-      <p class="hint">Tippe auf die Seite, um den Text zu setzen. Danach schließen sich die Optionen, und du siehst die Seite groß. Einen gesetzten Text tippst du an, um ihn zu verschieben, und öffnest dann wieder „Text“, um ihn zu ändern.</p>${delBtn}</div>`,
+      <p class="hint">Tippe auf die Seite, um den Text zu setzen. Danach schließen sich die Optionen, und du siehst die Seite groß. Einen gesetzten Text verschiebst du, indem du ihn mit dem Finger ziehst. Zum Ändern tippst du ihn an und öffnest dann wieder „Text“, um ihn zu ändern.</p>${delBtn}</div>`,
     pen: html`<div><${Swatch} label="Farbe" v=${pc} set=${setPc} presets=${INK}/>
       <${Range} label="Dicke" v=${pw} set=${setPw} min=${1} max=${12} unit=" pt"/>
       ${adv && html`<${Seg} label="Form" v=${shape} set=${setShape} opts=${[['free', 'Frei'], ['line', 'Linie'], ['arrow', 'Pfeil'], ['rect', 'Rahmen']]}/>`}
-      ${handTog}<p class="hint">Mit dem Finger oder Stift auf der Seite zeichnen. Ist der Schalter an, kannst du die Seite verschieben.</p>${delBtn}</div>`,
+      ${handTog}<p class="hint">Mit dem Finger oder Stift auf der Seite zeichnen. Der blau umrandete Strich lässt sich direkt ziehen, andere tippst du erst mit dem Schalter an. Ist der Schalter an, kannst du die Seite verschieben.</p>${delBtn}</div>`,
     mark: html`<div>${mm === 'hl' ? html`<${Swatch} label="Farbe" v=${hc} set=${setHc} presets=${HL}/>` : null}
       ${adv && html`<${Seg} label="Was?" v=${mm} set=${setMm} opts=${[['hl', 'Markieren'], ['redact', 'Schwärzen']]}/>`}
       ${handTog}
@@ -281,6 +290,7 @@ function App() {
   /* Bühne */
     const shown = [...list.filter(a => a.p === pg), ...(draft && draft.p === pg ? [draft] : [])];
   const sb = selA && selA.p === pg ? bbox(selA) : null;
+  const kpx = svgRef.current && svgRef.current.clientWidth ? dim.w / svgRef.current.clientWidth : 1;
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
     <div class="work pewrk" ref=${workRef}>${!file
@@ -288,8 +298,8 @@ function App() {
       : html`<div class="pvwrap ${drawing ? 'draw' : ''} ${fitw ? 'fitw' : ''}" style=${'--ar:' + dim.w / dim.h + ';--z:' + zoom + ';aspect-ratio:' + dim.w + '/' + dim.h}>
           <canvas ref=${cvRef}/>
           <svg ref=${svgRef} viewBox=${'0 0 ' + dim.w + ' ' + dim.h} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
-            ${shown.map(a => html`<${Shape} key=${a.id} a=${a} sel=${a.id === sel}/>`)}
-            ${sb && html`<rect x=${sb.x - 3} y=${sb.y - 3} width=${sb.w + 6} height=${sb.h + 6} fill="none" stroke="#2a6df4" stroke-width="1.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`}
+            ${shown.map(a => html`<${Shape} key=${a.id} a=${a} sel=${a.id === sel} k=${kpx}/>`)}
+            ${sb && html`<rect data-id=${sel} class="pesel" x=${sb.x - 3} y=${sb.y - 3} width=${sb.w + 6} height=${sb.h + 6} fill="transparent" stroke="#2a6df4" stroke-width="1.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="all"/>`}
           </svg></div>`}</div>
     <div>
       ${file && html`<div class="pnav"><button class="ib sm" type="button" aria-label="Vorherige Seite" disabled=${pg === 0} onClick=${() => { setPg(pg - 1); setSel(null); }}>‹</button>
