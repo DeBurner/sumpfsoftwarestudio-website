@@ -54,9 +54,10 @@ export const HELP = {
       ['Sprache', 'Wähle die Sprache des Textes. Bei gemischten Texten nimm „Beides“.'],
       ['Comic', 'Bei Comics wähle unter „Quelle“ bei „Was ist auf dem Bild?“ „Comic“. Das Tool sucht die Sprechblasen, umrandet sie in der Vorschau rot und liest jede für sich. Jede Blase wird ein eigener Absatz.'],
       ['Text erkennen', 'Tippe auf „Text erkennen“. Beim ersten Mal lädt das Tool die Sprachdaten, das dauert etwas.'],
+      ['Rechtschreibung', 'Unter „Sprache“ wählst du bei „Rechtschreibung“: „Aus“, „Prüfen“ oder „Auto“. Bei „Prüfen“ tippst du danach unter „Text“ auf „Wörter prüfen“. Du siehst jedes unsichere Wort im Foto und wählst einen Vorschlag, „So lassen“ oder schreibst es selbst. „Alle übernehmen“ nimmt für den Rest jeweils den ersten Vorschlag. „Auto“ ersetzt eindeutige Lesefehler gleich, den Rest prüfst du genauso.'],
       ['Text und Export', 'Unter „Text“ korrigierst und kopierst du das Ergebnis. Unter „Export“ speicherst du es als Textdatei oder durchsuchbare PDF.'],
     ],
-    tips: ['Das ganze Blatt aufs Foto, scharf und ohne Spiegelung. Handschrift wird schlecht erkannt.', 'Bei PDFs wird nichts aufbereitet, sie werden so gelesen, wie sie sind.', 'Dieses Tool wird noch überarbeitet.'],
+    tips: ['Das ganze Blatt aufs Foto, scharf und ohne Spiegelung. Handschrift wird schlecht erkannt.', 'Bei PDFs wird nichts aufbereitet, sie werden so gelesen, wie sie sind.', 'Namen und seltene Wörter stehen oft nicht in der Wortliste. Bei „Prüfen“ entscheidest du selbst, bei „Auto“ ändert das Tool nur eindeutige Fälle.', 'Dieses Tool wird noch überarbeitet.'],
   },
   'dokument-scanner.html': {
     intro: 'Hier fotografierst du Blätter und speicherst sie als saubere PDF.',

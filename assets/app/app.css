@@ -319,3 +319,14 @@ noscript p{padding:24px}
 .help .helptip{margin:0 4px 8px;padding:10px 12px;background:var(--bg);border-radius:12px;font-size:.92rem;line-height:1.4}
 .help .btn{margin-top:8px}
 @media(max-width:360px){.bar{gap:2px;padding-left:4px;padding-right:4px}.bar .btn.sm{padding-left:10px;padding-right:10px}.bar .hq{width:32px;min-width:32px}}
+/* Text aus Bild: Rechtschreibung Wort für Wort */
+.spbox{margin-bottom:12px}
+.spv .spimg{display:grid;place-items:center;min-height:64px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:6px 0 8px}
+.spv .spimg img{display:block;max-width:100%;max-height:120px}
+.spv .spimg span{font:.8rem 'DM Mono',monospace;color:#6b6a62}
+.spw{margin:0 0 8px;font-size:.95rem;overflow-wrap:anywhere}
+.spw strong{font-family:'DM Mono',monospace}
+.spsg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.spsg .btn{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.spown{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:10px}
+.spown .fld{margin:0}

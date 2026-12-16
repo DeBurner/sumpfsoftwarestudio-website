@@ -2,10 +2,26 @@
 import {html, render, useState, useEffect, useRef, Shell, Icon, Seg, Toggle, useToast, register} from '../assets/app/app.js';
 import {Fragment, fmtBytes, baseName, rd, wr, save, copyText} from './common.js';
 
-const O = window.OCR, S = window.SCAN, MKEY = 'sw-ocr-mode', DPI = 200, MAXEDGE = 3000, MAXPAGES = 100, WARNPAGES = 30, MAXBYTES = 100 * 1024 * 1024;
+const O = window.OCR, S = window.SCAN, SP = window.SPELL, MKEY = 'sw-ocr-mode', DPI = 200, MAXEDGE = 3000, MAXPAGES = 100, WARNPAGES = 30, MAXBYTES = 100 * 1024 * 1024;
 const LANGS = {deu: ['Deutsch', 'deu'], eng: ['Englisch', 'eng'], both: ['Beides', 'deu+eng']};
 const LDATA = {deu: '1,3 MB', eng: '2,9 MB', both: '4,2 MB'};
 const dir = new URL('./lib/tesseract/', location.href).href;
+/* Wortlisten für die Rechtschreib-Hilfe, werden erst beim ersten Gebrauch geladen */
+const WLIST = {deu: ['de'], eng: ['en'], both: ['de', 'en']}, WSIZE = {deu: 'etwa 1 MB', eng: 'etwa 0,5 MB', both: 'etwa 1,5 MB'};
+const dicts = {};
+const wordList = l => dicts[l] || (dicts[l] = fetch(new URL('./lib/words/' + l + '-v1.txt', location.href).href).then(r => { if (!r.ok) throw new Error('wl'); return r.text(); }).then(t => SP.dict(t)).catch(e => { delete dicts[l]; throw e; }));
+const loadDict = async lang => { const ds = await Promise.all(WLIST[lang].map(wordList)); return SP.merge(ds); };
+const keepWords = new Set(); /* "So lassen": nur bis die Seite geschlossen wird, nichts wird gespeichert */
+/* Ausschnitt des Fotos rund um ein Wort, für die Prüfung Wort für Wort */
+const bmpCache = new WeakMap();
+async function cropWord(page, w) {
+  let bmp = bmpCache.get(page.jpeg); if (!bmp) { bmp = await createImageBitmap(page.jpeg); bmpCache.set(page.jpeg, bmp); }
+  const h = Math.max(8, w.y1 - w.y0), x0 = Math.max(0, w.x0 - h * 2.5), x1 = Math.min(bmp.width, w.x1 + h * 2.5), y0 = Math.max(0, w.y0 - h * 0.7), y1 = Math.min(bmp.height, w.y1 + h * 0.7);
+  const k = Math.min(3, 640 / (x1 - x0), 160 / (y1 - y0)), c = mkCanvas(Math.max(1, Math.round((x1 - x0) * k)), Math.max(1, Math.round((y1 - y0) * k))), x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
+  x.strokeStyle = '#e07a00'; x.lineWidth = 2; x.strokeRect((w.x0 - x0) * k - 3, (w.y0 - y0) * k - 3, (w.x1 - w.x0) * k + 6, (w.y1 - w.y0) * k + 6);
+  return c.toDataURL('image/jpeg', 0.85);
+}
 /* Der Kern braucht SIMD (alle Browser seit 2023). Kurzer Test mit einem winzigen WebAssembly-Programm. */
 const hasSimd = () => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
 const tick = () => new Promise(r => setTimeout(r, 0));
@@ -98,6 +114,7 @@ function App() {
   const [tab, setTab] = useState('src'), [lang, setLang] = useState('deu');
   const [src, setSrc] = useState(null), [pg, setPg] = useState(0);
   const [res, setRes] = useState(null), [edited, setEdited] = useState(null), [join, setJoin] = useState(false), [dehy, setDehy] = useState(false);
+  const [spell, setSpell] = useState('ask'), [iss, setIss] = useState([]), [dec, setDec] = useState([]), [rv, setRv] = useState(-1), [crop, setCrop] = useState(''), [own, setOwn] = useState('');
   const [rot, setRot] = useState(0), [boost, setBoost] = useState(false), [prep, setPrep] = useState(true), [comic, setComic] = useState(false), [range, setRange] = useState('');
   const [prog, setProg] = useState(-1), [step, setStep] = useState(''), [busy, setBusy] = useState(false), [over, setOver] = useState(false), [prev, setPrev] = useState('');
   const [msg, say] = useToast();
@@ -122,7 +139,7 @@ function App() {
         if (pdfRef.current) { try { pdfRef.current.destroy(); } catch (e) {} } pdfRef.current = doc;
         s = {kind: 'pdf', name: pdf.name, n: doc.numPages, files: [pdf]};
       } else { if (pdfRef.current) { try { pdfRef.current.destroy(); } catch (e) {} pdfRef.current = null; } s = {kind: 'img', name: files[0].name + (files.length > 1 ? ' + ' + (files.length - 1) : ''), n: files.length, files}; }
-      setSrc(s); setRes(null); setEdited(null); setPg(0); setRange(''); setRot(0);
+      setSrc(s); setRes(null); setEdited(null); setIss([]); setDec([]); setRv(-1); setPg(0); setRange(''); setRot(0);
       const info = await showPage(s, 0, 0, boost); setTab(null);
       say(s.kind === 'pdf' && s.n > WARNPAGES ? 'Die PDF hat ' + s.n + ' Seiten. Das dauert lange. Im Experten-Modus kannst du Seiten auswählen.' : info.bubbles != null ? (info.bubbles ? info.bubbles + (info.bubbles === 1 ? ' mögliche Sprechblase' : ' mögliche Sprechblasen') + ' gefunden. Jede wird für sich gelesen.' : 'Keine Sprechblasen gefunden. Das Bild wird als Ganzes gelesen.') : info.found ? 'Blatt erkannt, gerade gerückt und aufgehellt. So wird es gelesen.' : '', true);
     } catch (e) { say(/password/i.test((e && (e.name + e.message)) || '') ? 'Die PDF ist passwortgeschützt und kann hier nicht gelesen werden.' : (e && e.message && !/getDocument|Invalid PDF/i.test(e.message) ? e.message : 'Die Datei konnte nicht gelesen werden.')); }
@@ -214,11 +231,24 @@ function App() {
         pages.push({n: list[k], text: r.data.text || '', words: ws, wpx: cv.width, hpx: cv.height, jpeg: blob, conf: O.confidence(ws)}); await tick();
       }
       const text = pages.map(p => p.text.trim()).filter(Boolean).join('\n\n');
+      /* Rechtschreib-Hilfe: unsichere Wörter suchen, im Modus "Automatisch" eindeutige gleich ersetzen */
+      let found = [], pre = [], spellNote = '';
+      if (spell !== 'off' && text.trim() && SP) {
+        setStep('Wörter werden geprüft …'); setProg(1); await tick();
+        try {
+          const D = await loadDict(lang), all = []; pages.forEach((p, pi) => p.words.forEach(w => all.push({...w, page: pi})));
+          found = SP.check(D, text, {words: all, keep: keepWords}).map(x => ({...x, w: x.word != null ? all[x.word] : null}));
+          pre = found.map(x => spell === 'auto' && x.sure ? x.sugg[0] : undefined);
+        } catch (e) { spellNote = 'Die Wortliste konnte nicht geladen werden. Der Text ist trotzdem da, nur ohne Prüfung.'; }
+      }
+      setIss(found); setDec(pre); setRv(-1);
       setRes({pages, raw: text, secs: Math.round((Date.now() - t0) / 1000)}); setEdited(null); setPg(0);
       const first = pages[0]; if (first) setPreview(first.marked || first.jpeg);
       setTab('text');
       const nb = pages.reduce((a, p) => a + (p.bubbles || 0), 0);
-      say(text.trim() ? (nb ? nb + (nb === 1 ? ' Sprechblase' : ' Sprechblasen') + ' gelesen, jede als eigener Absatz.' : '') : 'Es wurde kein Text erkannt. Mach das Foto gerade, bei gutem Licht und ohne Spiegelung, oder wähle eine andere Sprache.', !!text.trim());
+      const na = pre.filter(x => x != null).length, nq = found.length - na;
+      const spellMsg = spellNote || (found.length ? (na ? na + (na === 1 ? ' Wort' : ' Wörter') + ' korrigiert. ' : '') + (nq ? nq + (nq === 1 ? ' Wort ist' : ' Wörter sind') + ' unsicher. Tippe auf „Wörter prüfen“.' : '') : '');
+      say(text.trim() ? [nb ? nb + (nb === 1 ? ' Sprechblase' : ' Sprechblasen') + ' gelesen, jede als eigener Absatz.' : '', spellMsg].filter(Boolean).join(' ') : 'Es wurde kein Text erkannt. Mach das Foto gerade, bei gutem Licht und ohne Spiegelung, oder wähle eine andere Sprache.', !!text.trim());
     } catch (e) {
       if (e && e.message === 'cancel') { say('Abgebrochen.', true); try { if (workerRef.current) await workerRef.current.terminate(); } catch (x) {} workerRef.current = null; workerLang.current = ''; }
       else { say((e && e.message && /geladen|Sprachdaten|network|fetch|load/i.test(e.message) ? 'Die Sprachdaten konnten nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal.' : 'Die Texterkennung hat nicht geklappt: ' + ((e && e.message) || 'unbekannter Fehler'))); workerRef.current = null; workerLang.current = ''; }
@@ -227,14 +257,29 @@ function App() {
   }
   const stop = () => { cancel.current = true; if (workerRef.current) { workerRef.current.terminate(); workerRef.current = null; workerLang.current = ''; } };
 
-  const shown = res ? (edited != null ? edited : O.tidy(res.raw, {join, dehyphen: dehy})) : '';
+  const fixed = res ? (iss.length ? SP.apply(res.raw, iss.map((x, i) => ({start: x.start, end: x.end, to: dec[i] == null ? null : dec[i]}))) : res.raw) : '';
+  const shown = res ? (edited != null ? edited : O.tidy(fixed, {join, dehyphen: dehy})) : '';
+  const changed = dec.filter(x => x != null).length, open = iss.length ? dec.filter((x, i) => i < iss.length && x === undefined).length : 0;
+  /* Prüfung Wort für Wort */
+  const cw = rv >= 0 ? iss[rv] : null;
+  useEffect(() => {
+    setCrop(''); setOwn(cw ? (dec[rv] != null ? dec[rv] : cw.text) : '');
+    if (cw && cw.w && res) { if (cw.w.page !== pg) setPg(cw.w.page); cropWord(res.pages[cw.w.page], cw.w).then(setCrop).catch(() => {}); }
+  }, [rv, iss]);
+  const nChanged = d => d.filter(x => x != null).length;
+  function next(i, d) { setDec(d); const n = i + 1; if (n >= iss.length) { setRv(-1); say('Fertig. ' + nChanged(d) + (nChanged(d) === 1 ? ' Wort' : ' Wörter') + ' geändert.', true); } else setRv(n); }
+  const pick = v => { const d = dec.slice(); d[rv] = v; next(rv, d); };
+  const keep = () => { const lw = cw.text.toLowerCase(); keepWords.add(lw); const d = dec.slice(); iss.forEach((x, i) => { if (x.text.toLowerCase() === lw && (i === rv || d[i] === undefined)) d[i] = null; }); next(rv, d); };
+  const takeAll = () => { const d = iss.map((x, i) => dec[i] === undefined ? x.sugg[0] : dec[i]); setDec(d); setRv(-1); say('Alle Vorschläge übernommen. ' + nChanged(d) + (nChanged(d) === 1 ? ' Wort' : ' Wörter') + ' geändert.', true); };
   const st = O.stats(shown);
   async function copy() { if (!shown) return; const ok = await copyText(shown); say(ok ? 'Text kopiert.' : 'Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand.', ok); }
   const txtSave = () => { save(new Blob(['﻿' + shown], {type: 'text/plain;charset=utf-8'}), baseName(src.name) + '.txt'); say('Textdatei gespeichert.', true); };
   async function pdfSave() {
     setBusy(true); say('Wird gespeichert …', true);
     try {
-      const pages = await Promise.all(res.pages.map(async p => ({img: new Uint8Array(await p.jpeg.arrayBuffer()), wpx: p.wpx, hpx: p.hpx, words: p.words})));
+      const fixW = new Map(); iss.forEach((x, i) => { if (dec[i] != null && x.w) fixW.set(x.w, (fixW.get(x.w) || x.w.text).replace(x.text, dec[i])); });
+      const pages = await Promise.all(res.pages.map(async (p, pi) => ({img: new Uint8Array(await p.jpeg.arrayBuffer()), wpx: p.wpx, hpx: p.hpx,
+        words: p.words.map(w => { const f = [...fixW.keys()].find(k => k.page === pi && k.x0 === w.x0 && k.y0 === w.y0 && k.text === w.text); return f ? {...w, text: fixW.get(f)} : w; })})));
       const bytes = await O.searchablePdf(PDFLib, pages, src.kind === 'pdf' ? DPI : 72 * Math.max(1, Math.round(Math.max(...pages.map(p => Math.max(p.wpx, p.hpx))) / 842)));
       save(new Blob([bytes], {type: 'application/pdf'}), baseName(src.name) + '-durchsuchbar.pdf'); say('Gespeichert (' + fmtBytes(bytes.length) + '). Der Text ist unsichtbar über dem Bild.', true);
     } catch (e) { say('Das Speichern hat nicht geklappt.'); }
@@ -259,8 +304,25 @@ function App() {
       <p class="safe"><${Icon} n="shield"/><span>Deine Datei bleibt auf deinem Gerät. Es gibt keinen Server, der sie sehen könnte.</span></p></div>`,
     lang: html`<div><${Seg} label="Sprache im Text" v=${lang} set=${setLang} opts=${Object.entries(LANGS).map(([k, v]) => [k, v[0]])}/>
       <p class="hint">Beim ersten Mal lädt das Tool die Sprachdaten (${LDATA[lang]}) von dieser Website. Das ist keine Verbindung zu Dritten. Danach hält sie dein Browser bereit, auch ohne Internet.</p>
-      <p class="hint">Bei gemischten Texten wähle „Beides“. Das dauert etwas länger.</p></div>`,
-    text: html`<div>${res ? html`<label class="fld"><span>Erkannter Text (du kannst ihn ändern)</span><textarea rows="9" value=${shown} onInput=${e => setEdited(e.target.value)} style="min-height:150px;font-family:'DM Mono',monospace;font-size:.85rem"/></label>
+      <p class="hint">Bei gemischten Texten wähle „Beides“. Das dauert etwas länger.</p>
+      <${Seg} label="Rechtschreibung" v=${spell} set=${setSpell} opts=${[['off', 'Aus'], ['ask', 'Prüfen'], ['auto', 'Auto']]} disabled=${busy}/>
+      <p class="hint">${spell === 'off' ? 'Der Text bleibt so, wie er gelesen wurde.' : spell === 'ask' ? 'Wörter, die nicht in der Wortliste stehen, kannst du danach unter „Text“ einzeln prüfen. Du entscheidest bei jedem Wort.' : 'Eindeutige Lesefehler werden gleich ersetzt, der Rest bleibt zum Prüfen. Unter „Text“ kannst du alles prüfen und zurücknehmen.'}${spell !== 'off' ? ' Beim ersten Mal lädt das Tool dafür eine Wortliste (' + WSIZE[lang] + ') von dieser Website.' : ''}</p></div>`,
+    text: html`<div>${res && cw ? html`<div class="spv">
+        <div class="pnav"><button class="ib sm" type="button" aria-label="Voriges Wort" disabled=${rv === 0} onClick=${() => setRv(rv - 1)}>‹</button><span>Wort ${rv + 1} von ${iss.length}${dec[rv] != null ? ' · geändert' : dec[rv] === null ? ' · gelassen' : ''}</span><button class="ib sm" type="button" aria-label="Nächstes Wort" disabled=${rv >= iss.length - 1} onClick=${() => setRv(rv + 1)}>›</button></div>
+        <div class="spimg">${crop ? html`<img src=${crop} alt="Ausschnitt aus dem Foto mit dem Wort"/>` : html`<span>${cw.w ? 'Ausschnitt wird geladen …' : 'Kein Ausschnitt'}</span>`}</div>
+        <p class="spw">Gelesen: <strong>${cw.text}</strong></p>
+        <div class="spsg">${cw.sugg.map(v => html`<button class="btn sm" type="button" onClick=${() => pick(v)}>${v}</button>`)}
+          <button class="btn alt sm" type="button" onClick=${keep}>So lassen</button></div>
+        <div class="spown"><label class="fld"><span>Eigenes Wort</span><input value=${own} onInput=${e => setOwn(e.target.value)} autocomplete="off" autocapitalize="off" spellcheck="false"/></label>
+          <button class="btn alt sm" type="button" disabled=${!own.trim() || /\s/.test(own.trim())} onClick=${() => pick(own.trim())}>Übernehmen</button></div>
+        <div class="g2"><button class="btn alt sm" type="button" onClick=${takeAll}>Alle übernehmen</button>
+          <button class="btn alt sm" type="button" onClick=${() => setRv(-1)}>Fertig</button></div>
+        <p class="hint">„So lassen“ merkt sich das Wort, bis du die Seite schließt. Gespeichert wird nichts.</p></div>`
+      : res ? html`${iss.length > 0 && html`<div class="spbox">
+          <p class="sum">${changed ? changed + (changed === 1 ? ' Wort geändert' : ' Wörter geändert') + ' · ' : ''}${open ? open + ' offen' : 'alle geprüft'}</p>
+          <button class="btn sm full" type="button" disabled=${edited != null} onClick=${() => setRv(Math.max(0, dec.findIndex(x => x === undefined)))}><${Icon} n="check"/>Wörter prüfen (${iss.length})</button>
+          ${edited != null && html`<p class="hint">Du hast den Text von Hand geändert. Die Prüfung geht nur vorher. Mit „Text erkennen“ fängst du neu an.</p>`}</div>`}
+        <label class="fld"><span>Erkannter Text (du kannst ihn ändern)</span><textarea rows="9" value=${shown} onInput=${e => setEdited(e.target.value)} style="min-height:150px;font-family:'DM Mono',monospace;font-size:.85rem"/></label>
         <p class="sum">${st.words} Wörter · ${st.chars} Zeichen${res.pages.length ? ' · Sicherheit ' + Math.round(res.pages.reduce((a, p) => a + p.conf, 0) / res.pages.length) + ' %' : ''}</p>
         ${adv && html`<${Toggle} label="Zeilenumbrüche im Absatz zusammenführen" v=${join} set=${v => { setJoin(v); setEdited(null); }}/><${Toggle} label="Silbentrennung am Zeilenende auflösen" v=${dehy} set=${v => { setDehy(v); setEdited(null); }}/>`}
         <button class="btn sm full" type="button" disabled=${!shown} onClick=${copy}><${Icon} n="copy"/>Text kopieren</button>
@@ -276,6 +338,7 @@ function App() {
     <div class="work ocrwork">${!src
       ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="camera"/><strong>Foto oder PDF wählen</strong><span>Tippen, einfügen oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
       : html`<div class="ocrpv">${prev && html`<img src=${prev} alt="Vorschau der Seite ${pg + 1}"/>`}
+          ${boxes && cw && cw.w && cw.w.page === pg && html`<svg viewBox=${'0 0 ' + boxes.wpx + ' ' + boxes.hpx} preserveAspectRatio="none"><rect x=${cw.w.x0 - 6} y=${cw.w.y0 - 6} width=${cw.w.x1 - cw.w.x0 + 12} height=${cw.w.y1 - cw.w.y0 + 12} fill="rgba(224,122,0,.18)" stroke="#e07a00" stroke-width=${Math.max(3, boxes.wpx / 300)}/></svg>`}
           ${boxes && adv && html`<svg viewBox=${'0 0 ' + boxes.wpx + ' ' + boxes.hpx} preserveAspectRatio="none">${boxes.words.map(w => html`<rect x=${w.x0} y=${w.y0} width=${w.x1 - w.x0} height=${w.y1 - w.y0} fill="none" stroke=${w.conf < 60 ? '#e07a00' : '#2a8f5a'} stroke-width="2"/>`)}</svg>`}</div>`}</div>
     <div>
       ${src && pagesN > 1 && html`<div class="pnav"><button class="ib sm" type="button" aria-label="Vorherige Seite" disabled=${pg === 0} onClick=${() => setPg(pg - 1)}>‹</button><span>Seite ${pg + 1} von ${pagesN}</span><button class="ib sm" type="button" aria-label="Nächste Seite" disabled=${pg >= pagesN - 1} onClick=${() => setPg(pg + 1)}>›</button></div>`}
