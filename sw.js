@@ -1,5 +1,5 @@
 /* Offline-Fähigkeit der Tool-Apps. Nur eigene Dateien, nichts Fremdes, nichts wird gesendet. */
-const V = 'sw-apps-v24';
+const V = 'sw-apps-v25';
 /* Große, unveränderliche Dateien (KI-Modell, Texterkennung, Bibliotheken) liegen in einem eigenen Cache. Er bleibt bei neuen Versionen stehen und wird nie im Hintergrund neu geladen. Ändert sich eine dieser Dateien, die Nummer hochzählen. */
 const LIB = 'sw-lib-v1';
 const LIBCORE = ['tools/lib/pdf-lib.min.js'];

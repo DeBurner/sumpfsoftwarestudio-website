@@ -54,10 +54,11 @@ function useWide() {
 }
 
 const NAV = [
-  ['Startseite','../index.html'], ['QR-Code','qr-code.html'], ['Rechnung','rechnungsgenerator.html'],
-  ['Bild-Kompressor','bild-kompressor.html'], ['PDF-Werkzeug','pdf-werkzeug.html'], ['PDF bearbeiten','pdf-bearbeiten.html'], ['Text aus Bild','text-erkennen.html'], ['Dokument-Scanner','dokument-scanner.html'], ['Video-Werkzeug','video-werkzeug.html'], ['HEIC zu JPG','heic-zu-jpg.html'], ['Bild und PDF','bild-pdf.html'],
-  ['Passwort','passwort-generator.html'], ['Wort-Zähler','wort-zaehler.html'], ['Einheiten','einheiten-umrechner.html'],
-  ['Datum und Alter','datumsrechner.html'], ['Prozent','prozent-rechner.html'], ['JSON','json-formatter.html']
+  ['Startseite','../index.html'],
+  ['QR-Code','qr-code.html'], ['Rechnung','rechnungsgenerator.html'], ['Passwort','passwort-generator.html'], ['JSON','json-formatter.html'],
+  ['PDF-Werkzeug','pdf-werkzeug.html'], ['PDF bearbeiten','pdf-bearbeiten.html'], ['Dokument-Scanner','dokument-scanner.html'], ['Text aus Bild','text-erkennen.html'],
+  ['Bild-Kompressor','bild-kompressor.html'], ['HEIC zu JPG','heic-zu-jpg.html'], ['Bild und PDF','bild-pdf.html'], ['Video-Werkzeug','video-werkzeug.html'],
+  ['Einheiten','einheiten-umrechner.html'], ['Datum und Alter','datumsrechner.html'], ['Prozent','prozent-rechner.html'], ['Wort-Zähler','wort-zaehler.html']
 ];
 export function reportHref(tool) {
   const L = ['Hallo,','','ich habe auf '+tool+' einen Fehler gefunden.','','Was ist passiert?','(bitte hier beschreiben)','','Was hast du erwartet?','','',
