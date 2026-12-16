@@ -18,7 +18,7 @@ const measure = (a) => {
   return Math.max(...String(a.text).split('\n').map(l => mctx.measureText(l).width), a.size);
 };
 const bbox = a => {
-  if (a.t === 'text') return {x: a.x, y: a.y, w: measure(a), h: String(a.text).split('\n').length * a.size * E.LEAD};
+  if (a.t === 'text') return {x: a.x, y: a.y, w: a.text ? measure(a) : a.size * 2.4, h: String(a.text).split('\n').length * a.size * E.LEAD};
   if (a.t === 'ink') { const xs = a.pts.map(p => p[0]), ys = a.pts.map(p => p[1]), m = a.w / 2, x = Math.min(...xs) - m, y = Math.min(...ys) - m; return {x, y, w: Math.max(...xs) + m - x, h: Math.max(...ys) + m - y}; }
   if (a.t === 'line') { const x = Math.min(a.x1, a.x2), y = Math.min(a.y1, a.y2); return {x, y, w: Math.abs(a.x2 - a.x1), h: Math.abs(a.y2 - a.y1)}; }
   return {x: a.x, y: a.y, w: a.w, h: a.h};
@@ -38,6 +38,7 @@ const arrowHead = a => {
 function Shape({a, sel, k = 1}) {
   const id = a.id, T = 28 * k, hit = {'data-id': id}, col = a.color;
   if (a.t === 'text') {
+    if (!a.text) { const b = bbox(a); return html`<g ...${hit}><rect x=${b.x - 10 * k} y=${b.y - 10 * k} width=${b.w * 2.4 + 20 * k} height=${b.h + 20 * k} fill="transparent"/><text x=${a.x} y=${a.y + a.size * E.ASC} font-size=${a.size} font-family=${FAM[a.font || 'sans']} fill="#8a8a8a">Text …</text></g>`; }
     const lines = String(a.text).split('\n'), b = bbox(a);
     return html`<g ...${hit}><rect x=${b.x - 10 * k} y=${b.y - 10 * k} width=${b.w + 20 * k} height=${b.h + 20 * k} fill="transparent"/>${lines.map((l, i) => html`<text x=${a.x} y=${a.y + a.size * E.ASC + i * a.size * E.LEAD} font-size=${a.size} font-family=${FAM[a.font || 'sans']} font-weight=${a.bold ? 'bold' : 'normal'} fill=${col} style="white-space:pre">${l}</text>`)}</g>`;
   }
@@ -60,7 +61,7 @@ function App() {
   const [adv, setAdv] = useState(() => rd(MKEY) === 'advanced');
   const [tab, setTab] = useState('text'), [tool, setTool] = useState('text');
   const [file, setFile] = useState(null), [pg, setPg] = useState(0), [dim, setDim] = useState({w: 595, h: 842}), [zoom, setZoom] = useState(1), [fitw, setFitw] = useState(() => !matchMedia('(min-width:900px)').matches), [size, setSize] = useState(0);
-  const [hs, setHs] = useState({stack: [[]], i: 0}), [sel, setSel] = useState(null), [live, setLive] = useState(null), [draft, setDraft] = useState(null);
+  const [hs, setHs] = useState({stack: [[]], i: 0}), [sel, setSel] = useState(null), [live, setLive] = useState(null), [draft, setDraft] = useState(null), [edit, setEdit] = useState(null);
   const [txt, setTxt] = useState(''), [fs, setFs] = useState('16'), [tc, setTc] = useState(TXT[0]), [font, setFont] = useState('sans'), [bold, setBold] = useState(false);
   const [pc, setPc] = useState(INK[0]), [pw, setPw] = useState(3), [shape, setShape] = useState('free'), [hand, setHand] = useState(false);
   const [hc, setHc] = useState(HL[0]), [mm, setMm] = useState('hl');
@@ -68,7 +69,7 @@ function App() {
   const [fields, setFields] = useState([]), [fv, setFv] = useState({});
   const [busy, setBusy] = useState(false), [over, setOver] = useState(false);
   const [msg, say] = useToast();
-  const pdfRef = useRef(null), cvRef = useRef(), svgRef = useRef(), workRef = useRef(), fileRef = useRef(), padRef = useRef(), taskRef = useRef(null);
+  const pdfRef = useRef(null), cvRef = useRef(), svgRef = useRef(), workRef = useRef(), fileRef = useRef(), padRef = useRef(), taskRef = useRef(null), edRef = useRef();
   const uid = useRef(1), drag = useRef(null), stroke = useRef(null), pad = useRef({down: false, any: false}), fid = useRef(0);
 
   const closeSheet = () => setTab(matchMedia('(min-width:900px)').matches ? tool : null);
@@ -81,9 +82,31 @@ function App() {
   /* Verlauf (Rückgängig und Wiederholen) */
   const commit = l => setHs(h => ({stack: [...h.stack.slice(Math.max(0, h.i - MAXHIST + 2), h.i + 1), l], i: Math.min(h.i, MAXHIST - 2) + 1}));
   const patch = (id, props) => setHs(h => { const s = h.stack.slice(); s[h.i] = s[h.i].map(a => a.id === id ? {...a, ...props} : a); return {...h, stack: s}; });
-  const undo = () => { setHs(h => ({...h, i: Math.max(0, h.i - 1)})); setSel(null); };
-  const redo = () => { setHs(h => ({...h, i: Math.min(h.stack.length - 1, h.i + 1)})); setSel(null); };
-  const remove = id => { commit(ann.filter(a => a.id !== id)); setSel(null); };
+  const undo = () => { setHs(h => ({...h, i: Math.max(0, h.i - 1)})); setSel(null); setEdit(null); };
+  const redo = () => { setHs(h => ({...h, i: Math.min(h.stack.length - 1, h.i + 1)})); setSel(null); setEdit(null); };
+  const remove = id => { commit(ann.filter(a => a.id !== id)); setSel(null); setEdit(null); };
+  /* Text direkt an der Stelle schreiben: Eingabefeld unter der Seite, die Seite bleibt sichtbar */
+  const openEdit = id => { setSel(id); setEdit(id); };
+  const finishEdit = () => {
+    const a = ann.find(z => z.id === edit); setEdit(null); setSel(null);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (a && a.t === 'text' && !String(a.text).trim()) commit(ann.filter(z => z.id !== a.id));
+  };
+  const reveal = id => {
+    const w = workRef.current, el = svgRef.current && svgRef.current.querySelector('[data-id="' + id + '"]'); if (!w || !el) return;
+    const r = el.getBoundingClientRect(), wb = w.getBoundingClientRect();
+    if (r.top < wb.top + 8 || r.bottom > wb.bottom - 8) w.scrollTop += r.top - wb.top - Math.min(wb.height * 0.25, 60);
+    if (r.left < wb.left || r.right > wb.right) w.scrollLeft += r.left - wb.left - 16;
+  };
+  useEffect(() => {
+    if (edit == null) return;
+    const t = edRef.current; if (t && document.activeElement !== t) { t.focus({preventScroll: true}); const n = t.value.length; try { t.setSelectionRange(n, n); } catch (e) {} }
+    const id = edit, f = () => setTimeout(() => reveal(id), 60), vv = window.visualViewport;
+    const t1 = setTimeout(() => reveal(id), 80), t2 = setTimeout(() => reveal(id), 450);
+    if (vv) vv.addEventListener('resize', f);
+    return () => { clearTimeout(t1); clearTimeout(t2); if (vv) vv.removeEventListener('resize', f); };
+  }, [edit]);
+  useEffect(() => { if (edit != null && !ann.some(a => a.id === edit)) setEdit(null); });
   useEffect(() => {
     const k = e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
@@ -146,14 +169,15 @@ function App() {
   const pt = e => { const r = svgRef.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * dim.w, (e.clientY - r.top) / r.height * dim.h]; };
   const place = (x, y) => {
     if (tool === 'text') {
-      const size2 = +fs, text = txt.trim() ? txt : 'Text', a = {id: uid.current++, p: pg, t: 'text', x: Math.max(0, x), y: Math.max(0, y - size2 * 0.6), size: size2, color: tc, font, bold, text};
-      commit([...ann, a]); setSel(a.id); if (!txt.trim()) setTxt('Text'); afterPlace();
+      const size2 = +fs, text = txt.trim() ? txt : '', a = {id: uid.current++, p: pg, t: 'text', x: Math.max(0, x), y: Math.max(0, y - size2 * 0.6), size: size2, color: tc, font, bold, text};
+      commit([...ann, a]); setTxt(''); afterPlace(); openEdit(a.id);
     } else if (tool === 'sign' && sigData) placeSig(x, y);
   };
   const down = e => {
     if (!file) return;
     const [x, y] = pt(e), el = e.target.closest && e.target.closest('[data-id]');
     const grab = id => { const a = ann.find(z => z.id === id); if (!a) return false; e.preventDefault(); setSel(id); drag.current = {id, x, y, a, moved: false}; svgRef.current.setPointerCapture(e.pointerId); return true; };
+    if (edit != null && !(el && +el.getAttribute('data-id') === edit)) { finishEdit(); return; }
     if (el && +el.getAttribute('data-id') === sel && grab(sel)) return;
     if (drawing) {
       e.preventDefault(); svgRef.current.setPointerCapture(e.pointerId);
@@ -186,7 +210,9 @@ function App() {
   const up = e => {
     if (drag.current) {
       const d = drag.current; drag.current = null;
-      if (d.moved && live && e.type !== 'pointercancel') { commit(live); } setLive(null); return;
+      if (d.moved && live && e.type !== 'pointercancel') { commit(live); } setLive(null);
+      if (!d.moved && e.type !== 'pointercancel' && d.a.t === 'text' && edit !== d.id) openEdit(d.id);
+      return;
     }
     const s = stroke.current; if (!s) return; stroke.current = null;
     const d = draft; setDraft(null); if (!d) return;
@@ -230,6 +256,7 @@ function App() {
   async function doSave() {
     if (busy || !file) return; setBusy(true); say('Wird gespeichert …', true);
     try {
+      const ann = hs.stack[hs.i].filter(a => !(a.t === 'text' && !String(a.text).trim()));
       const bad = await E.checkText(ann); if (bad) throw new Error(bad);
       const reds = ann.filter(a => a.t === 'redact'), flat = {};
       for (const p of [...new Set(reds.map(a => a.p))]) flat[p] = await flatten(p, reds.filter(a => a.p === p));
@@ -242,8 +269,8 @@ function App() {
   }
 
   /* Tabs */
-  const pickTab = t => { if (t) { setTool(t === 'page' ? tool : t); } setTab(t); say(''); };
-  const hasWork = ann.length > 0 || fields.some(f => fv[f.name] !== f.value);
+  const pickTab = t => { if (edit != null) finishEdit(); if (t) { setTool(t === 'page' ? tool : t); } setTab(t); say(''); };
+  const hasWork = ann.some(a => !(a.t === 'text' && !String(a.text).trim())) || fields.some(f => fv[f.name] !== f.value);
   const tools = [{id: 'text', label: 'Text', icon: 'type'}, {id: 'pen', label: 'Stift', icon: 'sliders'}, {id: 'mark', label: 'Marker', icon: 'palette'}, {id: 'sign', label: 'Name', icon: 'user'}, {id: 'page', label: 'Seite', icon: 'doc'}];
   const txtVal = selA && selA.t === 'text' ? selA.text : txt;
   const onTxt = v => { if (selA && selA.t === 'text') patch(selA.id, {text: v}); else setTxt(v); };
@@ -253,13 +280,13 @@ function App() {
   const here = ann.filter(a => a.p === pg).length;
 
   const panels = {
-    text: html`<div><${Area} label="Text" v=${txtVal} set=${onTxt} rows="3" placeholder="Schreib hier, dann tippst du auf die Seite" style="min-height:70px"/>
+    text: html`<div><${Area} label="Text" v=${txtVal} set=${onTxt} rows="3" placeholder="Oder tippe auf die Seite und schreib dort" style="min-height:70px"/>
       <${Swatch} label="Farbe" v=${selA && selA.t === 'text' ? selA.color : tc} set=${styleT('color', setTc)} presets=${TXT}/>
       <${Pick} label="Größe" v=${selA && selA.t === 'text' ? String(selA.size) : fs} set=${styleT('size', setFs)} opts=${['10', '12', '14', '16', '20', '24', '32', '48'].map(x => [x, x + ' pt'])}/>
       ${adv && html`<${Seg} label="Schrift" v=${selA && selA.t === 'text' ? selA.font || 'sans' : font} set=${styleT('font', setFont)} opts=${[['sans', 'Sans'], ['serif', 'Serif'], ['mono', 'Mono']]}/>
         <${Toggle} label="Fett" v=${selA && selA.t === 'text' ? !!selA.bold : bold} set=${styleT('bold', setBold)}/>`}
       <button class="btn alt sm" type="button" style="margin:0 0 12px" disabled=${!file} onClick=${() => { if (document.activeElement) document.activeElement.blur(); closeSheet(); if (!selA) say('Tippe auf die Stelle, wo der Text hin soll.', true); }}><${Icon} n="check"/>${selA && selA.t === 'text' ? 'Fertig' : 'Zur Seite'}</button>
-      <p class="hint">Tippe auf die Seite, um den Text zu setzen. Danach schließen sich die Optionen, und du siehst die Seite groß. Einen gesetzten Text verschiebst du, indem du ihn mit dem Finger ziehst. Zum Ändern tippst du ihn an und öffnest dann wieder „Text“, um ihn zu ändern.</p>${delBtn}</div>`,
+      <p class="hint">Tippe auf die Stelle der Seite, wo der Text hin soll, und schreib im Feld unter der Seite. Die Seite bleibt dabei sichtbar. Ziehen verschiebt einen Text, kurz antippen ändert oder löscht ihn.</p>${delBtn}</div>`,
     pen: html`<div><${Swatch} label="Farbe" v=${pc} set=${setPc} presets=${INK}/>
       <${Range} label="Dicke" v=${pw} set=${setPw} min=${1} max=${12} unit=" pt"/>
       ${adv && html`<${Seg} label="Form" v=${shape} set=${setShape} opts=${[['free', 'Frei'], ['line', 'Linie'], ['arrow', 'Pfeil'], ['rect', 'Rahmen']]}/>`}
@@ -302,10 +329,17 @@ function App() {
             ${sb && html`<rect data-id=${sel} class="pesel" x=${sb.x - 3} y=${sb.y - 3} width=${sb.w + 6} height=${sb.h + 6} fill="transparent" stroke="#2a6df4" stroke-width="1.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="all"/>`}
           </svg></div>`}</div>
     <div>
-      ${file && html`<div class="pnav"><button class="ib sm" type="button" aria-label="Vorherige Seite" disabled=${pg === 0} onClick=${() => { setPg(pg - 1); setSel(null); }}>‹</button>
+      ${file && edit != null && selA && html`<div class="peed">
+        <textarea ref=${edRef} rows=${Math.min(3, String(selA.text).split('\n').length)} value=${selA.text} placeholder="Text schreiben" aria-label="Text" onInput=${e => patch(selA.id, {text: e.target.value})}/>
+        <button class="ib" type="button" aria-label="Text löschen" onClick=${() => remove(selA.id)}><${Icon} n="trash"/></button>
+        <button class="btn sm" type="button" onClick=${finishEdit}><${Icon} n="check"/>Fertig</button></div>`}
+      ${file && edit == null && sb && html`<div class="pnav pesbar"><button class="btn alt sm" type="button" onClick=${() => remove(selA.id)}><${Icon} n="trash"/>Löschen</button>
+        ${selA.t === 'text' && html`<button class="btn alt sm" type="button" onClick=${() => openEdit(selA.id)}><${Icon} n="type"/>Ändern</button>`}
+        <button class="btn sm" type="button" onClick=${() => setSel(null)}><${Icon} n="check"/>Fertig</button></div>`}
+      ${file && edit == null && !sb && html`<div class="pnav"><button class="ib sm" type="button" aria-label="Vorherige Seite" disabled=${pg === 0} onClick=${() => { setPg(pg - 1); setSel(null); }}>‹</button>
         <span>Seite ${pg + 1} von ${file.n}</span><button class="ib sm" type="button" aria-label="Nächste Seite" disabled=${pg >= file.n - 1} onClick=${() => { setPg(pg + 1); setSel(null); }}>›</button>
         <button class="btn alt sm pfit" type="button" aria-pressed=${fitw} onClick=${() => { setFitw(!fitw); if (workRef.current) workRef.current.scrollTop = 0; }}>${fitw ? 'Ganze Seite' : 'Breite'}</button></div>`}
-      <div class="row2">
+      <div class="row2" hidden=${edit != null}>
         <button class="ib" type="button" aria-label="Rückgängig" disabled=${hs.i === 0} onClick=${undo}><${Icon} n="undo"/></button>
         <button class="ib" type="button" aria-label="Wiederholen" disabled=${hs.i >= hs.stack.length - 1} onClick=${redo} style="transform:scaleX(-1)"><${Icon} n="undo"/></button>
         ${file ? html`<button class="btn" type="button" disabled=${busy || !hasWork} onClick=${doSave}><${Icon} n="download"/>${busy ? 'Einen Moment …' : 'Speichern'}</button>`
