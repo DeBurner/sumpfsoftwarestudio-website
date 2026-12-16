@@ -228,3 +228,13 @@ noscript p{padding:24px}
 .jstat.ok{background:#e6f1ea;border-color:#b6d3c2;color:var(--moss-d)}
 .jstat.bad{background:#fdecea;border-color:#e3a5a0;color:#8c1d18}
 @media(max-width:400px){.g2.dates{grid-template-columns:minmax(0,1fr)}}
+
+/* PDF bearbeiten */
+.work{display:grid;justify-items:start;align-items:start;container-type:size}
+.pvwrap{width:calc(min(100cqw - 12px,(100cqh - 12px) * var(--ar)) * var(--z));position:relative;background:#fff;border:1px solid var(--line);margin:0 auto;max-width:none;flex:none}
+.pvwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pvwrap svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none;overflow:hidden}
+.pvwrap.draw svg{touch-action:none;cursor:crosshair}
+.pnav{display:flex;align-items:center;justify-content:center;gap:8px;font:500 .85rem 'DM Mono',monospace;margin-bottom:6px}
+.sigpad{width:100%;height:auto;aspect-ratio:600/220;background:#fff;border:1px dashed #bdb7a2;border-radius:14px;touch-action:none;display:block}
+.hint a{color:var(--moss-d)}
