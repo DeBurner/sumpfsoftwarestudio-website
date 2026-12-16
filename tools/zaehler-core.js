@@ -36,7 +36,45 @@
     w.forEach(function (x) { if (Array.from(x).length < (opts.min || 3)) return; if (opts.noStop !== false && STOP.indexOf(x) >= 0) return; if (/^\d+$/.test(x)) return; m[x] = (m[x] || 0) + 1; });
     return Object.keys(m).map(function (k) { return {word: k, n: m[k], pct: n ? m[k] / n * 100 : 0}; }).sort(function (a, b) { return b.n - a.n || a.word.localeCompare(b.word, 'de'); });
   }
-  var API = {stats: stats, dur: dur, density: density, words: words};
+  /* Silben grob nach Vokalgruppen (deutsch). Reicht für eine Lesbarkeits-Schätzung. */
+  function syl(w) { var m = w.toLowerCase().match(/[aeiouyäöü]+/g); return Math.max(1, m ? m.length : 1); }
+  /* Lesbarkeit nach Flesch (Amstad, deutsch): 180 - Wörter pro Satz - 58,5 * Silben pro Wort */
+  function readability(t) {
+    var w = words(String(t || '')), sn = sentences(String(t || ''));
+    if (w.length < 10 || !sn) return null;
+    var sy = w.reduce(function (a, x) { return a + syl(x); }, 0), asl = w.length / sn, asw = sy / w.length;
+    var score = Math.max(0, Math.min(100, 180 - asl - 58.5 * asw));
+    var label = score >= 80 ? 'sehr leicht' : score >= 70 ? 'leicht' : score >= 60 ? 'ziemlich leicht' : score >= 50 ? 'mittel' : score >= 30 ? 'schwer' : 'sehr schwer';
+    return {score: score, label: label, asl: asl, asw: asw};
+  }
+  function upFirst(s) { return s.replace(/(^|[.!?…]["'”“)»]*\s+|\n\s*)(\p{Ll})/gu, function (m, a, b) { return a + b.toUpperCase(); }); }
+  /* Text umformen. kind: upper lower sentence words spaces blanklines oneline sort unique number reverse */
+  function transform(t, kind, opts) {
+    t = String(t || '').replace(/\r\n?/g, '\n'); opts = opts || {};
+    var ls;
+    switch (kind) {
+      case 'upper': return t.toLocaleUpperCase('de');
+      case 'lower': return t.toLocaleLowerCase('de');
+      case 'sentence': return upFirst(t);
+      case 'words': return t.replace(/(^|[\s(„"'-])(\p{L})/gu, function (m, a, b) { return a + b.toLocaleUpperCase('de'); });
+      case 'spaces': return t.split('\n').map(function (l) { return l.replace(/[ \t\u00a0]+/g, ' ').trim(); }).join('\n');
+      case 'blanklines': return t.split('\n').filter(function (l) { return /\S/.test(l); }).join('\n');
+      case 'oneline': return t.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join(' ');
+      case 'sort': ls = t.split('\n'); return ls.sort(function (a, b) { return a.localeCompare(b, 'de', {sensitivity: 'base', numeric: true}); }).join('\n');
+      case 'unique': ls = t.split('\n'); var seen = {}; return ls.filter(function (l) { var k = l.trim().toLowerCase(); if (!k) return true; if (seen[k]) return false; return seen[k] = true; }).join('\n');
+      case 'number': ls = t.split('\n'); var n = 0; return ls.map(function (l) { return /\S/.test(l) ? ++n + '. ' + l : l; }).join('\n');
+      case 'reverse': return Array.from(t).reverse().join('');
+      case 'replace':
+        if (!opts.find) return t;
+        var f = opts.find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return t.replace(new RegExp(f, opts.ci ? 'giu' : 'gu'), function () { return opts.repl || ''; });
+    }
+    return t;
+  }
+  function countMatches(t, find, ci) {
+    if (!find) return 0; var f = find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); var m = String(t).match(new RegExp(f, ci ? 'giu' : 'gu')); return m ? m.length : 0;
+  }
+  var API = {transform: transform, readability: readability, countMatches: countMatches, stats: stats, dur: dur, density: density, words: words};
   root.COUNT = API;
   if (typeof module !== 'undefined') module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
