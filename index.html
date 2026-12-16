@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sumpfsoftwarestudio: Kostenlose Web-Tools für alle</title>
-<meta name="description" content="QR-Codes, Rechnungen, PDFs und Bilder bearbeiten, direkt im Browser. Gratis, ohne Konto, ohne Anzeigen, ohne Tracking.">
+<title>Sumpfsoftwarestudio: Kostenlose Tools ohne Anmeldung, Upload und Werbung</title>
+<meta name="description" content="PDF zusammenfügen, Bilder verkleinern, HEIC in JPG, QR-Code erstellen, Rechnung schreiben, Dokument scannen: gratis, ohne Anmeldung, ohne Upload, ohne Wasserzeichen, ohne Werbung. Alles lokal im Browser.">
+<link rel="canonical" href="https://sumpfsoftwarestudio.de/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Sumpfsoftwarestudio","alternateName":["Sumpfsoftwarestudio.de","Sumpf Software Studio"],"url":"https://sumpfsoftwarestudio.de/","inLanguage":"de","description":"Kostenlose Web-Tools im Browser: QR-Codes, Rechnungen, PDFs und Bilder. Ohne Konto, ohne Werbung, ohne Tracking.","publisher":{"@type":"Person","name":"Sebastian Buhl","address":{"@type":"PostalAddress","addressLocality":"Wiesbaden","addressCountry":"DE"}}}</script>
 <meta property="og:type" content="website">
-<meta property="og:title" content="Sumpfsoftwarestudio: Kostenlose Web-Tools für alle">
-<meta property="og:description" content="Sechzehn Werkzeuge, die in deinem Browser laufen. Ohne Konto, ohne Anzeigen, ohne Tracking.">
+<meta property="og:title" content="Sumpfsoftwarestudio: Kostenlose Tools ohne Anmeldung, Upload und Werbung">
+<meta property="og:description" content="PDF zusammenfügen, Bilder verkleinern, HEIC in JPG, QR-Code erstellen, Rechnung schreiben, Dokument scannen: gratis, ohne Anmeldung, ohne Upload, ohne Wasserzeichen, ohne Werbung. Alles lokal im Browser.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/brand/favicon-64.png" type="image/png">
@@ -23,6 +25,7 @@
 <link rel="stylesheet" href="assets/layout/layout.css">
 <link rel="stylesheet" href="assets/icons/icon.css">
 <style>html{scrollbar-gutter:stable}
+.task-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 24px}.task-list a{display:flex;align-items:center;min-height:44px;color:var(--p-accent);text-decoration:none;border-bottom:1px solid #d9d0c1}.task-list a:hover{text-decoration:underline}
 :root {
   --p-bg: #efe9e0; --p-surface: #e2d9cb; --p-ink: #22261f; --p-muted: #5a5c53;
   --p-accent: #2e5b44; --p-accent-ink: #ffffff; --p-action: #2e5b44; --p-action-ink: #ffffff;
@@ -260,6 +263,13 @@ footer.closing{padding-top:36px!important;padding-bottom:8px!important;border-to
         <a class="app-tile" href="tools/prozent-rechner.html"><span class="app-tile__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><strong>Prozent</strong><span class="app-tile__d">Rabatt, Aufschlag, MwSt.</span></a>
         <a class="app-tile" href="tools/wort-zaehler.html"><span class="app-tile__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6V4h16v2M12 4v16M9 20h6"/></svg></span><strong>Zähler</strong><span class="app-tile__d">Wörter, Zeichen, Lesezeit.</span></a>
       </div>
+    </div>
+  </section>
+
+  <section class="section ground-base" id="aufgaben" aria-labelledby="aufgaben-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="aufgaben-h">Was möchtest du erledigen? <span class="muted">Ohne Anmeldung, ohne Upload, ohne Wasserzeichen.</span></h2></div>
+      <ul class="task-list"><li><a href="pdf-zusammenfuegen.html">PDFs zusammenfügen</a></li><li><a href="pdf-verkleinern.html">PDF verkleinern</a></li><li><a href="pdf-seiten-loeschen.html">PDF-Seiten löschen</a></li><li><a href="pdf-unterschreiben.html">PDF ausfüllen</a></li><li><a href="bild-verkleinern.html">Bilder verkleinern</a></li><li><a href="heic-in-jpg.html">HEIC in JPG umwandeln</a></li><li><a href="bild-zu-pdf.html">Bilder in PDF umwandeln und PDF in Bilder</a></li><li><a href="qr-code-erstellen.html">QR-Code erstellen</a></li><li><a href="rechnung-erstellen.html">Rechnung schreiben und als PDF speichern</a></li><li><a href="dokument-scannen.html">Dokumente mit dem Handy scannen und als PDF speichern</a></li><li><a href="text-aus-bild.html">Text aus Foto</a></li><li><a href="video-kuerzen.html">Video kürzen</a></li><li><a href="passwort-generator.html">Sicheres Passwort erstellen</a></li><li><a href="prozent-rechnen.html">Prozente</a></li><li><a href="datum-rechnen.html">Tage zwischen Daten</a></li><li><a href="einheiten-umrechnen.html">Einheiten umrechnen: Länge</a></li><li><a href="woerter-zaehlen.html">Wörter und Zeichen zählen</a></li><li><a href="json-formatieren.html">JSON formatieren</a></li></ul>
     </div>
   </section>
 
