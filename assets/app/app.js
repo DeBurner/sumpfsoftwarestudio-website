@@ -88,6 +88,19 @@ function Menu({tool, current, onClose}) {
 }
 
 /* tabs: [{id,label,icon}], panels: {id: vnode}, tab: gewählt oder null (zu) */
+/* Bildschirmtastatur erkennen: sichtbare Höhe deutlich kleiner als sonst und ein Textfeld hat den Fokus.
+   Dann bekommt <html> die Klasse "kb", und das CSS blendet aus, was beim Tippen nur im Weg ist. */
+(function watchKeyboard() {
+  const vv = window.visualViewport; if (!vv) return; let maxH = vv.height, lastW = vv.width;
+  const isText = a => a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(range|checkbox|radio|color|file|button|submit|reset)$/.test(a.type)) || a.isContentEditable);
+  const up = () => {
+    if (Math.abs(vv.width - lastW) > 40) { lastW = vv.width; maxH = vv.height; }
+    maxH = Math.max(maxH, vv.height);
+    document.documentElement.classList.toggle('kb', isText(document.activeElement) && vv.height < maxH * 0.8);
+  };
+  vv.addEventListener('resize', up); addEventListener('focusin', () => setTimeout(up, 350)); addEventListener('focusout', () => setTimeout(up, 120));
+})();
+
 export function Shell({title, current, back = '../index.html#tools', bar, stage, tabs, panels, tab, setTab, full, onBack}) {
   const wide = useWide();
   const [menu, setMenu] = useState(false);

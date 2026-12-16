@@ -59,7 +59,7 @@ function Shape({a, sel}) {
 function App() {
   const [adv, setAdv] = useState(() => rd(MKEY) === 'advanced');
   const [tab, setTab] = useState('text'), [tool, setTool] = useState('text');
-  const [file, setFile] = useState(null), [pg, setPg] = useState(0), [dim, setDim] = useState({w: 595, h: 842}), [zoom, setZoom] = useState(1), [size, setSize] = useState(0);
+  const [file, setFile] = useState(null), [pg, setPg] = useState(0), [dim, setDim] = useState({w: 595, h: 842}), [zoom, setZoom] = useState(1), [fitw, setFitw] = useState(() => !matchMedia('(min-width:900px)').matches), [size, setSize] = useState(0);
   const [hs, setHs] = useState({stack: [[]], i: 0}), [sel, setSel] = useState(null), [live, setLive] = useState(null), [draft, setDraft] = useState(null);
   const [txt, setTxt] = useState(''), [fs, setFs] = useState('16'), [tc, setTc] = useState(TXT[0]), [font, setFont] = useState('sans'), [bold, setBold] = useState(false);
   const [pc, setPc] = useState(INK[0]), [pw, setPw] = useState(3), [shape, setShape] = useState('free'), [hand, setHand] = useState(false);
@@ -72,6 +72,8 @@ function App() {
   const uid = useRef(1), drag = useRef(null), stroke = useRef(null), pad = useRef({down: false, any: false}), fid = useRef(0);
 
   const closeSheet = () => setTab(matchMedia('(min-width:900px)').matches ? tool : null);
+  /* Handy: nach dem Setzen auf der Seite die Optionen schließen, damit die Seite groß zu sehen ist */
+  const afterPlace = () => { if (!matchMedia('(min-width:900px)').matches) setTab(null); };
   const list = live || hs.stack[hs.i], ann = hs.stack[hs.i];
   const selA = sel != null ? list.find(a => a.id === sel) : null;
   useEffect(() => { wr(MKEY, adv ? 'advanced' : 'simple'); }, [adv]);
@@ -138,7 +140,7 @@ function App() {
   const place = (x, y) => {
     if (tool === 'text') {
       const size2 = +fs, text = txt.trim() ? txt : 'Text', a = {id: uid.current++, p: pg, t: 'text', x: Math.max(0, x), y: Math.max(0, y - size2 * 0.6), size: size2, color: tc, font, bold, text};
-      commit([...ann, a]); setSel(a.id); if (!txt.trim()) setTxt('Text');
+      commit([...ann, a]); setSel(a.id); if (!txt.trim()) setTxt('Text'); afterPlace();
     } else if (tool === 'sign' && sigData) placeSig(x, y);
   };
   const down = e => {
@@ -181,7 +183,7 @@ function App() {
     const d = draft; setDraft(null); if (!d) return;
     const tiny = d.t === 'ink' ? false : d.t === 'line' ? Math.hypot(d.x2 - d.x1, d.y2 - d.y1) < 4 : d.w < 4 || d.h < 4;
     if (tiny) return;
-    const a = {...d, id: uid.current++}; commit([...ann, a]); setSel(a.id);
+    const a = {...d, id: uid.current++}; commit([...ann, a]); setSel(a.id); afterPlace();
     if (a.t === 'redact') say('Schwärzen: Beim Speichern wird diese Seite zu einem Bild, damit der Text darunter weg ist.', true);
   };
 
@@ -203,7 +205,7 @@ function App() {
   const placeSig = (x, y, urlArg) => {
     const url = urlArg || sigData, im = new Image();
     im.onload = () => { const w = sigW, h = w * im.height / im.width, a = {id: uid.current++, p: pg, t: 'img', x: Math.max(0, x === undefined ? dim.w / 2 - w / 2 : x - w / 2), y: Math.max(0, y === undefined ? dim.h * 0.7 : y - h / 2), w, h, url, png: Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0))};
-      setHs(hh => { const l = [...hh.stack[hh.i], a]; return {stack: [...hh.stack.slice(0, hh.i + 1), l], i: hh.i + 1}; }); setSel(a.id); };
+      setHs(hh => { const l = [...hh.stack[hh.i], a]; return {stack: [...hh.stack.slice(0, hh.i + 1), l], i: hh.i + 1}; }); setSel(a.id); afterPlace(); };
     im.src = url;
   };
 
@@ -243,11 +245,12 @@ function App() {
 
   const panels = {
     text: html`<div><${Area} label="Text" v=${txtVal} set=${onTxt} rows="3" placeholder="Schreib hier, dann tippst du auf die Seite" style="min-height:70px"/>
-      <div class="g2"><${Pick} label="Größe" v=${selA && selA.t === 'text' ? String(selA.size) : fs} set=${styleT('size', setFs)} opts=${['10', '12', '14', '16', '20', '24', '32', '48'].map(x => [x, x + ' pt'])}/>
-        <${Swatch} label="Farbe" v=${selA && selA.t === 'text' ? selA.color : tc} set=${styleT('color', setTc)} presets=${TXT}/></div>
+      <${Swatch} label="Farbe" v=${selA && selA.t === 'text' ? selA.color : tc} set=${styleT('color', setTc)} presets=${TXT}/>
+      <${Pick} label="Größe" v=${selA && selA.t === 'text' ? String(selA.size) : fs} set=${styleT('size', setFs)} opts=${['10', '12', '14', '16', '20', '24', '32', '48'].map(x => [x, x + ' pt'])}/>
       ${adv && html`<${Seg} label="Schrift" v=${selA && selA.t === 'text' ? selA.font || 'sans' : font} set=${styleT('font', setFont)} opts=${[['sans', 'Sans'], ['serif', 'Serif'], ['mono', 'Mono']]}/>
         <${Toggle} label="Fett" v=${selA && selA.t === 'text' ? !!selA.bold : bold} set=${styleT('bold', setBold)}/>`}
-      <p class="hint">Tippe auf die Seite, um den Text zu setzen. Tippe einen gesetzten Text an, um ihn zu ändern oder zu verschieben.</p>${delBtn}</div>`,
+      <button class="btn alt sm" type="button" style="margin:0 0 12px" disabled=${!file} onClick=${() => { if (document.activeElement) document.activeElement.blur(); closeSheet(); if (!selA) say('Tippe auf die Stelle, wo der Text hin soll.', true); }}><${Icon} n="check"/>${selA && selA.t === 'text' ? 'Fertig' : 'Zur Seite'}</button>
+      <p class="hint">Tippe auf die Seite, um den Text zu setzen. Danach schließen sich die Optionen, und du siehst die Seite groß. Einen gesetzten Text tippst du an, um ihn zu verschieben, und öffnest dann wieder „Text“, um ihn zu ändern.</p>${delBtn}</div>`,
     pen: html`<div><${Swatch} label="Farbe" v=${pc} set=${setPc} presets=${INK}/>
       <${Range} label="Dicke" v=${pw} set=${setPw} min=${1} max=${12} unit=" pt"/>
       ${adv && html`<${Seg} label="Form" v=${shape} set=${setShape} opts=${[['free', 'Frei'], ['line', 'Linie'], ['arrow', 'Pfeil'], ['rect', 'Rahmen']]}/>`}
@@ -282,7 +285,7 @@ function App() {
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
     <div class="work pewrk" ref=${workRef}>${!file
       ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="doc"/><strong>PDF auswählen</strong><span>Tippen oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
-      : html`<div class="pvwrap ${drawing ? 'draw' : ''}" style=${'--ar:' + dim.w / dim.h + ';--z:' + zoom + ';aspect-ratio:' + dim.w + '/' + dim.h}>
+      : html`<div class="pvwrap ${drawing ? 'draw' : ''} ${fitw ? 'fitw' : ''}" style=${'--ar:' + dim.w / dim.h + ';--z:' + zoom + ';aspect-ratio:' + dim.w + '/' + dim.h}>
           <canvas ref=${cvRef}/>
           <svg ref=${svgRef} viewBox=${'0 0 ' + dim.w + ' ' + dim.h} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
             ${shown.map(a => html`<${Shape} key=${a.id} a=${a} sel=${a.id === sel}/>`)}
@@ -290,7 +293,8 @@ function App() {
           </svg></div>`}</div>
     <div>
       ${file && html`<div class="pnav"><button class="ib sm" type="button" aria-label="Vorherige Seite" disabled=${pg === 0} onClick=${() => { setPg(pg - 1); setSel(null); }}>‹</button>
-        <span>Seite ${pg + 1} von ${file.n}</span><button class="ib sm" type="button" aria-label="Nächste Seite" disabled=${pg >= file.n - 1} onClick=${() => { setPg(pg + 1); setSel(null); }}>›</button></div>`}
+        <span>Seite ${pg + 1} von ${file.n}</span><button class="ib sm" type="button" aria-label="Nächste Seite" disabled=${pg >= file.n - 1} onClick=${() => { setPg(pg + 1); setSel(null); }}>›</button>
+        <button class="btn alt sm pfit" type="button" aria-pressed=${fitw} onClick=${() => { setFitw(!fitw); if (workRef.current) workRef.current.scrollTop = 0; }}>${fitw ? 'Ganze Seite' : 'Breite'}</button></div>`}
       <div class="row2">
         <button class="ib" type="button" aria-label="Rückgängig" disabled=${hs.i === 0} onClick=${undo}><${Icon} n="undo"/></button>
         <button class="ib" type="button" aria-label="Wiederholen" disabled=${hs.i >= hs.stack.length - 1} onClick=${redo} style="transform:scaleX(-1)"><${Icon} n="undo"/></button>
