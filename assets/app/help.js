@@ -33,7 +33,7 @@ export const HELP = {
       ['Stempel', 'Setzt Seitenzahlen oder ein Wasserzeichen auf die Seiten.'],
       ['Info und Klein', '„Info“ zeigt und ändert, wer die PDF erstellt hat. „Klein“ macht die Datei kleiner.'],
     ],
-    tips: ['Gespeichert wird immer eine neue Datei, das Original bleibt unverändert.'],
+    tips: ['Gespeichert wird immer eine neue Datei, das Original bleibt unverändert.', 'Was du unter „Seiten“ drehst oder umordnest, gilt auch in „Stempel“, „Info“, „Klein“ und „Fügen“. „Zurücksetzen“ macht es rückgängig.'],
   },
   'pdf-bearbeiten.html': {
     intro: 'Hier schreibst, zeichnest und unterschreibst du in einer PDF.',
@@ -162,4 +162,4 @@ export const HELP = {
   },
 };
 
-export const HELP_ALL = ['Alles läuft auf deinem Gerät. Deine Dateien und Eingaben werden nicht hochgeladen.', 'Funktioniert etwas nicht? Im Menü ⋯ findest du „Fehler melden“.'];
+export const HELP_ALL = ['Alles läuft auf deinem Gerät. Deine Dateien und Eingaben werden nicht hochgeladen.', 'Geladene Dateien bleiben nur, solange diese Seite offen ist. Wenn du zurückgehst oder die Seite schließt, werden sie gelöscht. Dann kommt vorher eine Rückfrage.', 'Funktioniert etwas nicht? Im Menü ⋯ findest du „Fehler melden“.'];

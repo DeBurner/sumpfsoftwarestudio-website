@@ -114,22 +114,26 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [curId, setCurId] = useState(null);
-  const [sel, setSel] = useState(new Set());
-  const [rot, setRot] = useState([]);
-  const [rangeTxt, setRangeTxt] = useState('');
   const [mName, setMName] = useState('zusammengefuegt');
   const [chunk, setChunk] = useState('5');
   const [preset, setPreset] = useState('lossless');
   const [dpi, setDpi] = useState('130'), [q, setQ] = useState(70), [gray, setGray] = useState(false);
   const [prog, setProg] = useState(-1);
-  const [ord, setOrd] = useState([]);
   const [stm, setStm] = useState({num: true, fmt: 'n', pos: 'bc', start: '1', size: '10', skip: false, mark: '', color: 'gray', op: 25, wpos: 'diag'});
-  const [meta, setMeta] = useState({title: '', author: '', subject: '', keywords: ''});
   const pvRef = useRef();
   const sset = k => v => setStm(o => ({...o, [k]: v}));
   const files = useRef([]), uid = useRef(0), fileRef = useRef(), canv = useRef([]), thumbGen = useRef(0);
   const T = () => force(n => n + 1);
   const cur = files.current.find(f => f.id === curId) || files.current[0] || null;
+  /* Änderungen (Drehen, Reihenfolge, Auswahl, Angaben) hängen an der Datei und bleiben in allen Reitern erhalten */
+  const NOSEL = useRef(new Set()), NOMETA = useRef({title: '', author: '', subject: '', keywords: ''});
+  const rot = cur ? cur.rot : [], ord = cur ? cur.ord : [], sel = cur ? cur.sel : NOSEL.current, rangeTxt = cur ? cur.rangeTxt : '', meta = cur && cur.meta ? cur.meta : NOMETA.current;
+  const touch = f => { f.rev++; f.eff = null; f.out = null; T(); };
+  const setRot = v => { if (!cur) return; cur.rot = typeof v === 'function' ? v(cur.rot) : v; touch(cur); };
+  const setOrd = v => { if (!cur) return; cur.ord = typeof v === 'function' ? v(cur.ord) : v; touch(cur); };
+  const setSel = v => { if (!cur) return; cur.sel = v; T(); };
+  const setRangeTxt = v => { if (!cur) return; cur.rangeTxt = v; T(); };
+  const setMeta = v => { if (!cur) return; cur.meta = typeof v === 'function' ? v(meta) : v; T(); };
 
   useEffect(() => { try { localStorage.setItem(MKEY, adv ? 'advanced' : 'simple'); } catch (e) {} }, [adv]);
   const pick = t => { if (t && t !== fn) say(''); if (t) setFn(t); setTab(t); };
@@ -144,7 +148,7 @@ function App() {
       if (f.size > MAXBYTES) { msgs.push(f.name + ' ist größer als 150 MB und wurde übersprungen.'); continue; }
       try {
         const bytes = await f.arrayBuffer(), doc = await PDFLib.PDFDocument.load(bytes);
-        const it = {id: ++uid.current, name: f.name, size: f.size, bytes, n: doc.getPageCount(), range: '', out: null, err: null};
+        const n = doc.getPageCount(), it = {id: ++uid.current, name: f.name, size: f.size, bytes, n, range: '', out: null, err: null, rot: new Array(n).fill(0), ord: Array.from({length: n}, (_, i) => i), sel: new Set(), rangeTxt: '', meta: null, rev: 0, eff: null};
         files.current.push(it); last = it;
       } catch (e) { msgs.push(f.name + ': ' + (/encrypt/i.test((e && e.message) || '') ? 'Die PDF ist passwortgeschützt und kann hier nicht bearbeitet werden.' : 'Die Datei konnte nicht gelesen werden.')); }
     }
@@ -170,7 +174,6 @@ function App() {
   /* Miniaturen der aktuellen Datei */
   useEffect(() => {
     if (fn !== 'pages' || !cur) return;
-    setSel(new Set()); setRot(new Array(cur.n).fill(0)); setRangeTxt(''); setOrd(Array.from({length: cur.n}, (_, i) => i));
     const my = ++thumbGen.current; let pdf = null;
     (async () => {
       await tick();
@@ -197,7 +200,7 @@ function App() {
     if (fn !== 'stamp' || !cur) return; let dead = false, pdf = null;
     const t = setTimeout(async () => {
       try {
-        const src = await PDFLib.PDFDocument.load(cur.bytes), out = await PDFLib.PDFDocument.create(), [p0] = await out.copyPages(src, [0]); out.addPage(p0);
+        const src = await PDFLib.PDFDocument.load(await effBytes(cur)), out = await PDFLib.PDFDocument.create(), [p0] = await out.copyPages(src, [0]); out.addPage(p0);
         await stampDoc(out, stm, [0], cur.n); const bytes = await out.save(); if (dead) return;
         pdf = await openJs({bytes}); const page = await pdf.getPage(1), v1 = page.getViewport({scale: 1}), cv = pvRef.current; if (!cv || dead) return;
         const v = page.getViewport({scale: Math.min(2, 700 / Math.max(v1.width, v1.height))}); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
@@ -205,9 +208,9 @@ function App() {
       } catch (e) { if (!dead) say(e && e.message ? e.message : 'Die Vorschau konnte nicht erstellt werden.'); }
     }, 250);
     return () => { dead = true; clearTimeout(t); };
-  }, [fn, cur && cur.id, stmKey]);
+  }, [fn, cur && cur.id, cur && cur.rev, stmKey]);
   useEffect(() => {
-    if (fn !== 'info' || !cur) return; let dead = false;
+    if (fn !== 'info' || !cur || cur.meta) return; let dead = false;
     PDFLib.PDFDocument.load(cur.bytes, {updateMetadata: false}).then(d => { if (!dead) setMeta({title: d.getTitle() || '', author: d.getAuthor() || '', subject: d.getSubject() || '', keywords: d.getKeywords() || ''}); }).catch(() => {});
     return () => { dead = true; };
   }, [fn, cur && cur.id]);
@@ -220,6 +223,21 @@ function App() {
     try { setSel(new Set(parseRange(v, cur.n))); say(''); } catch (e) { say(e.message); }
   };
 
+  const isEdited = f => f.ord.some((v, i) => v !== i) || f.rot.some(r => r);
+  /* Datei mit allen Änderungen (Drehen, Reihenfolge) aus dem Reiter „Seiten“; unveränderte Dateien bleiben wie sie sind */
+  async function effDoc(f, o) {
+    const src = await PDFLib.PDFDocument.load(f.bytes, o);
+    if (!isEdited(f)) return src;
+    const out = await PDFLib.PDFDocument.create(), pgs = await out.copyPages(src, f.ord);
+    pgs.forEach((p, k) => { const r = f.rot[f.ord[k]] || 0; if (r) p.setRotation(PDFLib.degrees((p.getRotation().angle + r) % 360)); out.addPage(p); });
+    try { out.setTitle(src.getTitle() || ''); out.setAuthor(src.getAuthor() || ''); out.setSubject(src.getSubject() || ''); out.setKeywords((src.getKeywords() || '').split(/[,;]+/).map(x => x.trim()).filter(Boolean)); } catch (e) {}
+    return out;
+  }
+  async function effBytes(f) {
+    if (!isEdited(f)) return f.bytes;
+    if (f.eff && f.eff.rev === f.rev) return f.eff.bytes;
+    const b = await (await effDoc(f)).save(); f.eff = {rev: f.rev, bytes: b}; return b;
+  }
   async function guard(job) {
     if (busy) return; setBusy(true); say('Einen Moment …', true);
     try { await job(); } catch (e) { say(e && e.message ? e.message : 'Das hat nicht geklappt.'); }
@@ -234,7 +252,7 @@ function App() {
     const fl = files.current; if (!fl.length) return;
     const out = await PDFLib.PDFDocument.create(); let total = 0;
     for (const f of fl) {
-      const src = await PDFLib.PDFDocument.load(f.bytes), idx = (adv && f.range.trim()) ? parseRange(f.range, f.n) : src.getPageIndices();
+      const src = await effDoc(f), idx = (adv && f.range.trim()) ? parseRange(f.range, f.n) : src.getPageIndices();
       (await out.copyPages(src, idx)).forEach(p => out.addPage(p)); total += idx.length;
     }
     const bytes = await out.save();
@@ -261,21 +279,22 @@ function App() {
     save(new Blob([bytes], {type: 'application/pdf'}), base(cur.name) + '-neu.pdf'); say('Alle ' + idx.length + ' Seiten in der neuen Reihenfolge gespeichert (' + fmt(bytes.length) + ').', true);
   });
   const stampSave = () => guard(async () => {
-    const d = await PDFLib.PDFDocument.load(cur.bytes); await stampDoc(d, stm, d.getPageIndices(), d.getPageCount());
+    const d = await effDoc(cur); await stampDoc(d, stm, d.getPageIndices(), d.getPageCount());
     const bytes = await d.save(); save(new Blob([bytes], {type: 'application/pdf'}), base(cur.name) + '-beschriftet.pdf'); say('Gespeichert (' + fmt(bytes.length) + ').', true);
   });
   const infoSave = clear => guard(async () => {
-    const d = await PDFLib.PDFDocument.load(cur.bytes, {updateMetadata: false});
+    const d = await effDoc(cur, {updateMetadata: false});
     if (clear) { d.setTitle(''); d.setAuthor(''); d.setSubject(''); d.setKeywords([]); d.setProducer(''); d.setCreator(''); try { d.catalog.delete(PDFLib.PDFName.of('Metadata')); } catch (e) {} setMeta({title: '', author: '', subject: '', keywords: ''}); }
     else { d.setTitle(meta.title.slice(0, 200)); d.setAuthor(meta.author.slice(0, 200)); d.setSubject(meta.subject.slice(0, 200)); d.setKeywords(meta.keywords.split(/[,;]+/).map(x => x.trim()).filter(Boolean)); }
     const bytes = await d.save(); save(new Blob([bytes], {type: 'application/pdf'}), base(cur.name) + (clear ? '-ohne-angaben' : '-info') + '.pdf');
     say(clear ? 'Titel, Autor, Programm und weitere Angaben sind entfernt. Das Erstelldatum bleibt in der Datei.' : 'Angaben gespeichert.', true);
   });
-  const rotate = () => { setRot(r => { const c = r.slice(); sel.forEach(i => { c[i] = ((c[i] || 0) + 90) % 360; }); return c; }); say('Gedreht. Mit „Auswahl speichern“ bekommst du die Seiten gedreht.', true); };
+  const rotate = () => { setRot(r => { const c = r.slice(); sel.forEach(i => { c[i] = ((c[i] || 0) + 90) % 360; }); return c; }); say('Gedreht. Das gilt auch in Stempel, Info, Klein und Fügen.', true); };
   const zipParts = async (parts) => {
-    const src = await PDFLib.PDFDocument.load(cur.bytes), fl = [], b = base(cur.name);
+    const src = await effDoc(cur), fl = [], b = base(cur.name);
     for (let k = 0; k < parts.length; k++) {
-      const bytes = await (await newDoc(src, parts[k])).save();
+      const part = await PDFLib.PDFDocument.create(); (await part.copyPages(src, parts[k])).forEach(p => part.addPage(p));
+      const bytes = await part.save();
       fl.push({name: b + '-' + (parts[k].length === 1 ? 'seite-' + String(parts[k][0] + 1).padStart(3, '0') : 'teil-' + String(k + 1).padStart(3, '0')) + '.pdf', data: bytes});
       if (k % 4 === 3) await tick();
     }
@@ -293,7 +312,7 @@ function App() {
     const fl = files.current, n = fl.length; fl.forEach(f => { f.out = null; f.err = null; }); T();
     for (let i = 0; i < n; i++) {
       say('Verkleinere ' + (i + 1) + ' von ' + n + ': ' + fl[i].name + ' …', true);
-      try { fl[i].out = await shrinkOne(fl[i], o, p => setProg((i + p) / n)); } catch (e) { fl[i].err = (e && e.message) || 'nicht möglich'; }
+      try { const ed = isEdited(fl[i]), eb = await effBytes(fl[i]); fl[i].out = await shrinkOne(ed ? {...fl[i], bytes: eb, size: eb.byteLength} : fl[i], o, p => setProg((i + p) / n)); if (ed && fl[i].out.same) fl[i].out.name = base(fl[i].name) + '-neu.pdf'; } catch (e) { fl[i].err = (e && e.message) || 'nicht möglich'; }
       setProg((i + 1) / n); T();
     }
     setTimeout(() => setProg(-1), 600);
@@ -383,10 +402,10 @@ function App() {
       <${Text} label="Wasserzeichen (Text über jeder Seite)" v=${stm.mark} set=${sset('mark')} maxlength="40" autocomplete="off" placeholder="zum Beispiel ENTWURF oder VERTRAULICH"/>
       ${stm.mark.trim() && html`<${Seg} label="Farbe" v=${stm.color} set=${sset('color')} opts=${[['gray', 'Grau'], ['red', 'Rot'], ['blue', 'Blau']]}/>
         ${adv && html`<${Seg} label="Richtung" v=${stm.wpos} set=${sset('wpos')} opts=${[['diag', 'Schräg'], ['flat', 'Waagerecht']]}/><${Range} label="Deckkraft" v=${stm.op} set=${sset('op')} min=${10} max=${70} unit=" %"/>`}`}
-      <p class="hint">Die Vorschau zeigt die erste Seite. Gespeichert wird eine neue Datei, das Original bleibt unverändert.</p></div>`,
+      <p class="hint">Die Vorschau zeigt die erste Seite. Gespeichert wird eine neue Datei, das Original bleibt unverändert.${cur && isEdited(cur) ? ' Gedrehte und umgeordnete Seiten aus „Seiten“ sind schon berücksichtigt.' : ''}</p></div>`,
     info: html`<div>
       ${fl.length > 1 && html`<${Pick} label="Datei" v=${String(cur ? cur.id : '')} set=${v => setCurId(+v)} opts=${fl.map(f => [String(f.id), f.name])}/>`}
-      <p class="hint">Viele PDFs verraten, wer sie mit welchem Programm erstellt hat. Hier siehst du das und kannst es ändern oder entfernen.</p>
+      <p class="hint">Viele PDFs verraten, wer sie mit welchem Programm erstellt hat. Hier siehst du das und kannst es ändern oder entfernen.${cur && isEdited(cur) ? ' Gedrehte und umgeordnete Seiten aus „Seiten“ werden mit gespeichert.' : ''}</p>
       <${Text} label="Titel" v=${meta.title} set=${v => setMeta(m => ({...m, title: v}))} maxlength="200" autocomplete="off"/>
       <${Text} label="Autor" v=${meta.author} set=${v => setMeta(m => ({...m, author: v}))} maxlength="200" autocomplete="off"/>
       ${adv && html`<${Text} label="Betreff" v=${meta.subject} set=${v => setMeta(m => ({...m, subject: v}))} maxlength="200" autocomplete="off"/>
@@ -394,14 +413,14 @@ function App() {
       <button class="btn alt sm full" type="button" disabled=${!cur || busy} onClick=${() => infoSave(true)}>Alle Angaben entfernen und speichern</button></div>`,
     shrink: html`<div>
       <${Seg} label="Methode" v=${preset} set=${setPreset} opts=${[['lossless', 'Verlustfrei'], ['medium', 'Mittel'], ['strong', 'Stark']]}/>
-      <p class="hint">${HINTS[preset]}</p>
+      <p class="hint">${HINTS[preset]}${fl.some(isEdited) ? ' Gedrehte und umgeordnete Seiten aus „Seiten“ werden mitgenommen.' : ''}</p>
       ${adv && preset !== 'lossless' && html`<div class="g2"><${Pick} label="Auflösung" v=${dpi} set=${setDpi} opts=${['72', '100', '130', '150', '200'].map(x => [x, x + ' dpi'])}/>
         <div><${Range} label="Qualität" v=${q} set=${setQ} min=${30} max=${95} unit=" %"/></div></div>
         <${Toggle} label="In Graustufen umwandeln" v=${gray} set=${setGray}/>`}
       ${done.length > 1 && html`<button class="btn alt sm full" type="button" onClick=${zipShrunk}>Alle als ZIP speichern</button>`}</div>`
   };
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => setAdv(!adv)} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
-  return html`<${Shell} title="PDF-Werkzeug" current="pdf-werkzeug.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${pick}/>`;
+  return html`<${Shell} title="PDF-Werkzeug" current="pdf-werkzeug.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${pick} dirty=${files.current.length > 0}/>`;
 }
 const Fragment = ({children}) => children;
 render(html`<${App}/>`, document.getElementById('app'));

@@ -174,7 +174,7 @@ function App() {
       <p class="hint">Zu den Aufnahmedaten zählen Datum, Kameramodell und Einstellungen. „Ort“ meint die GPS-Angaben. Bei „Alles behalten“ steht der Aufnahmeort im Foto.</p></div>`
   };
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => { setAdv(!adv); if (tab === 'more') setTab('set'); }} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
-  return html`<${Shell} title="HEIC zu JPG" current="heic-zu-jpg.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${setTab}/>`;
+  return html`<${Shell} title="HEIC zu JPG" current="heic-zu-jpg.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${setTab} dirty=${items.current.length > 0}/>`;
 }
 render(html`<${App}/>`, document.getElementById('app'));
 register('../sw.js');

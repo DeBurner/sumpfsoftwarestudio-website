@@ -374,7 +374,7 @@ function App() {
     <input ref=${fileRef} class="sr" type="file" accept="application/pdf,.pdf" tabindex="-1" onChange=${e => { const f = e.target.files[0]; e.target.value = ''; load(f); }}/>
   <//>`;
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => { setAdv(!adv); if (adv) { setShape('free'); setMm('hl'); } }} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
-  return html`<${Shell} title="PDF bearbeiten" current="pdf-bearbeiten.html" bar=${bar} stage=${stage} tabs=${tools} panels=${panels} tab=${tab} setTab=${pickTab}/>`;
+  return html`<${Shell} title="PDF bearbeiten" current="pdf-bearbeiten.html" bar=${bar} stage=${stage} tabs=${tools} panels=${panels} tab=${tab} setTab=${pickTab} dirty=${!!file}/>`;
 }
 render(html`<${App}/>`, document.getElementById('app'));
 register('../sw.js');

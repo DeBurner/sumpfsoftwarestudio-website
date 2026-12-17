@@ -91,6 +91,19 @@ function Menu({tool, current, onClose}) {
   </div>`;
 }
 
+/* Rückfrage beim Verlassen, wenn eine Datei oder Eingabe nur im Arbeitsspeicher liegt */
+function Leave({href, onClose}) {
+  useEffect(() => { const k = e => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  return html`<div class="scrim" onClick=${e => e.target === e.currentTarget && onClose()}>
+    <div class="menu leave" role="alertdialog" aria-label="Seite verlassen">
+      <h2>Seite verlassen?</h2>
+      <p>Deine Datei und deine Änderungen werden beim Verlassen gelöscht. Sie liegen nur auf dieser Seite, nirgends sonst.</p>
+      <div class="lvbtn"><button class="btn alt" type="button" onClick=${onClose}>Hier bleiben</button>
+      <a class="btn" href=${href}>Verlassen und löschen</a></div>
+    </div>
+  </div>`;
+}
+
 /* Kurze Anleitung zum Tool (Texte in help.js) */
 function Help({title, h, onClose}) {
   useEffect(() => { const k = e => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
@@ -119,15 +132,20 @@ function Help({title, h, onClose}) {
   vv.addEventListener('resize', up); addEventListener('focusin', () => setTimeout(up, 350)); addEventListener('focusout', () => setTimeout(up, 120));
 })();
 
-export function Shell({title, current, back = '../index.html#tools', bar, stage, tabs, panels, tab, setTab, full, onBack}) {
+export function Shell({title, current, back = '../index.html#tools', bar, stage, tabs, panels, tab, setTab, full, onBack, dirty}) {
   const wide = useWide();
-  const [menu, setMenu] = useState(false), [help, setHelp] = useState(false), h = HELP[current];
+  const [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [leave, setLeave] = useState(false), h = HELP[current];
+  useEffect(() => {
+    if (!dirty) return;
+    const f = e => { e.preventDefault(); e.returnValue = ''; };
+    addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f);
+  }, [!!dirty]);
   const ids = tabs.map(t => t.id);
   let cur = ids.includes(tab) ? tab : null;
   if (tabs.length === 1 || (wide && !cur)) cur = ids[0];
   return html`<div class=${full ? 'app is-full' : 'app'}>
     <header class="bar">
-      <a class="ib" href=${back} aria-label=${full && onBack ? "Vollansicht schließen" : "Zurück zu den Tools"} onClick=${e => { if (full && onBack) { e.preventDefault(); onBack(); } }}><${Icon} n="back"/></a>
+      <a class="ib" href=${back} aria-label=${full && onBack ? "Vollansicht schließen" : "Zurück zu den Tools"} onClick=${e => { if (full && onBack) { e.preventDefault(); onBack(); } else if (dirty) { e.preventDefault(); setLeave(true); } }}><${Icon} n="back"/></a>
       <h1>${title}</h1><div class="grow"></div>
       ${bar}
       ${h && html`<button class="ib hq" type="button" aria-label="Hilfe: So geht das Tool" onClick=${() => setHelp(true)}><${Icon} n="help"/></button>`}
@@ -139,6 +157,7 @@ export function Shell({title, current, back = '../index.html#tools', bar, stage,
       ${tabs.map(t => html`<button type="button" role="tab" aria-selected=${cur === t.id} onClick=${() => setTab(cur === t.id && !wide ? null : t.id)}>
         <${Icon} n=${t.icon}/><span>${t.label}</span>${t.badge ? html`<i class="tabbadge">${t.badge}</i>` : null}</button>`)}
     </nav>`}
+    ${leave && html`<${Leave} href=${back} onClose=${() => setLeave(false)}/>`}
     ${help && h && html`<${Help} title=${title} h=${h} onClose=${() => setHelp(false)}/>`}
     ${menu && html`<${Menu} tool=${title} current=${current} onClose=${() => setMenu(false)}/>`}
   </div>`;
