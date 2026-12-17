@@ -254,7 +254,7 @@ function App() {
 
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => { setAdv(!adv); if (tab === 'more') setTab('set'); }}
     style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
-  return html`<${Shell} title="Bild-Kompressor" current="bild-kompressor.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${setTab}/>`;
+  return html`<${Shell} title="Bild-Kompressor" current="bild-kompressor.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${setTab} dirty=${items.current.length > 0}/>`;
 }
 const Fragment = ({children}) => children;
 render(html`<${App}/>`, document.getElementById('app'));

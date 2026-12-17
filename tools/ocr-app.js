@@ -352,7 +352,7 @@ function App() {
     <input ref=${fileRef} class="sr" type="file" multiple accept="image/*,application/pdf,.pdf" tabindex="-1" onChange=${e => { const f = e.target.files; take(f); e.target.value = ''; }}/>
   <//>`;
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => setAdv(!adv)} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
-  return html`<${Shell} title="Text aus Bild" current="text-erkennen.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${t => { setTab(t); say(''); }}/>`;
+  return html`<${Shell} title="Text aus Bild" current="text-erkennen.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${t => { setTab(t); say(''); }} dirty=${!!src}/>`;
 }
 render(html`<${App}/>`, document.getElementById('app'));
 register('../sw.js');

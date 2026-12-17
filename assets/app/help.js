@@ -162,4 +162,4 @@ export const HELP = {
   },
 };
 
-export const HELP_ALL = ['Alles läuft auf deinem Gerät. Deine Dateien und Eingaben werden nicht hochgeladen.', 'Funktioniert etwas nicht? Im Menü ⋯ findest du „Fehler melden“.'];
+export const HELP_ALL = ['Alles läuft auf deinem Gerät. Deine Dateien und Eingaben werden nicht hochgeladen.', 'Geladene Dateien bleiben nur, solange diese Seite offen ist. Wenn du zurückgehst oder die Seite schließt, werden sie gelöscht. Dann kommt vorher eine Rückfrage.', 'Funktioniert etwas nicht? Im Menü ⋯ findest du „Fehler melden“.'];

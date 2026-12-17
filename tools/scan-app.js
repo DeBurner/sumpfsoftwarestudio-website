@@ -218,7 +218,7 @@ function App() {
       <p class="safe"><${Icon} n="shield"/><span>Die PDF entsteht in deinem Browser. Nichts wird hochgeladen.</span></p></div>`
   };
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => { setAdv(!adv); }} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
-  return html`<${Shell} title="Dokument-Scanner" current="dokument-scanner.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${pick}/>`;
+  return html`<${Shell} title="Dokument-Scanner" current="dokument-scanner.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${pick} dirty=${list.length > 0}/>`;
 }
 render(html`<${App}/>`, document.getElementById('app'));
 register('../sw.js');

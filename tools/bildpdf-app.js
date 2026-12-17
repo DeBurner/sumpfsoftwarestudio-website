@@ -210,7 +210,7 @@ function App() {
       ${P && html`<button class="btn alt sm" type="button" style="margin-top:6px" onClick=${clearPdf}>Andere PDF wählen</button>`}</div>`
   };
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => { setAdv(!adv); if (o.size === 'orig') setOpt('size')('mid'); }} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
-  return html`<${Shell} title="Bild und PDF" current="bild-pdf.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${pick}/>`;
+  return html`<${Shell} title="Bild und PDF" current="bild-pdf.html" bar=${bar} stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${pick} dirty=${imgs.current.length > 0 || !!pdf.current}/>`;
 }
 render(html`<${App}/>`, document.getElementById('app'));
 register('../sw.js');
