@@ -1,7 +1,7 @@
 /* Gemeinsame Bausteine der Sumpfsoftwarestudio-Tool-Apps (Preact + htm, lokal, ohne Build). */
-import {html, render, useState, useEffect, useRef, useMemo, useCallback} from './vendor/preact-htm.js';
+import {html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback} from './vendor/preact-htm.js';
 import {HELP, HELP_ALL} from './help.js';
-export {html, render, useState, useEffect, useRef, useMemo, useCallback};
+export {html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback};
 
 const P = {
   link:'<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
@@ -158,6 +158,59 @@ export const Range = ({label, v, set, min, max, unit = '', step, show = true}) =
 export const Toggle = ({label, v, set}) => html`<label class="tog"><input type="checkbox" checked=${v} onChange=${e => set(e.target.checked)}/>${label}</label>`;
 
 /* Hinweise, die nach einigen Sekunden von selbst verschwinden */
+/* Dokument-Ansicht für alle Tools mit Arbeitsfläche: Zoom-Leiste über dem Dokument, Zwei-Finger-Zoom,
+   Strg+Mausrad und Verschieben durch Wischen. zoom ist ein Vielfaches der eingepassten Größe (1 = eingepasst);
+   die Tools skalieren ihr Dokument selbst über die CSS-Variable --z. */
+export function DocView({zoom, setZoom, min = 1, max = 4, cls = '', workRef, bar = true, onFocal, after, children, ...rest}) {
+  const ref = useRef(), zr = useRef(zoom), pend = useRef(null), A = useRef();
+  zr.current = zoom;
+  const clamp = z => Math.min(max, Math.max(min, Math.round(z * 100) / 100));
+  const apply = (z, fx, fy, mx, my) => {
+    z = clamp(z); if (z === zr.current) return;
+    pend.current = {fx, fy, mx, my}; if (onFocal) onFocal({x: fx, y: fy}); setZoom(z);
+  };
+  A.current = apply;
+  const center = z => {
+    const el = ref.current; if (!el) { setZoom(clamp(z)); return; }
+    apply(z, (el.scrollLeft + el.clientWidth / 2) / (el.scrollWidth || 1), (el.scrollTop + el.clientHeight / 2) / (el.scrollHeight || 1), el.clientWidth / 2, el.clientHeight / 2);
+  };
+  const fit = () => { pend.current = {fx: 0, fy: 0, mx: 0, my: 0}; if (onFocal) onFocal({x: 0.5, y: 0}); setZoom(min); const el = ref.current; if (el) { el.scrollLeft = 0; el.scrollTop = 0; } };
+  useLayoutEffect(() => {
+    const p = pend.current, el = ref.current; if (!p || !el) return; pend.current = null;
+    el.scrollLeft = p.fx * el.scrollWidth - p.mx; el.scrollTop = p.fy * el.scrollHeight - p.my;
+  }, [zoom]);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    let d0 = 0, z0 = 1;
+    const two = e => { const a = e.touches[0], b = e.touches[1]; return {d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2}; };
+    const ts = e => { if (e.touches.length === 2) { d0 = two(e).d || 0; z0 = zr.current; } else d0 = 0; };
+    const tm = e => {
+      if (e.touches.length !== 2 || !d0) return; e.preventDefault();
+      const p = two(e), r = el.getBoundingClientRect(), mx = p.x - r.left, my = p.y - r.top;
+      A.current(z0 * p.d / d0, (el.scrollLeft + mx) / (el.scrollWidth || 1), (el.scrollTop + my) / (el.scrollHeight || 1), mx, my);
+    };
+    const te = e => { if (e.touches.length < 2) d0 = 0; };
+    const wh = e => {
+      if (!e.ctrlKey) return; e.preventDefault();
+      const r = el.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      A.current(zr.current * Math.exp(-e.deltaY * 0.01), (el.scrollLeft + mx) / (el.scrollWidth || 1), (el.scrollTop + my) / (el.scrollHeight || 1), mx, my);
+    };
+    el.addEventListener('touchstart', ts, {passive: true}); el.addEventListener('touchmove', tm, {passive: false});
+    el.addEventListener('touchend', te, {passive: true}); el.addEventListener('touchcancel', te, {passive: true}); el.addEventListener('wheel', wh, {passive: false});
+    return () => { el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('touchcancel', te); el.removeEventListener('wheel', wh); };
+  }, []);
+  const setRef = el => { ref.current = el; if (workRef) workRef.current = el; };
+  return html`<div class="dv">
+    ${bar ? html`<div class="zbar" role="group" aria-label="Zoom">
+      <button class="ib sm" type="button" aria-label="Verkleinern" disabled=${zoom <= min} onClick=${() => center(zoom / 1.25)}>−</button>
+      <span class="zpct" aria-live="polite">${Math.round(zoom * 100)} %</span>
+      <button class="ib sm" type="button" aria-label="Vergrößern" disabled=${zoom >= max} onClick=${() => center(zoom * 1.25)}>+</button>
+      <button class="btn alt sm" type="button" disabled=${zoom <= min} onClick=${fit}>Einpassen</button></div>` : html`<div class="zbar zbar0"></div>`}
+    <div class=${'work ' + cls + (zoom > min ? ' zm' : '')} ref=${setRef} style=${'--z:' + zoom} ...${rest}>${children}</div>
+    ${after}
+  </div>`;
+}
+
 /* Meldungen lassen sich wegklicken: Tippen auf die Meldung oder Esc schließt sie (gilt für alle Tools). */
 let closeToast = null;
 if (typeof document !== 'undefined') {

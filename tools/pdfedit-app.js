@@ -1,6 +1,6 @@
 /* PDF bearbeiten als App: Text, Zeichnungen, Markierungen und Unterschrift in eine PDF setzen.
    Anzeige mit pdf.js, Schreiben mit pdf-lib (pdfedit-core.js). Alles läuft im Browser, die Datei wird nicht gespeichert. */
-import {html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Seg, Swatch, Range, Toggle, useToast, register} from '../assets/app/app.js';
+import {DocView, html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Seg, Swatch, Range, Toggle, useToast, register} from '../assets/app/app.js';
 import {Fragment, rd, wr, save, fmtBytes, baseName} from './common.js';
 
 const E = window.PDFEDIT, MKEY = 'sw-pdfedit-mode', SKEY = 'sw-pdf-sign', MAXBYTES = 100 * 1024 * 1024, MAXHIST = 80;
@@ -190,7 +190,7 @@ function App() {
     } else if (tool === 'sign' && sigData) placeSig(x, y);
   };
   const down = e => {
-    if (!file) return;
+    if (!file || e.isPrimary === false) return;
     const [x, y] = pt(e), el = e.target.closest && e.target.closest('[data-id]');
     const grab = id => { const a = ann.find(z => z.id === id); if (!a) return false; e.preventDefault(); drag.current = {id, x, y, a, moved: false, was: sel === id}; setSel(id); svgRef.current.setPointerCapture(e.pointerId); return true; };
     const hd = e.target.closest && e.target.closest('[data-handle]');
@@ -325,8 +325,7 @@ function App() {
         <p class="hint">Gespeichert wird nur das Bild der Unterschrift, nur auf diesem Gerät. Mit dem Schalter aus wird es gelöscht.</p>`}
       <p class="safe"><${Icon} n="shield"/><span>Das ist ein Bild deiner Unterschrift, keine qualifizierte elektronische Signatur mit Zertifikat.</span></p>${delBtn}</div>`,
     page: html`<div>
-      ${file && html`<div class="g2"><${Text} label=${'Seite (1 bis ' + file.n + ')'} type="number" inputmode="numeric" min="1" max=${file.n} v=${pg + 1} set=${v => { const n = Math.floor(+v); if (n >= 1 && n <= file.n) { setPg(n - 1); setSel(null); } }}/>
-        <${Range} label="Zoom" v=${Math.round(zoom * 100)} set=${v => setZoom(v / 100)} min=${100} max=${300} unit=" %"/></div>`}
+      ${file && html`<${Text} label=${'Seite (1 bis ' + file.n + ')'} type="number" inputmode="numeric" min="1" max=${file.n} v=${pg + 1} set=${v => { const n = Math.floor(+v); if (n >= 1 && n <= file.n) { setPg(n - 1); setSel(null); } }}/>`}
       <button class="btn alt sm full" type="button" disabled=${!here} onClick=${() => { commit(ann.filter(a => a.p !== pg)); setSel(null); }}>Alle Einträge dieser Seite entfernen</button>
       ${adv && fields.length > 0 && html`<div style="margin-top:14px"><div class="lbl">Formularfelder (${fields.length})</div>${fields.map(f => f.type === 'check'
         ? html`<${Toggle} key=${f.name} label=${f.name} v=${!!fv[f.name]} set=${v => setFv(o => ({...o, [f.name]: v}))}/>`
@@ -343,7 +342,7 @@ function App() {
   const kpx = svgRef.current && svgRef.current.clientWidth ? dim.w / svgRef.current.clientWidth : 1;
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
-    <div class="work pewrk" ref=${workRef}>${!file
+    <${DocView} cls="pewrk" workRef=${workRef} zoom=${zoom} setZoom=${setZoom} max=${3} bar=${!!file}>${!file
       ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="doc"/><strong>PDF auswählen</strong><span>Tippen oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
       : html`<div class="pvwrap ${drawing ? 'draw' : ''} ${fitw ? 'fitw' : ''}" style=${'--ar:' + dim.w / dim.h + ';--z:' + zoom + ';aspect-ratio:' + dim.w + '/' + dim.h}>
           <canvas ref=${cvRef}/>
@@ -351,7 +350,7 @@ function App() {
             ${shown.map(a => html`<${Shape} key=${a.id} a=${a} sel=${a.id === sel} k=${kpx}/>`)}
             ${sb && html`<rect data-id=${sel} class="pesel" x=${sb.x - 3} y=${sb.y - 3} width=${sb.w + 6} height=${sb.h + 6} fill="transparent" stroke="#2a6df4" stroke-width="1.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="all"/>`}
             ${sb && edit == null && html`<g data-handle="1" class="pehd"><circle cx=${sb.x + sb.w + 3} cy=${sb.y + sb.h + 3} r=${22 * kpx} fill="transparent"/><circle cx=${sb.x + sb.w + 3} cy=${sb.y + sb.h + 3} r=${8 * kpx} fill="#fff" stroke="#2a6df4" stroke-width="2" vector-effect="non-scaling-stroke"/></g>`}
-          </svg></div>`}</div>
+          </svg></div>`}<//>
     <div>
       ${file && edit != null && selA && html`<div class="peed">
         <textarea ref=${edRef} rows=${Math.min(3, String(selA.text).split('\n').length)} value=${selA.text} placeholder="Text schreiben" aria-label="Text" onInput=${e => patch(selA.id, {text: e.target.value})}/>

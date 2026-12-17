@@ -1,5 +1,5 @@
 /* Bild-Kompressor als App. Alles läuft im Browser, nichts wird hochgeladen. */
-import {html, render, useState, useEffect, useRef, Shell, Icon, Text, Pick, Seg, Range, Swatch, useToast, register} from '../assets/app/app.js';
+import {DocView, html, render, useState, useEffect, useRef, Shell, Icon, Text, Pick, Seg, Range, Swatch, useToast, register} from '../assets/app/app.js';
 
 const MKEY = 'sw-img-mode', MAXFILES = 50, MAXBYTES = 40 * 1024 * 1024;
 const PRESETS = {
@@ -106,7 +106,8 @@ function App() {
   const [msg, say] = useToast();
   const [over, setOver] = useState(false);
   const items = useRef([]), gen = useRef(0), fileRef = useRef(), pv = useRef(null), nextId = useRef(1);
-  const [pvUrl, setPvUrl] = useState(null);
+  const [pvUrl, setPvUrl] = useState(null), [zoom, setZoom] = useState(1);
+  useEffect(() => { setZoom(1); }, [pvUrl]);
   const setOpt = k => v => setO(p => ({...p, [k]: v}));
 
   const edit = k => v => setEd(p => ({...p, [k]: v}));
@@ -193,12 +194,12 @@ function App() {
 
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
-    <div class="frame">
-      ${sel && pvUrl ? html`<img src=${pvUrl} alt=${'Vorschau von ' + sel.file.name}/>
-        ${sel.out && !sel.out.same && html`<div class="ov"><${Seg} label="Ansicht" v=${view} set=${setView} opts=${[['out', 'Komprimiert'], ['orig', 'Original']]}/></div>`}`
+    <${DocView} cls="bwork" zoom=${zoom} setZoom=${setZoom} bar=${!!(sel && pvUrl)}
+      after=${sel && pvUrl && sel.out && !sel.out.same ? html`<div class="ov"><${Seg} label="Ansicht" v=${view} set=${setView} opts=${[['out', 'Komprimiert'], ['orig', 'Original']]}/></div>` : null}>
+      ${sel && pvUrl ? html`<img class="bimg" src=${pvUrl} alt=${'Vorschau von ' + sel.file.name} onLoad=${e => e.target.style.setProperty('--ar', e.target.naturalWidth / e.target.naturalHeight)}/>`
         : html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}>
             <${Icon} n="image"/><strong>Bilder auswählen</strong><span>Tippen, hierher ziehen oder mit Strg+V einfügen. JPG, PNG, WebP, AVIF, BMP</span></button>`}
-    </div>
+    <//>
     <div>
       <p class="meta">${metaText}</p>
       ${total && many && html`<p class="sum">Gesamt ${fmt(total.a)} → ${fmt(total.b)} (−${pct(total.a, total.b)} %)</p>`}

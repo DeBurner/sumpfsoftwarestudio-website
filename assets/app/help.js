@@ -23,7 +23,7 @@ export const HELP = {
       ['Zahlung', 'IBAN, Zahlungsziel, Skonto und auf Wunsch ein Überweisungs-QR-Code.'],
       ['Speichern', '„PDF speichern“ erstellt die Rechnung. Unter „Mehr“ sicherst du alle Angaben als Datei für die nächste Rechnung.'],
     ],
-    tips: ['Tippe in der Vorschau auf eine Zeile, um sie direkt zu korrigieren.', 'Leere Felder erscheinen nicht im Dokument.', 'Ob deine Rechnung alle Pflichtangaben enthält, prüfst du bitte selbst.'],
+    tips: ['Tippe die kleine Vorschau an, dann siehst du sie groß. Dort vergrößerst du mit − und + über dem Dokument oder mit zwei Fingern.', 'Tippe in der Vorschau auf eine Zeile, um sie direkt zu korrigieren.', 'Leere Felder erscheinen nicht im Dokument.', 'Ob deine Rechnung alle Pflichtangaben enthält, prüfst du bitte selbst.'],
   },
   'pdf-werkzeug.html': {
     intro: 'Hier fügst du PDFs zusammen, ordnest Seiten, stempelst und verkleinerst.',
@@ -44,7 +44,7 @@ export const HELP = {
       ['Ändern und löschen', 'Tippe einen Eintrag kurz an, er wird blau umrandet. Dann kannst du ihn ziehen, mit − und + oder dem runden Griff in der Ecke in der Größe ändern oder löschen. Einen ausgewählten Text tippst du noch einmal an, um ihn zu ändern.'],
       ['Speichern', '„Speichern“ lädt eine neue PDF. Das Original bleibt unverändert.'],
     ],
-    tips: ['„Breite“ und „Ganze Seite“ unter der Seite wechseln die Ansicht. Mehr Zoom gibt es unter „Seite“.', 'Ist bei Stift oder Marker der Schalter „Finger verschiebt die Seite“ an, kannst du die Seite verschieben, statt zu zeichnen.', 'Vorhandenen Text in der PDF kann das Tool nicht ändern, nur etwas darüber setzen.'],
+    tips: ['„Breite“ und „Ganze Seite“ unter der Seite wechseln die Ansicht. Zoom: − und + über der Seite oder zwei Finger.', 'Ist bei Stift oder Marker der Schalter „Finger verschiebt die Seite“ an, kannst du die Seite verschieben, statt zu zeichnen.', 'Vorhandenen Text in der PDF kann das Tool nicht ändern, nur etwas darüber setzen.'],
   },
   'text-erkennen.html': {
     intro: 'Hier machst du aus Fotos und Scans kopierbaren Text.',
@@ -57,7 +57,7 @@ export const HELP = {
       ['Rechtschreibung', 'Unter „Sprache“ wählst du bei „Rechtschreibung“: „Aus“, „Prüfen“ oder „Auto“. Bei „Prüfen“ tippst du danach unter „Text“ auf „Wörter prüfen“. Du siehst jedes unsichere Wort im Foto und wählst einen Vorschlag, „So lassen“ oder schreibst es selbst. „Alle übernehmen“ nimmt für den Rest jeweils den ersten Vorschlag. „Auto“ ersetzt eindeutige Lesefehler gleich, den Rest prüfst du genauso.'],
       ['Text und Export', 'Unter „Text“ korrigierst und kopierst du das Ergebnis. Unter „Export“ speicherst du es als Textdatei oder durchsuchbare PDF.'],
     ],
-    tips: ['Das ganze Blatt aufs Foto, scharf und ohne Spiegelung. Handschrift wird schlecht erkannt.', 'Bei PDFs wird nichts aufbereitet, sie werden so gelesen, wie sie sind.', 'Namen und seltene Wörter stehen oft nicht in der Wortliste. Bei „Prüfen“ entscheidest du selbst, bei „Auto“ ändert das Tool nur eindeutige Fälle.', 'Dieses Tool wird noch überarbeitet.'],
+    tips: ['Über dem Dokument vergrößerst du mit − und + oder mit zwei Fingern. Wischen verschiebt, „Einpassen“ zeigt wieder alles.', 'Das ganze Blatt aufs Foto, scharf und ohne Spiegelung. Handschrift wird schlecht erkannt.', 'Bei PDFs wird nichts aufbereitet, sie werden so gelesen, wie sie sind.', 'Namen und seltene Wörter stehen oft nicht in der Wortliste. Bei „Prüfen“ entscheidest du selbst, bei „Auto“ ändert das Tool nur eindeutige Fälle.', 'Dieses Tool wird noch überarbeitet.'],
   },
   'dokument-scanner.html': {
     intro: 'Hier fotografierst du Blätter und speicherst sie als saubere PDF.',
@@ -67,7 +67,7 @@ export const HELP = {
       ['Look', 'Wähle, wie der Scan aussehen soll, zum Beispiel Scan, Farbe oder Grau.'],
       ['PDF', 'Wähle Papiergröße und Qualität, dann „PDF speichern“.'],
     ],
-    tips: ['Am besten von oben fotografieren, bei gutem Licht, auf einem dunklen Tisch.'],
+    tips: ['Über dem Dokument vergrößerst du mit − und + oder mit zwei Fingern. Wischen verschiebt, „Einpassen“ zeigt wieder alles.', 'Am besten von oben fotografieren, bei gutem Licht, auf einem dunklen Tisch.'],
   },
   'video-werkzeug.html': {
     intro: 'Hier kürzt und verkleinerst du Videos, nimmst den Ton heraus oder machst ein GIF.',
@@ -87,7 +87,7 @@ export const HELP = {
       ['Stärke', 'Wähle, wie stark verkleinert wird. Im Experten-Modus stellst du Format, Größe und Qualität selbst ein.'],
       ['Speichern', 'Speichere ein Bild einzeln oder alle als ZIP.'],
     ],
-    tips: ['Beim Verkleinern fallen versteckte Angaben wie Aufnahmeort und Kameradaten weg.'],
+    tips: ['Über dem Dokument vergrößerst du mit − und + oder mit zwei Fingern. Wischen verschiebt, „Einpassen“ zeigt wieder alles.', 'Beim Verkleinern fallen versteckte Angaben wie Aufnahmeort und Kameradaten weg.'],
   },
   'heic-zu-jpg.html': {
     intro: 'Hier machst du aus iPhone-Fotos (HEIC) normale JPG-Bilder.',

@@ -1,5 +1,5 @@
 /* Text aus Bild als App: Tesseract (Texterkennung) läuft als WebAssembly im Browser. Alles liegt lokal im Repo. */
-import {html, render, useState, useEffect, useRef, Shell, Icon, Seg, Toggle, useToast, register} from '../assets/app/app.js';
+import {DocView, html, render, useState, useEffect, useRef, Shell, Icon, Seg, Toggle, useToast, register} from '../assets/app/app.js';
 import {Fragment, fmtBytes, baseName, rd, wr, save, copyText} from './common.js';
 
 const O = window.OCR, S = window.SCAN, SP = window.SPELL, MKEY = 'sw-ocr-mode', DPI = 200, MAXEDGE = 3000, MAXPAGES = 100, WARNPAGES = 30, MAXBYTES = 100 * 1024 * 1024;
@@ -112,7 +112,8 @@ function enhance(cv, boost) {
 function App() {
   const [adv, setAdv] = useState(() => rd(MKEY) === 'advanced');
   const [tab, setTab] = useState('src'), [lang, setLang] = useState('deu');
-  const [src, setSrc] = useState(null), [pg, setPg] = useState(0);
+  const [src, setSrc] = useState(null), [pg, setPg] = useState(0), [zoom, setZoom] = useState(1);
+  useEffect(() => { setZoom(1); }, [src, pg]);
   const [res, setRes] = useState(null), [edited, setEdited] = useState(null), [join, setJoin] = useState(false), [dehy, setDehy] = useState(false);
   const [spell, setSpell] = useState('ask'), [iss, setIss] = useState([]), [dec, setDec] = useState([]), [rv, setRv] = useState(-1), [crop, setCrop] = useState(''), [own, setOwn] = useState('');
   const [rot, setRot] = useState(0), [boost, setBoost] = useState(false), [prep, setPrep] = useState(true), [comic, setComic] = useState(false), [range, setRange] = useState('');
@@ -335,11 +336,11 @@ function App() {
   const boxes = cur && cur.n === (src && src.kind === 'pdf' ? pg : pg) ? cur : null;
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
-    <div class="work ocrwork">${!src
+    <${DocView} cls="ocrwork" zoom=${zoom} setZoom=${setZoom} bar=${!!src}>${!src
       ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="camera"/><strong>Foto oder PDF wählen</strong><span>Tippen, einfügen oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
-      : html`<div class="ocrpv">${prev && html`<img src=${prev} alt="Vorschau der Seite ${pg + 1}"/>`}
+      : html`<div class="ocrpv">${prev && html`<img src=${prev} alt="Vorschau der Seite ${pg + 1}" onLoad=${e => e.target.parentNode.style.setProperty('--ar', e.target.naturalWidth / e.target.naturalHeight)}/>`}
           ${boxes && cw && cw.w && cw.w.page === pg && html`<svg viewBox=${'0 0 ' + boxes.wpx + ' ' + boxes.hpx} preserveAspectRatio="none"><rect x=${cw.w.x0 - 6} y=${cw.w.y0 - 6} width=${cw.w.x1 - cw.w.x0 + 12} height=${cw.w.y1 - cw.w.y0 + 12} fill="rgba(224,122,0,.18)" stroke="#e07a00" stroke-width=${Math.max(3, boxes.wpx / 300)}/></svg>`}
-          ${boxes && adv && html`<svg viewBox=${'0 0 ' + boxes.wpx + ' ' + boxes.hpx} preserveAspectRatio="none">${boxes.words.map(w => html`<rect x=${w.x0} y=${w.y0} width=${w.x1 - w.x0} height=${w.y1 - w.y0} fill="none" stroke=${w.conf < 60 ? '#e07a00' : '#2a8f5a'} stroke-width="2"/>`)}</svg>`}</div>`}</div>
+          ${boxes && adv && html`<svg viewBox=${'0 0 ' + boxes.wpx + ' ' + boxes.hpx} preserveAspectRatio="none">${boxes.words.map(w => html`<rect x=${w.x0} y=${w.y0} width=${w.x1 - w.x0} height=${w.y1 - w.y0} fill="none" stroke=${w.conf < 60 ? '#e07a00' : '#2a8f5a'} stroke-width="2"/>`)}</svg>`}</div>`}<//>
     <div>
       ${src && pagesN > 1 && html`<div class="pnav"><button class="ib sm" type="button" aria-label="Vorherige Seite" disabled=${pg === 0} onClick=${() => setPg(pg - 1)}>‹</button><span>Seite ${pg + 1} von ${pagesN}</span><button class="ib sm" type="button" aria-label="Nächste Seite" disabled=${pg >= pagesN - 1} onClick=${() => setPg(pg + 1)}>›</button></div>`}
       ${prog >= 0 && html`<div class="prog"><i style=${'width:' + Math.round(prog * 100) + '%'}/></div><p class="sum">${step} ${Math.round(prog * 100)} %</p>`}

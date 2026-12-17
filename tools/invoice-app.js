@@ -1,5 +1,5 @@
 /* Rechnungsgenerator als App. Rechenkern und PDF-Erzeugung: invoice-core.js (window.INV). Alles läuft im Browser. */
-import {html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Toggle, useToast, register} from '../assets/app/app.js';
+import {DocView, html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Toggle, useToast, register} from '../assets/app/app.js';
 
 const MKEY = 'sw-inv-mode', DKEY = 'sw-inv-draft', RKEY = 'sw-inv-remember';
 const rd = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -94,7 +94,7 @@ function App() {
   const [rev, setRev] = useState(0);
   const [pvErr, setPvErr] = useState(false);
   const [full, setFull] = useState(false);
-  const [zoom, setZoom] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const lastTap = useRef(0), tapTimer = useRef(null), focusRel = useRef(null);
   const built = useRef({key: '', b: null});
   const paper = useRef(), logoRef = useRef(), jsonRef = useRef(), tok = useRef(0);
@@ -143,7 +143,7 @@ function App() {
         const pdf = await task.promise, host = paper.current; if (!host) return;
         const box = host.parentElement, aw = box.clientWidth - 4, ah = box.clientHeight - 4;
         /* Vollansicht: ganze Seite sichtbar (Breite und Höhe), sonst Breite des Fensters */
-        const fit = Math.max(200, Math.min(aw, ah * (b.w / b.h), 900)), cw = full && zoom ? Math.min(1400, Math.max(fit * 2.3, aw * 2.2)) : full ? fit : Math.max(240, Math.min(640, aw)), dpr = Math.min(2, window.devicePixelRatio || 1), frag = document.createDocumentFragment();
+        const fit = Math.max(200, Math.min(aw, ah * (b.w / b.h), 900)), cw = Math.min(1600, (full ? fit : Math.max(240, Math.min(640, aw))) * zoom), dpr = Math.min(2, window.devicePixelRatio || 1), frag = document.createDocumentFragment();
         for (let p = 1; p <= pdf.numPages; p++) {
           if (my !== tok.current) { task.destroy(); return; }
           const page = await pdf.getPage(p), v1 = page.getViewport({scale: 1}), sc = cw / v1.width, v = page.getViewport({scale: sc * dpr});
@@ -162,8 +162,8 @@ function App() {
         if (my !== tok.current) return;
         host.innerHTML = ''; host.appendChild(frag); task.destroy(); setPvErr(false);
         const f = focusRel.current, first = host.querySelector('canvas');
-        if (zoom && f && first) { box.scrollLeft = Math.max(0, f.x * first.clientWidth - box.clientWidth / 2); box.scrollTop = Math.max(0, f.y * first.clientHeight - box.clientHeight / 2); }
-        else if (!zoom) { box.scrollLeft = 0; box.scrollTop = 0; }
+        if (zoom > 1 && f && first) { box.scrollLeft = Math.max(0, f.x * first.clientWidth - box.clientWidth / 2); box.scrollTop = Math.max(0, f.y * first.clientHeight - box.clientHeight / 2); }
+        else if (zoom <= 1) { box.scrollLeft = 0; box.scrollTop = 0; }
         focusRel.current = null;
       } catch (e) { if (my === tok.current) setPvErr(true); }
     }, built.current.key === dataKey ? 20 : 350);
@@ -172,14 +172,14 @@ function App() {
 
   /* Vorschau antippen: erster Tipp öffnet die Vollansicht. In der Vollansicht gilt: Doppeltipp = Zoom an/aus,
      einfacher Tipp = zurück, auf einer Rechnungszeile = diese Zeile korrigieren. */
-  const leave = () => { setFull(false); setZoom(false); };
+  const leave = () => { setFull(false); setZoom(1); };
   const onPreview = e => {
     const now = Date.now(), hit = e.target && e.target.closest && e.target.closest('.hit');
     const cv = document.querySelector('.paper canvas'), r = cv && cv.getBoundingClientRect();
     if (now - lastTap.current < 300) {                     /* Doppeltipp */
       clearTimeout(tapTimer.current); lastTap.current = 0;
-      if (r && e.clientX != null && !zoom) focusRel.current = {x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height};
-      setFull(true); setZoom(z => !z); return;
+      if (r && e.clientX != null && zoom <= 1) focusRel.current = {x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height};
+      setFull(true); setZoom(z => z > 1 ? 1 : 2.3); return;
     }
     lastTap.current = now;
     if (!full) { setFull(true); return; }
@@ -290,7 +290,7 @@ function App() {
   const sumText = !c.gross ? 'Noch keine Beträge' : (open !== c.gross ? 'Noch zu zahlen ' + INV.eur(open) + ' €' : 'Gesamt ' + INV.eur(c.gross) + ' €') + (nv ? '' : ' · MwSt ' + INV.eur(c.vatSum) + ' €');
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
-    <div class="work" role="button" tabindex="0" aria-label=${full ? 'Vorschau verkleinern, doppelt tippen zum Zoomen' : 'Vorschau in Vollansicht'} onClick=${onPreview} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPreview(e); } }}>${pvErr && html`<p class="hint" style="text-align:center">Die Vorschau konnte nicht erstellt werden.</p>`}<div class="paper" ref=${paper}></div></div>
+    <${DocView} zoom=${zoom} setZoom=${setZoom} max=${3} bar=${full} onFocal=${f => { focusRel.current = f; }} role="button" tabindex="0" aria-label=${full ? 'Vorschau verkleinern, doppelt tippen zum Zoomen' : 'Vorschau in Vollansicht'} onClick=${onPreview} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPreview(e); } }}>${pvErr && html`<p class="hint" style="text-align:center">Die Vorschau konnte nicht erstellt werden.</p>`}<div class="paper" ref=${paper}></div><//>
     <div><p class="meta">${sumText}</p>
       <p class="pvhint">${full ? 'Doppeltippen: zoomen · Antippen: zurück · Zeile antippen: korrigieren' : 'Vorschau antippen für die Vollansicht'}</p>
       <div class="row2" style="margin-top:8px"><button class="btn" type="button" disabled=${busy} onClick=${download}><${Icon} n="download"/>PDF speichern</button></div></div>
