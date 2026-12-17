@@ -33,7 +33,7 @@ export const HELP = {
       ['Stempel', 'Setzt Seitenzahlen oder ein Wasserzeichen auf die Seiten.'],
       ['Info und Klein', '„Info“ zeigt und ändert, wer die PDF erstellt hat. „Klein“ macht die Datei kleiner.'],
     ],
-    tips: ['Gespeichert wird immer eine neue Datei, das Original bleibt unverändert.'],
+    tips: ['Gespeichert wird immer eine neue Datei, das Original bleibt unverändert.', 'Was du unter „Seiten“ drehst oder umordnest, gilt auch in „Stempel“, „Info“, „Klein“ und „Fügen“. „Zurücksetzen“ macht es rückgängig.'],
   },
   'pdf-bearbeiten.html': {
     intro: 'Hier schreibst, zeichnest und unterschreibst du in einer PDF.',
