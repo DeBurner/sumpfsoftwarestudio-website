@@ -39,7 +39,7 @@ const toB64 = buf => { const u = new Uint8Array(buf); let b = ''; for (let i = 0
 const fromB64 = t => { const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
 
 let pdfjsP = null;
-const lib = () => pdfjsP || (pdfjsP = import('./lib/pdf.min.js').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.js', location.href).href; return m; }));
+const loadPdfjs = () => pdfjsP || (pdfjsP = import('./lib/pdf.min.js').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.js', location.href).href; return m; }));
 
 function Items({st, adv, setSt, c, focus, lib, saveItem, useItem}) {
   const box = useRef();
@@ -138,7 +138,7 @@ function App() {
         INV.setCtx(st, adv ? 'advanced' : 'simple', logo && logo.bytes, logo && logo.type);
         const b = built.current.key === dataKey ? built.current.b : await INV.buildPdf(); if (my !== tok.current) return;
         built.current = {key: dataKey, b};
-        const m = await lib();
+        const m = await loadPdfjs();
         const task = m.getDocument({data: new Uint8Array(b.bytes.slice(0)), standardFontDataUrl: new URL('./lib/standard_fonts/', location.href).href, wasmUrl: new URL('./lib/wasm/', location.href).href, isEvalSupported: false});
         const pdf = await task.promise, host = paper.current; if (!host) return;
         const box = host.parentElement, aw = box.clientWidth - 4, ah = box.clientHeight - 4;
