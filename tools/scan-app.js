@@ -1,6 +1,6 @@
 /* Dokument-Scanner als App: Blatt fotografieren, Ecken finden, gerade rücken, Scan-Look, als PDF speichern.
    Rechenkern in scan-core.js (window.SCAN), PDF mit pdf-lib (global PDFLib). Alles läuft im Browser, nichts wird gespeichert. */
-import {html, render, useState, useEffect, useRef, Shell, Icon, Text, Seg, Range, useToast, register} from '../assets/app/app.js';
+import {DocView, html, render, useState, useEffect, useRef, Shell, Icon, Text, Seg, Range, useToast, register} from '../assets/app/app.js';
 import {Fragment, fmtBytes as fmt, rd, wr, save} from './common.js';
 
 const S = window.SCAN, MKEY = 'sw-scan-mode', MAXPAGES = 40, MAXBYTES = 40 * 1024 * 1024, PV = 1400, DET = 400, RES = 1000;
@@ -50,7 +50,8 @@ function App() {
   const [msg, say] = useToast();
   const [busy, setBusy] = useState(false), [prog, setProg] = useState(-1), [over, setOver] = useState(false), [loading, setLoading] = useState(false);
   const pages = useRef([]), uid = useRef(0), pickRef = useRef(), camRef = useRef(), wrapRef = useRef(), cvRef = useRef(), lensRef = useRef(), drag = useRef(null), gen = useRef(0);
-  const [lens, setLens] = useState(null);
+  const [lens, setLens] = useState(null), [zoom, setZoom] = useState(1);
+  useEffect(() => { setZoom(1); }, [cur, view]);
   const setOpt = k => v => setO(p => ({...p, [k]: v}));
   const narrow = () => !matchMedia('(min-width:900px)').matches;
   useEffect(() => { wr(MKEY, adv ? 'advanced' : 'simple'); }, [adv]);
@@ -163,11 +164,11 @@ function App() {
               onPointerDown=${hDown(i)} onPointerMove=${hMove} onPointerUp=${hUp} onPointerCancel=${hUp}></button>`)}
           ${lens && html`<canvas class="sclens ${P.q[lens.i][1] < 0.3 ? 'low' : ''} ${P.q[lens.i][0] > 0.5 ? 'left' : ''}" width="220" height="220" ref=${lensRef}/>`}
         </div>`
-      : html`<div class="scres">${P.url && html`<img src=${P.url} alt=${'Ergebnis Seite ' + (cur + 1)}/>`}</div>`;
+      : html`<div class="scres">${P.url && html`<img src=${P.url} alt=${'Ergebnis Seite ' + (cur + 1)} onLoad=${e => e.target.parentNode.style.setProperty('--ar', e.target.naturalWidth / e.target.naturalHeight)}/>`}</div>`;
 
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast sctoast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
-    <div class="work scwork">${work}</div>
+    <${DocView} cls="scwork" zoom=${zoom} setZoom=${setZoom} bar=${!!P}>${work}<//>
     <div>
       ${prog >= 0 && html`<div class="prog"><i style=${'width:' + prog * 100 + '%'}/></div>`}
       ${P && html`<div class="pnav"><button class="ib sm" type="button" aria-label="Vorherige Seite" disabled=${cur === 0} onClick=${() => setPage(cur - 1)}>‹</button>
