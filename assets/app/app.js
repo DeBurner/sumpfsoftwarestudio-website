@@ -1,6 +1,7 @@
 /* Gemeinsame Bausteine der Sumpfsoftwarestudio-Tool-Apps (Preact + htm, lokal, ohne Build). */
 import {html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback} from './vendor/preact-htm.js';
-import {HELP, HELP_ALL} from './help.js';
+import {HELP, HELP_ALL, dv, DEV, tr} from './help.js';
+export {dv, DEV};
 export {html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback};
 
 const P = {
@@ -92,14 +93,14 @@ function Menu({tool, current, onClose}) {
 }
 
 /* Rückfrage beim Verlassen, wenn eine Datei oder Eingabe nur im Arbeitsspeicher liegt */
-function Leave({href, onClose}) {
+function Leave({href, onClose, onGo}) {
   useEffect(() => { const k = e => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   return html`<div class="scrim" onClick=${e => e.target === e.currentTarget && onClose()}>
     <div class="menu leave" role="alertdialog" aria-label="Seite verlassen">
       <h2>Seite verlassen?</h2>
       <p>Deine Datei und deine Änderungen werden beim Verlassen gelöscht. Sie liegen nur auf dieser Seite, nirgends sonst.</p>
       <div class="lvbtn"><button class="btn alt" type="button" onClick=${onClose}>Hier bleiben</button>
-      <a class="btn" href=${href}>Verlassen und löschen</a></div>
+      <a class="btn" href=${href} onClick=${onGo}>Verlassen und löschen</a></div>
     </div>
   </div>`;
 }
@@ -110,9 +111,9 @@ function Help({title, h, onClose}) {
   return html`<div class="scrim" onClick=${e => e.target === e.currentTarget && onClose()}>
     <div class="menu help" role="dialog" aria-label=${'So geht ' + title}>
       <div class="helphd"><h2>So geht ${title}</h2><button class="ib" type="button" aria-label="Schließen" onClick=${onClose}>×</button></div>
-      <p class="helpin">${h.intro}</p>
-      <ol>${h.steps.map(([t, d]) => html`<li><strong>${t}</strong><span>${d}</span></li>`)}</ol>
-      ${[...(h.tips || []), ...HELP_ALL].map(t => html`<p class="helptip">${t}</p>`)}
+      <p class="helpin">${tr(h.intro)}</p>
+      <ol>${h.steps.map(([t, d]) => html`<li><strong>${t}</strong><span>${tr(d)}</span></li>`)}</ol>
+      ${[...(h.tips || []), ...HELP_ALL].map(t => html`<p class="helptip">${tr(t)}</p>`)}
       <button class="btn full" type="button" onClick=${onClose}>Verstanden</button>
     </div>
   </div>`;
@@ -132,17 +133,17 @@ function Help({title, h, onClose}) {
   vv.addEventListener('resize', up); addEventListener('focusin', () => setTimeout(up, 350)); addEventListener('focusout', () => setTimeout(up, 120));
 })();
 
-export function Shell({title, current, back = '../index.html#tools', bar, stage, tabs, panels, tab, setTab, full, onBack, dirty}) {
-  const wide = useWide();
+export function Shell({title, current, back = '../index.html#tools', bar, stage, tabs, panels, tab, setTab, full, onBack, dirty, idle}) {
+  const wide = useWide(), going = useRef(false);
   const [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [leave, setLeave] = useState(false), h = HELP[current];
   useEffect(() => {
     if (!dirty) return;
-    const f = e => { e.preventDefault(); e.returnValue = ''; };
+    const f = e => { if (going.current) return; e.preventDefault(); e.returnValue = ''; };
     addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f);
   }, [!!dirty]);
   const ids = tabs.map(t => t.id);
   let cur = ids.includes(tab) ? tab : null;
-  if (tabs.length === 1 || (wide && !cur)) cur = ids[0];
+  if (tabs.length === 1 || (wide && !cur && !idle)) cur = ids[0];
   return html`<div class=${full ? 'app is-full' : 'app'}>
     <header class="bar">
       <a class="ib" href=${back} aria-label=${full && onBack ? "Vollansicht schließen" : "Zurück zu den Tools"} onClick=${e => { if (full && onBack) { e.preventDefault(); onBack(); } else if (dirty) { e.preventDefault(); setLeave(true); } }}><${Icon} n="back"/></a>
@@ -152,12 +153,12 @@ export function Shell({title, current, back = '../index.html#tools', bar, stage,
       <button class="ib" type="button" aria-label="Menü" onClick=${() => setMenu(true)}><${Icon} n="menu"/></button>
     </header>
     <main class="stage">${stage}</main>
-    ${cur && html`<section class="sheet" role="tabpanel" key=${cur}>${panels[cur]}</section>`}
+    ${cur ? html`<section class="sheet" role="tabpanel" key=${cur}>${panels[cur]}</section>` : wide && idle ? html`<section class="sheet" role="status">${idle}</section>` : null}
     ${tabs.length > 1 && html`<nav class="dock" role="tablist" aria-label="Funktionen">
       ${tabs.map(t => html`<button type="button" role="tab" aria-selected=${cur === t.id} onClick=${() => setTab(cur === t.id && !wide ? null : t.id)}>
         <${Icon} n=${t.icon}/><span>${t.label}</span>${t.badge ? html`<i class="tabbadge">${t.badge}</i>` : null}</button>`)}
     </nav>`}
-    ${leave && html`<${Leave} href=${back} onClose=${() => setLeave(false)}/>`}
+    ${leave && html`<${Leave} href=${back} onClose=${() => setLeave(false)} onGo=${() => { going.current = true; }}/>`}
     ${help && h && html`<${Help} title=${title} h=${h} onClose=${() => setHelp(false)}/>`}
     ${menu && html`<${Menu} tool=${title} current=${current} onClose=${() => setMenu(false)}/>`}
   </div>`;
@@ -194,29 +195,50 @@ export function DocView({zoom, setZoom, min = 1, max = 4, cls = '', workRef, bar
     apply(z, (el.scrollLeft + el.clientWidth / 2) / (el.scrollWidth || 1), (el.scrollTop + el.clientHeight / 2) / (el.scrollHeight || 1), el.clientWidth / 2, el.clientHeight / 2);
   };
   const fit = () => { pend.current = {fx: 0, fy: 0, mx: 0, my: 0}; if (onFocal) onFocal({x: 0.5, y: 0}); setZoom(min); const el = ref.current; if (el) { el.scrollLeft = 0; el.scrollTop = 0; } };
+  const clr = useRef(null);
   useLayoutEffect(() => {
     const p = pend.current, el = ref.current; if (!p || !el) return; pend.current = null;
     el.scrollLeft = p.fx * el.scrollWidth - p.mx; el.scrollTop = p.fy * el.scrollHeight - p.my;
+    if (clr.current) { clr.current(); clr.current = null; }
   }, [zoom]);
   useEffect(() => {
     const el = ref.current; if (!el) return;
-    let d0 = 0, z0 = 1;
+    /* Zwei-Finger-Zoom live: Während die Finger sich bewegen, wird der Inhalt nur per CSS-Transformation
+       vergrößert (flüssig, ohne Neuberechnung). Erst beim Loslassen wird der echte Zoom gesetzt. */
+    let g = null;
     const two = e => { const a = e.touches[0], b = e.touches[1]; return {d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2}; };
-    const ts = e => { if (e.touches.length === 2) { d0 = two(e).d || 0; z0 = zr.current; } else d0 = 0; };
-    const tm = e => {
-      if (e.touches.length !== 2 || !d0) return; e.preventDefault();
-      const p = two(e), r = el.getBoundingClientRect(), mx = p.x - r.left, my = p.y - r.top;
-      A.current(z0 * p.d / d0, (el.scrollLeft + mx) / (el.scrollWidth || 1), (el.scrollTop + my) / (el.scrollHeight || 1), mx, my);
+    const kids = () => Array.from(el.children);
+    const clearT = () => kids().forEach(c => { c.style.transform = ''; c.style.transformOrigin = ''; c.style.willChange = ''; });
+    const ts = e => {
+      if (e.touches.length === 2) {
+        const p = two(e), r = el.getBoundingClientRect(); if (!p.d) { g = null; return; }
+        g = {d0: p.d, z0: zr.current, p0: p, last: p, s: 1, fx: (el.scrollLeft + p.x - r.left) / (el.scrollWidth || 1), fy: (el.scrollTop + p.y - r.top) / (el.scrollHeight || 1)};
+        kids().forEach(c => { const cr = c.getBoundingClientRect(); c.style.transformOrigin = (p.x - cr.left) + 'px ' + (p.y - cr.top) + 'px'; c.style.willChange = 'transform'; });
+      } else if (g && e.touches.length < 2) end(false);
     };
-    const te = e => { if (e.touches.length < 2) d0 = 0; };
+    const tm = e => {
+      if (e.touches.length !== 2 || !g) return; e.preventDefault();
+      const p = two(e); g.last = p;
+      g.s = clamp(g.z0 * p.d / g.d0) / g.z0;
+      const t = 'translate(' + (p.x - g.p0.x) + 'px,' + (p.y - g.p0.y) + 'px) scale(' + g.s + ')';
+      kids().forEach(c => { c.style.transform = t; });
+    };
+    const end = cancel => {
+      if (!g) return; const q = g; g = null;
+      const zf = clamp(q.z0 * q.s), r = el.getBoundingClientRect();
+      if (cancel || zf === zr.current) { clearT(); return; }
+      clr.current = clearT; A.current(zf, q.fx, q.fy, q.last.x - r.left, q.last.y - r.top);
+    };
+    const te = e => { if (e.touches.length < 2) end(false); };
+    const tc = () => end(true);
     const wh = e => {
       if (!e.ctrlKey) return; e.preventDefault();
       const r = el.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
       A.current(zr.current * Math.exp(-e.deltaY * 0.01), (el.scrollLeft + mx) / (el.scrollWidth || 1), (el.scrollTop + my) / (el.scrollHeight || 1), mx, my);
     };
     el.addEventListener('touchstart', ts, {passive: true}); el.addEventListener('touchmove', tm, {passive: false});
-    el.addEventListener('touchend', te, {passive: true}); el.addEventListener('touchcancel', te, {passive: true}); el.addEventListener('wheel', wh, {passive: false});
-    return () => { el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('touchcancel', te); el.removeEventListener('wheel', wh); };
+    el.addEventListener('touchend', te, {passive: true}); el.addEventListener('touchcancel', tc, {passive: true}); el.addEventListener('wheel', wh, {passive: false});
+    return () => { el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('touchcancel', tc); el.removeEventListener('wheel', wh); };
   }, []);
   const setRef = el => { ref.current = el; if (workRef) workRef.current = el; };
   return html`<div class="dv">

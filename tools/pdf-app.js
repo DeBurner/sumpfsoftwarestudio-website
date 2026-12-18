@@ -1,5 +1,5 @@
 /* PDF-Werkzeug als App. pdf-lib (global PDFLib) und pdf.js laufen lokal im Browser. */
-import {html, render, useState, useEffect, useRef, Shell, Icon, Text, Pick, Seg, Range, Toggle, useToast, register} from '../assets/app/app.js';
+import {dv, html, render, useState, useEffect, useRef, Shell, Icon, Text, Pick, Seg, Range, Toggle, useToast, register} from '../assets/app/app.js';
 
 const MKEY = 'sw-pdf-mode', MAXFILES = 20, MAXBYTES = 150 * 1024 * 1024, MAXTHUMBS = 250;
 const HINTS = {
@@ -289,7 +289,7 @@ function App() {
     const bytes = await d.save(); save(new Blob([bytes], {type: 'application/pdf'}), base(cur.name) + (clear ? '-ohne-angaben' : '-info') + '.pdf');
     say(clear ? 'Titel, Autor, Programm und weitere Angaben sind entfernt. Das Erstelldatum bleibt in der Datei.' : 'Angaben gespeichert.', true);
   });
-  const rotate = () => { setRot(r => { const c = r.slice(); sel.forEach(i => { c[i] = ((c[i] || 0) + 90) % 360; }); return c; }); say('Gedreht. Das gilt auch in Stempel, Info, Klein und Fügen.', true); };
+  const rotate = () => { setRot(r => { const c = r.slice(); sel.forEach(i => { c[i] = ((c[i] || 0) + 90) % 360; }); return c; }); say('Gedreht. Das gilt auch in Stempel, Info, Klein und Ordnen.', true); };
   const zipParts = async (parts) => {
     const src = await effDoc(cur), fl = [], b = base(cur.name);
     for (let k = 0; k < parts.length; k++) {
@@ -330,7 +330,7 @@ function App() {
 
   const fl = files.current, has = fl.length > 0, ns = sel.size;
   const done = fl.filter(f => f.out);
-  const tabs = [{id: 'merge', label: 'Fügen', icon: 'stack'}, {id: 'pages', label: 'Seiten', icon: 'image'}, {id: 'stamp', label: 'Stempel', icon: 'type'}, {id: 'info', label: 'Info', icon: 'doc'}, {id: 'shrink', label: 'Klein', icon: 'download'}];
+  const tabs = [{id: 'merge', label: 'Ordnen', icon: 'stack'}, {id: 'pages', label: 'Seiten', icon: 'image'}, {id: 'stamp', label: 'Stempel', icon: 'type'}, {id: 'info', label: 'Info', icon: 'doc'}, {id: 'shrink', label: 'Klein', icon: 'download'}];
 
   const primary = fn === 'merge' ? ['Zusammenfügen und speichern', merge, !has || busy]
     : fn === 'pages' ? ['Auswahl speichern', () => fromSel(true), !cur || !ns || busy]
@@ -339,7 +339,7 @@ function App() {
     : ['Verkleinern', shrink, !has || busy];
 
   const work = !has
-    ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="stack"/><strong>PDFs auswählen</strong><span>Tippen oder hierher ziehen. Die Dateien bleiben auf deinem Gerät.</span></button>`
+    ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="stack"/><strong>PDFs auswählen</strong><span>${dv('Tippen', 'Klicken')} oder hierher ziehen. Die Dateien bleiben auf deinem Gerät.</span></button>`
     : (fn === 'stamp' || fn === 'info') && cur
       ? (fn === 'stamp' ? html`<div style="height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:6px;padding:4px"><canvas ref=${pvRef} width="10" height="14" style="max-width:100%;max-height:100%;min-height:0;background:#fff;border:1px solid var(--line);border-radius:6px"/><p class="pcount">${cur.name} · Seite 1 von ${cur.n}</p></div>`
         : html`<ul class="docs"><li><div><div class="nm">${cur.name}</div><div class="sub">${cur.n} Seiten · ${fmt(cur.size)}</div></div></li></ul>`)
@@ -381,8 +381,7 @@ function App() {
       ${has && html`<button class="btn alt sm" type="button" style="margin-top:12px" onClick=${clearAll}>Alle entfernen</button>`}</div>`,
     pages: html`<div>
       ${fl.length > 1 && html`<${Pick} label="Datei" v=${String(cur ? cur.id : '')} set=${v => setCurId(+v)} opts=${fl.map(f => [String(f.id), f.name])}/>`}
-      <${Text} label="Seiten wählen" v=${rangeTxt} set=${onRange} placeholder="zum Beispiel 1-3, 5, 8-" autocomplete="off"/>
-      <p class="hint">Oder tippe auf die Seiten in der Vorschau. „Auswahl speichern“ behält nur diese Seiten. Mit „Nach vorn“ oder „Nach hinten“ ordnest du sie um.</p>
+      <p class="hint">${dv('Tippe', 'Klicke')} auf die Seiten in der Vorschau. „Auswahl speichern“ behält nur diese. „Nach vorn“ und „Nach hinten“ ordnen sie um.</p>
       <button class="btn alt sm full" type="button" disabled=${!cur || !ns || ns === (cur && cur.n) || busy} onClick=${() => fromSel(false)}>Rest ohne Auswahl speichern</button>
       <div class="g2" style="margin-top:10px"><button class="btn alt sm" type="button" disabled=${!ns || busy} onClick=${rotate}>Drehen ↻</button>
         <button class="btn alt sm" type="button" disabled=${!cur || busy} onClick=${reverse}>Umgekehrt</button>

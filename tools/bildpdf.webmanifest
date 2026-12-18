@@ -10,10 +10,22 @@
   "theme_color": "#efe9e0",
   "icons": [
     {
-      "src": "../assets/brand/logo-600.png",
-      "sizes": "600x600",
+      "src": "../assets/brand/tools/bildpdf-192.png",
+      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "../assets/brand/tools/bildpdf-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../assets/brand/tools/bildpdf-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

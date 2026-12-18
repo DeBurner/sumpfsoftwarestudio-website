@@ -1,5 +1,5 @@
 /* HEIC zu JPG als App. Alles läuft im Browser (eigener libheif-Decoder aus tools/lib), nichts wird hochgeladen. */
-import {html, render, useState, useEffect, useRef, Shell, Icon, Text, Pick, Seg, Range, Swatch, useToast, register} from '../assets/app/app.js';
+import {dv, html, render, useState, useEffect, useRef, Shell, Icon, Text, Pick, Seg, Range, Swatch, useToast, register} from '../assets/app/app.js';
 import {Fragment, fmtBytes as fmt, baseName as base, rd, wr, save} from './common.js';
 
 const MKEY = 'sw-heic-mode', MAXFILES = 50, MAXBYTES = 60 * 1024 * 1024, PIXEL_BUDGET = 60e6, H = window.HEIC;
@@ -135,7 +135,7 @@ function App() {
         : sel && !sel.err ? html`<div class="empty"><${Icon} n="camera"/><strong>Wird umgewandelt …</strong><span>Das erste Foto braucht einen Moment, weil der Decoder geladen wird.</span></div>`
         : sel && sel.err ? html`<div class="empty"><${Icon} n="camera"/><strong>Nicht möglich</strong><span>${sel.err}</span></div>`
         : html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}>
-            <${Icon} n="camera"/><strong>HEIC-Fotos auswählen</strong><span>Tippen oder hierher ziehen. Die Fotos bleiben auf deinem Gerät.</span></button>`}
+            <${Icon} n="camera"/><strong>HEIC-Fotos auswählen</strong><span>${dv('Tippen', 'Klicken')} oder hierher ziehen. Die Fotos bleiben auf deinem Gerät.</span></button>`}
     </div>
     <div>
       <p class="meta">${metaText}</p>

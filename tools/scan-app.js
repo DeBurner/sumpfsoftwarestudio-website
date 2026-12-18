@@ -1,6 +1,6 @@
 /* Dokument-Scanner als App: Blatt fotografieren, Ecken finden, gerade rücken, Scan-Look, als PDF speichern.
    Rechenkern in scan-core.js (window.SCAN), PDF mit pdf-lib (global PDFLib). Alles läuft im Browser, nichts wird gespeichert. */
-import {DocView, html, render, useState, useEffect, useRef, Shell, Icon, Text, Seg, Range, useToast, register} from '../assets/app/app.js';
+import {DocView, dv, html, render, useState, useEffect, useRef, Shell, Icon, Text, Seg, Range, useToast, register} from '../assets/app/app.js';
 import {Fragment, fmtBytes as fmt, rd, wr, save} from './common.js';
 
 const S = window.SCAN, MKEY = 'sw-scan-mode', MAXPAGES = 40, MAXBYTES = 40 * 1024 * 1024, PV = 1400, DET = 400, RES = 1000;
@@ -83,7 +83,7 @@ function App() {
     if (!added) return say(msgs.join(' ') || 'Das hat nicht geklappt.');
     const np = pages.current[first];
     setCur(first); setView('corners'); if (narrow()) setTab(null); else setTab('corners');
-    const info = np.found ? 'Blatt erkannt. Prüfe die vier Punkte und tippe auf „Fertig“.' : 'Die Ecken wurden nicht sicher erkannt. Zieh die vier Punkte auf die Ecken des Blatts.';
+    const info = np.found ? 'Blatt erkannt. Prüfe die vier Punkte und ' + dv('tippe', 'klicke') + ' auf „Fertig“.' : 'Die Ecken wurden nicht sicher erkannt. Zieh die vier Punkte auf die Ecken des Blatts.';
     say([added > 1 ? added + ' Seiten hinzugefügt.' : '', info, ...msgs].filter(Boolean).join(' '), np.found && !msgs.length); T();
   }
   const addRef = useRef(); addRef.current = add;
@@ -154,7 +154,7 @@ function App() {
 
   const poly = P ? P.q.map(p => (p[0] * 100).toFixed(2) + ',' + (p[1] * 100).toFixed(2)).join(' ') : '';
   const work = !P
-    ? html`<button type="button" class="empty ${over ? 'over' : ''}" disabled=${loading} onClick=${() => pickRef.current.click()}><${Icon} n="scan"/><strong>${loading ? 'Wird gelesen …' : 'Dokument fotografieren'}</strong><span>Tippen, dann Kamera oder ein vorhandenes Foto wählen. Leg das Blatt auf einen dunklen Untergrund. Die Fotos bleiben auf deinem Gerät.</span></button>`
+    ? html`<button type="button" class="empty ${over ? 'over' : ''}" disabled=${loading} onClick=${() => pickRef.current.click()}><${Icon} n="scan"/><strong>${loading ? 'Wird gelesen …' : 'Dokument fotografieren'}</strong><span>${dv('Tippen', 'Klicken')}, dann Kamera oder ein vorhandenes Foto wählen. Leg das Blatt auf einen dunklen Untergrund. Die Fotos bleiben auf deinem Gerät.</span></button>`
     : view === 'corners'
       ? html`<div class="scwrap" ref=${wrapRef} style=${'--ar:' + P.pv.width / P.pv.height}>
           <canvas class="scimg" ref=${cvRef}/>
@@ -198,7 +198,7 @@ function App() {
       ${list.length > 1 && html`<button class="btn alt sm" type="button" style="margin-top:12px" onClick=${clearAll}>Alle Seiten entfernen</button>`}
       <p class="safe"><${Icon} n="shield"/><span>Deine Fotos bleiben auf deinem Gerät. Es gibt keinen Server, der sie sehen könnte.</span></p></div>`,
     corners: html`<div>
-      <p class="hint">${P ? 'Zieh die vier Punkte auf die Ecken des Blatts. Beim Ziehen zeigt eine Lupe die Stelle unter deinem Finger.' : 'Wähle zuerst ein Foto.'}</p>
+      <p class="hint">${P ? 'Zieh die vier Punkte auf die Ecken des Blatts. Beim Ziehen zeigt eine Lupe die Stelle unter ' + dv('deinem Finger', 'dem Mauszeiger') + '.' : 'Wähle zuerst ein Foto.'}</p>
       <div class="row2 scadd"><button class="btn alt" type="button" disabled=${!P} onClick=${autoDetect}><${Icon} n="sparkle"/>Automatisch</button>
         <button class="btn alt" type="button" disabled=${!P} onClick=${fullImg}><${Icon} n="image"/>Ganzes Foto</button></div>
       <div class="row2 scadd"><button class="btn alt" type="button" disabled=${!P} onClick=${rotate}><${Icon} n="refresh"/>Seite drehen</button></div></div>`,

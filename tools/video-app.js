@@ -1,5 +1,5 @@
 /* Video-Werkzeug als App: Kürzen, verkleinern, Ton und GIF. Läuft über die Video-Funktionen des Browsers (Abspielen, Canvas, MediaRecorder), ohne Fremdprogramm. */
-import {html, render, useState, useEffect, useRef, Shell, Icon, Seg, Range, Toggle, Text, useToast, register} from '../assets/app/app.js';
+import {dv, html, render, useState, useEffect, useRef, Shell, Icon, Seg, Range, Toggle, Text, useToast, register} from '../assets/app/app.js';
 import {Fragment, fmtBytes, baseName, rd, wr, save} from './common.js';
 
 const V = window.VID, MKEY = 'sw-video-mode', MAXBYTES = 500 * 1024 * 1024, MAXGIF = 15, MAXFRAMES = 200;
@@ -214,7 +214,7 @@ function App() {
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
     <div class="work vidwork">${!file
-      ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="docimg"/><strong>Video wählen</strong><span>Tippen oder hierher ziehen. Das Video bleibt auf deinem Gerät.</span></button>`
+      ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="docimg"/><strong>Video wählen</strong><span>${dv('Tippen', 'Klicken')} oder hierher ziehen. Das Video bleibt auf deinem Gerät.</span></button>`
       : html`<video ref=${vref} key=${url} class="vidpv" src=${url} controls playsInline preload="metadata" onTimeUpdate=${e => setCur(e.target.currentTime)}/>`}</div>
     <div>
       ${prog >= 0 && html`<div class="prog"><i style=${'width:' + Math.round(prog * 100) + '%'}/></div><p class="sum">${step} · ${Math.round(prog * 100)} %</p>`}
