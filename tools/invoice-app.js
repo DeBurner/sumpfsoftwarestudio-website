@@ -1,5 +1,5 @@
 /* Rechnungsgenerator als App. Rechenkern und PDF-Erzeugung: invoice-core.js (window.INV). Alles läuft im Browser. */
-import {DocView, html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Toggle, useToast, register} from '../assets/app/app.js';
+import {DocView, dv, html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Toggle, useToast, register} from '../assets/app/app.js';
 
 const MKEY = 'sw-inv-mode', DKEY = 'sw-inv-draft', RKEY = 'sw-inv-remember';
 const rd = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -53,7 +53,7 @@ function Items({st, adv, setSt, c, focus, lib, saveItem, useItem}) {
   }, [focus]);
   const nv = INV.noVat();
   return html`<div>
-    <p class="hint">Tippe in der Vorschau auf eine Zeile, um sie hier zu korrigieren.</p>
+    <p class="hint">${dv('Tippe', 'Klicke')} in der Vorschau auf eine Zeile, um sie hier zu korrigieren.</p>
     <div ref=${box}>${st.items.map((it, i) => {
       const r = c.rows[i];
       return html`<div class="itm" key=${i}>
@@ -290,9 +290,9 @@ function App() {
   const sumText = !c.gross ? 'Noch keine Beträge' : (open !== c.gross ? 'Noch zu zahlen ' + INV.eur(open) + ' €' : 'Gesamt ' + INV.eur(c.gross) + ' €') + (nv ? '' : ' · MwSt ' + INV.eur(c.vatSum) + ' €');
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
-    <${DocView} zoom=${zoom} setZoom=${setZoom} max=${3} bar=${full} onFocal=${f => { focusRel.current = f; }} role="button" tabindex="0" aria-label=${full ? 'Vorschau verkleinern, doppelt tippen zum Zoomen' : 'Vorschau in Vollansicht'} onClick=${onPreview} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPreview(e); } }}>${pvErr && html`<p class="hint" style="text-align:center">Die Vorschau konnte nicht erstellt werden.</p>`}<div class="paper" ref=${paper}></div><//>
+    <${DocView} zoom=${zoom} setZoom=${setZoom} max=${3} bar=${full} onFocal=${f => { focusRel.current = f; }} role="button" tabindex="0" aria-label=${full ? 'Vorschau verkleinern, doppelt tippen oder klicken zum Zoomen' : 'Vorschau in Vollansicht'} onClick=${onPreview} onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPreview(e); } }}>${pvErr && html`<p class="hint" style="text-align:center">Die Vorschau konnte nicht erstellt werden.</p>`}<div class="paper" ref=${paper}></div><//>
     <div><p class="meta">${sumText}</p>
-      <p class="pvhint">${full ? 'Doppeltippen: zoomen · Antippen: zurück · Zeile antippen: korrigieren' : 'Vorschau antippen für die Vollansicht'}</p>
+      <p class="pvhint">${full ? dv('Doppeltippen: zoomen · Antippen: zurück · Zeile antippen: korrigieren', 'Doppelklick: zoomen · Klick: zurück · Zeile anklicken: korrigieren') : dv('Vorschau antippen für die Vollansicht', 'Vorschau anklicken für die Vollansicht')}</p>
       <div class="row2" style="margin-top:8px"><button class="btn" type="button" disabled=${busy} onClick=${download}><${Icon} n="download"/>PDF speichern</button></div></div>
   <//>`;
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => setAdv(!adv)} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;

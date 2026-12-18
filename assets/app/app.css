@@ -354,3 +354,28 @@ noscript p{padding:24px}
 .menu.leave .lvbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .menu.leave .lvbtn .btn{justify-content:center;text-align:center;min-height:48px;display:flex;align-items:center;border-radius:14px;font-weight:700;text-decoration:none}
 .menu.leave .lvbtn a.btn{background:var(--moss-d);color:#fff}
+
+/* Handy: Die Optionen sind eine schlanke Karte mit Rahmen und Rand links und rechts. Zwischen der Karte und den
+   anderen Reitern ist eine Lücke, der aktive Reiter ragt zur Karte hoch und ist mit ihr verbunden. */
+@media(max-width:899px){
+  .sheet{margin:0 10px;border:1px solid var(--line);border-radius:16px 16px 8px 8px;box-shadow:none;max-height:min(40dvh,340px);padding:10px 12px 12px;font-size:.88rem;position:relative}
+  .sheet+.dock{background:transparent;border-top:0;padding:10px 10px calc(4px + var(--sab))}
+  .sheet+.dock button[aria-selected=true]{position:relative;z-index:2;margin-top:-11px;padding-top:15px;background:var(--surface);color:var(--moss-d);
+    border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px}
+  .sheet .btn{min-height:44px;padding:8px 16px;font-size:.92rem}
+  .sheet .btn.sm{min-height:38px;padding:6px 14px;font-size:.85rem}
+  .sheet .ib{width:40px;height:40px}
+  .sheet .fld{margin:0 0 10px}
+  .sheet .fld>span,.sheet .lbl{font-size:.74rem;margin:0 0 3px}
+  .sheet .fld input,.sheet .fld select,.sheet .fld textarea{min-height:40px;padding:7px 10px}
+  .sheet .fld textarea{min-height:72px}
+  .sheet .hint{font-size:.78rem;margin:2px 0 8px}
+  .sheet .seg{margin:0 0 10px}
+  .sheet .seg button{min-height:36px;font-size:.82rem}
+  .sheet .sw{margin:0 0 10px}
+  .sheet .sw .dot,.sheet .sw input[type=color]{width:32px;height:32px}
+  .sheet .tog,.sheet .chk{min-height:38px;margin:0 0 6px;font-size:.86rem}
+  .sheet .rng{margin:4px 0 10px}
+  .sheet .safe{font-size:.74rem}
+}
+@media(max-width:899px) and (max-height:520px){.sheet{max-height:calc(100dvh - 118px - var(--sat))}}

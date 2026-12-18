@@ -3,6 +3,19 @@
    WICHTIG: Bei jeder Änderung an einem Tool (Reiter, Knöpfe, Abläufe) diesen Text mit anpassen.
    Aufbau: intro (ein Satz), steps (Liste aus [Überschrift, Text]), tips (optional, kurze Hinweise). */
 
+/* Bedienung je nach Gerät: Touch (Handy, Tablet), Maus (PC) oder beides (Laptop mit Touchscreen).
+   dv(touch, maus) liefert den passenden Text, bei "beides" stehen beide Fassungen da. */
+const mq = q => typeof matchMedia === 'function' && matchMedia(q).matches;
+const coarse = mq('(any-pointer:coarse)'), fine = mq('(any-pointer:fine)') && mq('(any-hover:hover)');
+export const DEV = coarse && !fine ? 'touch' : fine && !coarse ? 'mouse' : coarse && fine ? 'both' : 'mouse';
+export const dv = (t, m) => DEV === 'touch' ? t : DEV === 'mouse' ? m : t + ' Am PC: ' + m;
+/* Die allgemeinen Hilfetexte sind mit "Tippen" geschrieben; am PC werden die Wörter zu "Klicken" */
+const MOUSE = [[/Tippen/g, 'Klicken'], [/Tippe/g, 'Klicke'], [/tippen/g, 'klicken'], [/tippe/g, 'klicke'], [/tippst/g, 'klickst'], [/antippen/g, 'anklicken'], [/antippst/g, 'anklickst'], [/Antippen/g, 'Anklicken']];
+export const tr = s => DEV !== 'mouse' ? s : MOUSE.reduce((a, [r, w]) => a.replace(r, w), s);
+
+const ZOOM_SHORT = dv('Mit − und + über der Seite oder mit zwei Fingern auseinander- und zusammenziehen.', 'Mit − und + über der Seite oder mit Strg + Mausrad.');
+const ZOOM = dv('Über dem Dokument vergrößerst du mit − und + oder mit zwei Fingern. Wischen verschiebt, „Einpassen“ zeigt wieder alles.', 'Über dem Dokument vergrößerst du mit − und + oder mit Strg + Mausrad. Ziehen oder das Mausrad verschiebt, „Einpassen“ zeigt wieder alles.');
+
 export const HELP = {
   'qr-code.html': {
     intro: 'Hier machst du QR-Codes für Links, WLAN, Kontakte und mehr.',
@@ -12,7 +25,7 @@ export const HELP = {
       ['Mehrere', 'Hier machst du viele Codes auf einmal, eine Zeile ergibt einen Code.'],
       ['Speichern', '„PNG speichern“ lädt das Bild. Unter „Export“ gibt es SVG für den Druck.'],
     ],
-    tips: ['Dunkel auf hell liest sich am besten. Teste den Code vor dem Druck mit deinem Handy.', 'WLAN-Passwörter werden nie gespeichert.'],
+    tips: ['Auf dem Handy teilst du den Code mit dem Teilen-Knopf direkt in andere Apps.', 'Dunkel auf hell liest sich am besten. Teste den Code vor dem Druck mit deinem Handy.', 'WLAN-Passwörter werden nie gespeichert.'],
   },
   'rechnungsgenerator.html': {
     intro: 'Hier schreibst du eine Rechnung und speicherst sie als PDF.',
@@ -23,17 +36,17 @@ export const HELP = {
       ['Zahlung', 'IBAN, Zahlungsziel, Skonto und auf Wunsch ein Überweisungs-QR-Code.'],
       ['Speichern', '„PDF speichern“ erstellt die Rechnung. Unter „Mehr“ sicherst du alle Angaben als Datei für die nächste Rechnung.'],
     ],
-    tips: ['Tippe die kleine Vorschau an, dann siehst du sie groß. Dort vergrößerst du mit − und + über dem Dokument oder mit zwei Fingern.', 'Tippe in der Vorschau auf eine Zeile, um sie direkt zu korrigieren.', 'Leere Felder erscheinen nicht im Dokument.', 'Ob deine Rechnung alle Pflichtangaben enthält, prüfst du bitte selbst.'],
+    tips: ['Tippe die kleine Vorschau an, dann siehst du sie groß. ' + ZOOM, 'Tippe in der Vorschau auf eine Zeile, um sie direkt zu korrigieren.', 'Leere Felder erscheinen nicht im Dokument.', 'Ob deine Rechnung alle Pflichtangaben enthält, prüfst du bitte selbst.'],
   },
   'pdf-werkzeug.html': {
     intro: 'Hier fügst du PDFs zusammen, ordnest Seiten, stempelst und verkleinerst.',
     steps: [
-      ['Fügen', 'Wähle mehrere PDFs, bring sie mit den Pfeilen in die richtige Reihenfolge und speichere sie als eine Datei.'],
-      ['Seiten', 'Tippe Seiten in der Vorschau an, um nur sie zu behalten, sie zu drehen oder umzuordnen.'],
+      ['Ordnen', 'Wähle mehrere PDFs, bring sie mit den Pfeilen ↑ und ↓ in die richtige Reihenfolge und speichere sie als eine Datei.'],
+      ['Seiten', 'Tippe Seiten in der Vorschau an, um sie zu wählen. „Auswahl speichern“ behält nur diese Seiten, außerdem kannst du sie drehen oder umordnen.'],
       ['Stempel', 'Setzt Seitenzahlen oder ein Wasserzeichen auf die Seiten.'],
       ['Info und Klein', '„Info“ zeigt und ändert, wer die PDF erstellt hat. „Klein“ macht die Datei kleiner.'],
     ],
-    tips: ['Gespeichert wird immer eine neue Datei, das Original bleibt unverändert.', 'Was du unter „Seiten“ drehst oder umordnest, gilt auch in „Stempel“, „Info“, „Klein“ und „Fügen“. „Zurücksetzen“ macht es rückgängig.'],
+    tips: ['Gespeichert wird immer eine neue Datei, das Original bleibt unverändert.', 'Was du unter „Seiten“ drehst oder umordnest, gilt auch in „Stempel“, „Info“, „Klein“ und „Ordnen“. „Zurücksetzen“ macht es rückgängig.'],
   },
   'pdf-bearbeiten.html': {
     intro: 'Hier schreibst, zeichnest und unterschreibst du in einer PDF.',
@@ -44,7 +57,9 @@ export const HELP = {
       ['Ändern und löschen', 'Tippe einen Eintrag kurz an, er wird blau umrandet. Dann kannst du ihn ziehen, mit − und + oder dem runden Griff in der Ecke in der Größe ändern oder löschen. Einen ausgewählten Text tippst du noch einmal an, um ihn zu ändern.'],
       ['Speichern', '„Speichern“ lädt eine neue PDF. Das Original bleibt unverändert.'],
     ],
-    tips: ['„Breite“ und „Ganze Seite“ unter der Seite wechseln die Ansicht. Zoom: − und + über der Seite oder zwei Finger.', 'Ist bei Stift oder Marker der Schalter „Finger verschiebt die Seite“ an, kannst du die Seite verschieben, statt zu zeichnen.', 'Vorhandenen Text in der PDF kann das Tool nicht ändern, nur etwas darüber setzen.'],
+    tips: ['„Breite“ und „Ganze Seite“ unter der Seite wechseln die Ansicht. Zoom: ' + ZOOM_SHORT,, dv('Ist bei Stift oder Marker der Schalter „Finger verschiebt die Seite“ an, kannst du die Seite verschieben, statt zu zeichnen.', 'Ist bei Stift oder Marker der Schalter „Nicht zeichnen, nur die Seite verschieben“ an, kannst du die Seite mit dem Mausrad verschieben, ohne zu zeichnen.'),
+      'Einen Marker oder ein Schwärzen-Feld ziehst du am runden Griff in der Ecke in Breite und Höhe unabhängig auf, mit − und + bleibt das Verhältnis gleich.',
+      'Ohne gewähltes Werkzeug (Reiter unten) passiert beim Tippen auf die Seite nichts, nur vorhandene Einträge lassen sich auswählen.', 'Vorhandenen Text in der PDF kann das Tool nicht ändern, nur etwas darüber setzen.'],
   },
   'text-erkennen.html': {
     intro: 'Hier machst du aus Fotos und Scans kopierbaren Text.',
@@ -57,7 +72,7 @@ export const HELP = {
       ['Rechtschreibung', 'Unter „Sprache“ wählst du bei „Rechtschreibung“: „Aus“, „Prüfen“ oder „Auto“. Bei „Prüfen“ tippst du danach unter „Text“ auf „Wörter prüfen“. Du siehst jedes unsichere Wort im Foto und wählst einen Vorschlag, „So lassen“ oder schreibst es selbst. „Alle übernehmen“ nimmt für den Rest jeweils den ersten Vorschlag. „Auto“ ersetzt eindeutige Lesefehler gleich, den Rest prüfst du genauso.'],
       ['Text und Export', 'Unter „Text“ korrigierst und kopierst du das Ergebnis. Unter „Export“ speicherst du es als Textdatei oder durchsuchbare PDF.'],
     ],
-    tips: ['Über dem Dokument vergrößerst du mit − und + oder mit zwei Fingern. Wischen verschiebt, „Einpassen“ zeigt wieder alles.', 'Das ganze Blatt aufs Foto, scharf und ohne Spiegelung. Handschrift wird schlecht erkannt.', 'Bei PDFs wird nichts aufbereitet, sie werden so gelesen, wie sie sind.', 'Namen und seltene Wörter stehen oft nicht in der Wortliste. Bei „Prüfen“ entscheidest du selbst, bei „Auto“ ändert das Tool nur eindeutige Fälle.', 'Dieses Tool wird noch überarbeitet.'],
+    tips: [ZOOM, 'Das ganze Blatt aufs Foto, scharf und ohne Spiegelung. Handschrift wird schlecht erkannt.', 'Bei PDFs wird nichts aufbereitet, sie werden so gelesen, wie sie sind.', 'Namen und seltene Wörter stehen oft nicht in der Wortliste. Bei „Prüfen“ entscheidest du selbst, bei „Auto“ ändert das Tool nur eindeutige Fälle.', 'Dieses Tool wird noch überarbeitet.'],
   },
   'dokument-scanner.html': {
     intro: 'Hier fotografierst du Blätter und speicherst sie als saubere PDF.',
@@ -67,7 +82,7 @@ export const HELP = {
       ['Look', 'Wähle, wie der Scan aussehen soll, zum Beispiel Scan, Farbe oder Grau.'],
       ['PDF', 'Wähle Papiergröße und Qualität, dann „PDF speichern“.'],
     ],
-    tips: ['Über dem Dokument vergrößerst du mit − und + oder mit zwei Fingern. Wischen verschiebt, „Einpassen“ zeigt wieder alles.', 'Am besten von oben fotografieren, bei gutem Licht, auf einem dunklen Tisch.'],
+    tips: [ZOOM, 'Am besten von oben fotografieren, bei gutem Licht, auf einem dunklen Tisch.'],
   },
   'video-werkzeug.html': {
     intro: 'Hier kürzt und verkleinerst du Videos, nimmst den Ton heraus oder machst ein GIF.',
@@ -87,7 +102,7 @@ export const HELP = {
       ['Stärke', 'Wähle, wie stark verkleinert wird. Im Experten-Modus stellst du Format, Größe und Qualität selbst ein.'],
       ['Speichern', 'Speichere ein Bild einzeln oder alle als ZIP.'],
     ],
-    tips: ['Über dem Dokument vergrößerst du mit − und + oder mit zwei Fingern. Wischen verschiebt, „Einpassen“ zeigt wieder alles.', 'Beim Verkleinern fallen versteckte Angaben wie Aufnahmeort und Kameradaten weg.'],
+    tips: [ZOOM, 'Beim Verkleinern fallen versteckte Angaben wie Aufnahmeort und Kameradaten weg.'],
   },
   'heic-zu-jpg.html': {
     intro: 'Hier machst du aus iPhone-Fotos (HEIC) normale JPG-Bilder.',
@@ -96,7 +111,7 @@ export const HELP = {
       ['Qualität', 'Wähle, wie groß und scharf die Bilder werden sollen.'],
       ['Speichern', 'Speichere ein Foto einzeln oder alle als ZIP.'],
     ],
-    tips: ['Im Experten-Modus legst du fest, ob Aufnahmedaten und Ort im Foto bleiben.'],
+    tips: ['Mit dem Plus-Knopf unten links fügst du weitere Fotos hinzu, mit ✕ nimmst du eines heraus.', 'Im Experten-Modus legst du fest, ob Aufnahmedaten und Ort im Foto bleiben.'],
   },
   'bild-pdf.html': {
     intro: 'Hier machst du aus Bildern eine PDF oder aus einer PDF Bilder.',
@@ -104,6 +119,7 @@ export const HELP = {
       ['Zu PDF', 'Wähle Bilder, ordne sie und speichere sie als eine PDF.'],
       ['Zu Bild', 'Wähle eine PDF. Jede Seite wird ein Bild, mehrere Seiten kommen als ZIP.'],
     ],
+    tips: ['Mit den Pfeilen ↑ und ↓ änderst du die Reihenfolge der Bilder, mit ✕ nimmst du eines heraus. Mit dem Plus-Knopf unten links fügst du weitere hinzu.'],
   },
   'passwort-generator.html': {
     intro: 'Hier erzeugst du sichere Passwörter und prüfst eigene.',
@@ -123,6 +139,7 @@ export const HELP = {
       ['Limit', 'Zeigt, wie viel noch frei ist, etwa für einen Beitrag mit Zeichengrenze.'],
       ['Ändern und Wörter', '„Ändern“ wendet etwas auf den ganzen Text an, zum Beispiel alles groß oder klein. „Wörter“ zeigt die häufigsten Wörter.'],
     ],
+    tips: ['Mit dem Pfeil-Knopf machst du die letzte Änderung rückgängig, der Papierkorb leert das Feld.'],
   },
   'einheiten-umrechner.html': {
     intro: 'Hier rechnest du Einheiten um, zum Beispiel Länge, Gewicht oder Verbrauch.',
@@ -131,6 +148,7 @@ export const HELP = {
       ['Alle', 'Zeigt deinen Wert in allen Einheiten. Tippe eine Zeile an, dann wird sie zum Ziel.'],
       ['Häufig', 'Oft gebrauchte Paare, Tippen übernimmt sie.'],
     ],
+    tips: ['Mit dem Kopieren-Knopf legst du das Ergebnis in die Zwischenablage. Der Pfeil-Knopf tauscht „von“ und „nach“.'],
   },
   'datumsrechner.html': {
     intro: 'Hier rechnest du mit Tagen und Daten.',
@@ -159,7 +177,8 @@ export const HELP = {
       ['CSV', 'Macht aus JSON eine Tabelle und aus einer Tabelle wieder JSON.'],
       ['Datei und Pfad', '„Datei“ öffnet und speichert JSON-Dateien. „Pfad“ holt nur einen Teil heraus.'],
     ],
+    tips: ['Mit dem Kopieren-Knopf neben dem Ergebnis legst du es in die Zwischenablage.'],
   },
 };
 
-export const HELP_ALL = ['Alles läuft auf deinem Gerät. Deine Dateien und Eingaben werden nicht hochgeladen.', 'Geladene Dateien bleiben nur, solange diese Seite offen ist. Wenn du zurückgehst oder die Seite schließt, werden sie gelöscht. Dann kommt vorher eine Rückfrage.', 'Funktioniert etwas nicht? Im Menü ⋯ findest du „Fehler melden“.'];
+export const HELP_ALL = [dv('Unten wechselst du mit den Reitern die Funktion. Tippe einen Reiter an, dann öffnen sich seine Optionen. Tippe ihn noch einmal an, dann schließen sie sich wieder und du siehst mehr vom Dokument.', 'Mit den Reitern wählst du die Funktion, ihre Optionen stehen darunter. Ein Reiter ist immer offen.'), 'Der Schalter „Experte“ oben rechts blendet weitere Einstellungen ein.', 'Alles läuft auf deinem Gerät. Deine Dateien und Eingaben werden nicht hochgeladen.', 'Geladene Dateien bleiben nur, solange diese Seite offen ist. Wenn du zurückgehst oder die Seite schließt, werden sie gelöscht. Dann kommt vorher eine Rückfrage.', 'Funktioniert etwas nicht? Im Menü ⋯ findest du „Fehler melden“.'];

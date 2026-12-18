@@ -1,5 +1,5 @@
 /* Bild und PDF als App: Bilder zu einem PDF, PDF-Seiten zu Bildern. pdf-lib (global PDFLib) und pdf.js laufen lokal im Browser. */
-import {html, render, useState, useEffect, useRef, Shell, Icon, Text, Pick, Seg, Range, useToast, register} from '../assets/app/app.js';
+import {dv, html, render, useState, useEffect, useRef, Shell, Icon, Text, Pick, Seg, Range, useToast, register} from '../assets/app/app.js';
 import {Fragment, fmtBytes as fmt, baseName as base, rd, wr, save} from './common.js';
 
 const MKEY = 'sw-bildpdf-mode', MAXIMG = 60, MAXIMGBYTES = 40 * 1024 * 1024, MAXPDFBYTES = 150 * 1024 * 1024, MAXTHUMBS = 150, MAXPAGES = 200;
@@ -165,11 +165,11 @@ function App() {
   const list = imgs.current, ns = sel.size;
   const tabs = [{id: 'pdf', label: 'Zu PDF', icon: 'docimg'}, {id: 'img', label: 'Zu Bild', icon: 'image'}];
   const work = fn === 'pdf'
-    ? (!list.length ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => imgRef.current.click()}><${Icon} n="image"/><strong>Bilder auswählen</strong><span>Tippen oder hierher ziehen. JPG, PNG, WebP, AVIF, BMP, GIF. Die Bilder bleiben auf deinem Gerät.</span></button>`
+    ? (!list.length ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => imgRef.current.click()}><${Icon} n="image"/><strong>Bilder auswählen</strong><span>${dv('Tippen', 'Klicken')} oder hierher ziehen. JPG, PNG, WebP, AVIF, BMP, GIF. Die Bilder bleiben auf deinem Gerät.</span></button>`
       : html`<ul class="docs thumbs">${list.map((it, i) => html`<li><img src=${it.thumb} alt=""/><div><div class="nm">${i + 1}. ${it.file.name}</div><div class="sub">${fmt(it.file.size)}</div></div>
           <div class="ctl"><button class="ib sm" type="button" aria-label="Nach oben" disabled=${i === 0} onClick=${() => mv(i, -1)}>↑</button><button class="ib sm" type="button" aria-label="Nach unten" disabled=${i === list.length - 1} onClick=${() => mv(i, 1)}>↓</button>
           <button class="ib sm" type="button" aria-label="Entfernen" onClick=${() => rm(i)}>✕</button></div></li>`)}</ul>`)
-    : (!P ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => pdfRef.current.click()}><${Icon} n="docimg"/><strong>PDF auswählen</strong><span>Tippen oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
+    : (!P ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => pdfRef.current.click()}><${Icon} n="docimg"/><strong>PDF auswählen</strong><span>${dv('Tippen', 'Klicken')} oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
       : html`<div><div class="ptools"><button class="btn alt sm" type="button" onClick=${() => setAll(new Set(Array.from({length: P.n}, (_, i) => i)))}>Alle</button>
           <button class="btn alt sm" type="button" onClick=${() => setAll(new Set())}>Keine</button><button class="btn alt sm" type="button" onClick=${() => setAll(new Set(Array.from({length: P.n}, (_, i) => i).filter(i => !sel.has(i))))}>Umkehren</button>
           <p class="pcount">${P.name} · ${ns} von ${P.n} Seiten gewählt</p></div>

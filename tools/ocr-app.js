@@ -1,5 +1,5 @@
 /* Text aus Bild als App: Tesseract (Texterkennung) läuft als WebAssembly im Browser. Alles liegt lokal im Repo. */
-import {DocView, html, render, useState, useEffect, useRef, Shell, Icon, Seg, Toggle, useToast, register} from '../assets/app/app.js';
+import {DocView, dv, html, render, useState, useEffect, useRef, Shell, Icon, Seg, Toggle, useToast, register} from '../assets/app/app.js';
 import {Fragment, fmtBytes, baseName, rd, wr, save, copyText} from './common.js';
 
 const O = window.OCR, S = window.SCAN, SP = window.SPELL, MKEY = 'sw-ocr-mode', DPI = 200, MAXEDGE = 3000, MAXPAGES = 100, WARNPAGES = 30, MAXBYTES = 100 * 1024 * 1024;
@@ -248,7 +248,7 @@ function App() {
       setTab('text');
       const nb = pages.reduce((a, p) => a + (p.bubbles || 0), 0);
       const na = pre.filter(x => x != null).length, nq = found.length - na;
-      const spellMsg = spellNote || (found.length ? (na ? na + (na === 1 ? ' Wort' : ' Wörter') + ' korrigiert. ' : '') + (nq ? nq + (nq === 1 ? ' Wort ist' : ' Wörter sind') + ' unsicher. Tippe auf „Wörter prüfen“.' : '') : '');
+      const spellMsg = spellNote || (found.length ? (na ? na + (na === 1 ? ' Wort' : ' Wörter') + ' korrigiert. ' : '') + (nq ? nq + (nq === 1 ? ' Wort ist' : ' Wörter sind') + ' unsicher. ' + dv('Tippe', 'Klicke') + ' auf „Wörter prüfen“.' : '') : '');
       say(text.trim() ? [nb ? nb + (nb === 1 ? ' Sprechblase' : ' Sprechblasen') + ' gelesen, jede als eigener Absatz.' : '', spellMsg].filter(Boolean).join(' ') : 'Es wurde kein Text erkannt. Mach das Foto gerade, bei gutem Licht und ohne Spiegelung, oder wähle eine andere Sprache.', !!text.trim());
     } catch (e) {
       if (e && e.message === 'cancel') { say('Abgebrochen.', true); try { if (workerRef.current) await workerRef.current.terminate(); } catch (x) {} workerRef.current = null; workerLang.current = ''; }
@@ -337,7 +337,7 @@ function App() {
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
     <${DocView} cls="ocrwork" zoom=${zoom} setZoom=${setZoom} bar=${!!src}>${!src
-      ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="camera"/><strong>Foto oder PDF wählen</strong><span>Tippen, einfügen oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
+      ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="camera"/><strong>Foto oder PDF wählen</strong><span>${dv('Tippen', 'Klicken')}, einfügen oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
       : html`<div class="ocrpv">${prev && html`<img src=${prev} alt="Vorschau der Seite ${pg + 1}" onLoad=${e => e.target.parentNode.style.setProperty('--ar', e.target.naturalWidth / e.target.naturalHeight)}/>`}
           ${boxes && cw && cw.w && cw.w.page === pg && html`<svg viewBox=${'0 0 ' + boxes.wpx + ' ' + boxes.hpx} preserveAspectRatio="none"><rect x=${cw.w.x0 - 6} y=${cw.w.y0 - 6} width=${cw.w.x1 - cw.w.x0 + 12} height=${cw.w.y1 - cw.w.y0 + 12} fill="rgba(224,122,0,.18)" stroke="#e07a00" stroke-width=${Math.max(3, boxes.wpx / 300)}/></svg>`}
           ${boxes && adv && html`<svg viewBox=${'0 0 ' + boxes.wpx + ' ' + boxes.hpx} preserveAspectRatio="none">${boxes.words.map(w => html`<rect x=${w.x0} y=${w.y0} width=${w.x1 - w.x0} height=${w.y1 - w.y0} fill="none" stroke=${w.conf < 60 ? '#e07a00' : '#2a8f5a'} stroke-width="2"/>`)}</svg>`}</div>`}<//>

@@ -1,5 +1,5 @@
 /* Einheiten-Umrechner als App. Feste Umrechnungsfaktoren, alles im Browser. */
-import {html, render, useState, useEffect, Shell, Icon, Text, Pick, Toggle, useToast, register} from '../assets/app/app.js';
+import {dv, html, render, useState, useEffect, Shell, Icon, Text, Pick, Toggle, useToast, register} from '../assets/app/app.js';
 import {Fragment, rd, wr, parseNum, fmtNum, copyText} from './common.js';
 
 const MKEY = 'sw-einh-mode', U = window.UNITS;
@@ -41,10 +41,10 @@ function App() {
       <div class="with-btn" style="align-items:end"><div class="g2"><${Pick} label="Von" v=${from} set=${setFrom} opts=${unitOpts}/><${Pick} label="In" v=${to} set=${setTo} opts=${unitOpts}/></div>
         <button class="ib" type="button" aria-label="Einheiten tauschen" onClick=${swap}><${Icon} n="swap"/></button></div>
       ${adv && html`<${Pick} label="Nachkommastellen" v=${dec} set=${setDec} opts=${['0', '1', '2', '3', '4', '6', '8', '10'].map(x => [x, x])}/><${Toggle} label="Einheit beim Kopieren mitnehmen" v=${withUnit} set=${setWithUnit}/>`}</div>`,
-    alle: html`<div><p class="hint">So viel ist ${isNaN(v) ? 'dein Wert' : fmtNum(v, d) + ' ' + sh(from)} in allen Einheiten. Tippe eine Zeile an, dann wird sie zum Ziel.</p>
+    alle: html`<div><p class="hint">So viel ist ${isNaN(v) ? 'dein Wert' : fmtNum(v, d) + ' ' + sh(from)} in allen Einheiten. ${dv('Tippe', 'Klicke')} eine Zeile an, dann wird sie zum Ziel.</p>
       <ul class="rows">${list.map(x => html`<li><button type="button" aria-pressed=${x.id === to} onClick=${() => { setTo(x.id); setTab('wert'); }}><span>${x.name}</span><b>${fmtNum(x.value, d)}</b></button></li>`)}</ul>
       ${!list.length && html`<p class="hint">Trag zuerst bei „Umrechnen“ einen Wert ein.</p>`}</div>`,
-    schnell: html`<div><p class="hint">Häufige Paare in ${c.name.toLowerCase() === 'geschwindigkeit' ? 'Geschwindigkeit' : c.name}. Tippen übernimmt sie.</p>
+    schnell: html`<div><p class="hint">Häufige Paare in ${c.name.toLowerCase() === 'geschwindigkeit' ? 'Geschwindigkeit' : c.name}. ${dv('Tippen', 'Klicken')} übernimmt sie.</p>
       <ul class="rows">${c.quick.map(([a, b]) => html`<li><button type="button" aria-pressed=${a === from && b === to} onClick=${() => { setFrom(a); setTo(b); setTab('wert'); }}><span>${nameOf(c, a)} → ${nameOf(c, b)}</span><b>${sh(a)} → ${sh(b)}</b></button></li>`)}</ul>
       <p class="hint">Eine andere Art wählst du bei „Umrechnen“ unter „Was?“.</p></div>`
   };

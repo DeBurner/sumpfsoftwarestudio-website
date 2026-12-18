@@ -1,5 +1,5 @@
 /* Bild-Kompressor als App. Alles läuft im Browser, nichts wird hochgeladen. */
-import {DocView, html, render, useState, useEffect, useRef, Shell, Icon, Text, Pick, Seg, Range, Swatch, useToast, register} from '../assets/app/app.js';
+import {DocView, dv, html, render, useState, useEffect, useRef, Shell, Icon, Text, Pick, Seg, Range, Swatch, useToast, register} from '../assets/app/app.js';
 
 const MKEY = 'sw-img-mode', MAXFILES = 50, MAXBYTES = 40 * 1024 * 1024;
 const PRESETS = {
@@ -198,7 +198,7 @@ function App() {
       after=${sel && pvUrl && sel.out && !sel.out.same ? html`<div class="ov"><${Seg} label="Ansicht" v=${view} set=${setView} opts=${[['out', 'Komprimiert'], ['orig', 'Original']]}/></div>` : null}>
       ${sel && pvUrl ? html`<img class="bimg" src=${pvUrl} alt=${'Vorschau von ' + sel.file.name} onLoad=${e => e.target.style.setProperty('--ar', e.target.naturalWidth / e.target.naturalHeight)}/>`
         : html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}>
-            <${Icon} n="image"/><strong>Bilder auswählen</strong><span>Tippen, hierher ziehen oder mit Strg+V einfügen. JPG, PNG, WebP, AVIF, BMP</span></button>`}
+            <${Icon} n="image"/><strong>Bilder auswählen</strong><span>${dv('Tippen', 'Klicken')}, hierher ziehen oder mit Strg+V einfügen. JPG, PNG, WebP, AVIF, BMP</span></button>`}
     <//>
     <div>
       <p class="meta">${metaText}</p>

@@ -1,6 +1,6 @@
 /* PDF bearbeiten als App: Text, Zeichnungen, Markierungen und Unterschrift in eine PDF setzen.
    Anzeige mit pdf.js, Schreiben mit pdf-lib (pdfedit-core.js). Alles läuft im Browser, die Datei wird nicht gespeichert. */
-import {DocView, html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Seg, Swatch, Range, Toggle, useToast, register} from '../assets/app/app.js';
+import {DocView, dv, html, render, useState, useEffect, useRef, Shell, Icon, Text, Area, Pick, Seg, Swatch, Range, Toggle, useToast, register} from '../assets/app/app.js';
 import {Fragment, rd, wr, save, fmtBytes, baseName} from './common.js';
 
 const E = window.PDFEDIT, MKEY = 'sw-pdfedit-mode', SKEY = 'sw-pdf-sign', MAXBYTES = 100 * 1024 * 1024, MAXHIST = 80;
@@ -75,7 +75,7 @@ function Shape({a, sel, k = 1}) {
 
 function App() {
   const [adv, setAdv] = useState(() => rd(MKEY) === 'advanced');
-  const [tab, setTab] = useState('text'), [tool, setTool] = useState('text');
+  const [tab, setTab] = useState(null), [tool, setTool] = useState(null);
   const [file, setFile] = useState(null), [pg, setPg] = useState(0), [dim, setDim] = useState({w: 595, h: 842}), [zoom, setZoom] = useState(1), [fitw, setFitw] = useState(() => !matchMedia('(min-width:900px)').matches), [size, setSize] = useState(0);
   const [hs, setHs] = useState({stack: [[]], i: 0}), [sel, setSel] = useState(null), [live, setLive] = useState(null), [draft, setDraft] = useState(null), [edit, setEdit] = useState(null);
   const [txt, setTxt] = useState(''), [fs, setFs] = useState('16'), [tc, setTc] = useState(TXT[0]), [font, setFont] = useState('sans'), [bold, setBold] = useState(false);
@@ -143,7 +143,7 @@ function App() {
       const first = !file, fl = await E.listFields(bytes);
       setFile({name: f.name, bytes, n, id: ++fid.current}); setPg(0); setHs({stack: [[]], i: 0}); setSel(null); setZoom(1); setFields(fl); setFv(Object.fromEntries(fl.map(x => [x.name, x.value])));
       if (first) closeSheet();
-      say('');
+      say(first ? dv('Wähle unten ein Werkzeug: Text, Stift, Marker oder Name.', 'Wähle oben rechts ein Werkzeug: Text, Stift, Marker oder Name.') : '', first);
     } catch (e) { say(/encrypt/i.test((e && e.message) || '') ? 'Die PDF ist passwortgeschützt und kann hier nicht bearbeitet werden.' : 'Die Datei konnte nicht gelesen werden. Ist es eine gültige PDF?'); }
   }
   const loadRef = useRef(); loadRef.current = load;
@@ -173,8 +173,11 @@ function App() {
         let sc = cssW * dpr / v1.width; if (v1.width * v1.height * sc * sc > 14e6) sc = Math.sqrt(14e6 / (v1.width * v1.height));
         const v = page.getViewport({scale: sc}), cv = cvRef.current; if (!cv || dead) return;
         if (taskRef.current) { try { taskRef.current.cancel(); } catch (e) {} }
-        cv.width = Math.round(v.width); cv.height = Math.round(v.height);
-        const task = page.render({canvas: cv, viewport: v, background: 'white'}); taskRef.current = task; await task.promise; page.cleanup();
+        /* Erst auf einer unsichtbaren Fläche zeichnen und dann austauschen: das alte Bild bleibt stehen, bis das neue fertig ist (kein Aufblitzen beim Zoomen) */
+        const tmp = document.createElement('canvas'); tmp.width = Math.round(v.width); tmp.height = Math.round(v.height);
+        const task = page.render({canvas: tmp, viewport: v, background: 'white'}); taskRef.current = task; await task.promise; page.cleanup();
+        if (dead || !cvRef.current) return;
+        cv.width = tmp.width; cv.height = tmp.height; cv.getContext('2d').drawImage(tmp, 0, 0);
       } catch (e) { if (!dead && !(e && /cancel/i.test(e.name + e.message))) say('Die Seite konnte nicht angezeigt werden.'); }
     })();
     return () => { dead = true; };
@@ -213,7 +216,14 @@ function App() {
     const [x, y] = pt(e);
     if (drag.current) {
       const d = drag.current, dx = x - d.x, dy = y - d.y; if (Math.abs(dx) + Math.abs(dy) > 1) d.moved = true;
-      if (d.size) { if (d.moved) { const f = fitF(d.a, (d.d0 + dx + dy) / d.d0); setLive(ann.map(a => a.id === d.id ? scaleA(d.a, f, d.ox, d.oy) : a)); } return; }
+      if (d.size) {
+        if (d.moved) {
+          /* Marker und Schwärzen: Breite und Höhe getrennt ziehen (wie beim Aufziehen). Alles andere behält sein Verhältnis. */
+          if (d.a.t === 'hl' || d.a.t === 'redact') setLive(ann.map(a => a.id === d.id ? {...d.a, w: Math.max(8, d.a.w + dx), h: Math.max(8, d.a.h + dy)} : a));
+          else { const f = fitF(d.a, (d.d0 + dx + dy) / d.d0); setLive(ann.map(a => a.id === d.id ? scaleA(d.a, f, d.ox, d.oy) : a)); }
+        }
+        return;
+      }
       if (d.moved) setLive(ann.map(a => a.id === d.id ? shift(d.a, dx, dy) : a)); return;
     }
     const s = stroke.current; if (!s) return;
@@ -258,7 +268,7 @@ function App() {
     const m = 6, o = document.createElement('canvas'); o.width = x1 - x0 + 2 * m; o.height = y1 - y0 + 2 * m; o.getContext('2d').drawImage(c, x0 - m, y0 - m, o.width, o.height, 0, 0, o.width, o.height); return o.toDataURL('image/png');
   };
   const useSig = url => { setSigData(url); if (keep) wr(SKEY, url); };
-  const takeSig = () => { const url = cropPad(); if (!url) return say('Male zuerst deine Unterschrift in das Feld.'); useSig(url); say('Unterschrift übernommen. Tippe auf die Seite, wo sie hin soll.', true); closeSheet(); };
+  const takeSig = () => { const url = cropPad(); if (!url) return say('Male zuerst deine Unterschrift in das Feld.'); useSig(url); say(dv('Unterschrift übernommen. Tippe auf die Seite, wo sie hin soll.', 'Unterschrift übernommen. Klicke auf die Seite, wo sie hin soll.'), true); closeSheet(); };
   const placeSig = (x, y, urlArg) => {
     const url = urlArg || sigData, im = new Image();
     im.onload = () => { const w = sigW, h = w * im.height / im.width, a = {id: uid.current++, p: pg, t: 'img', x: Math.max(0, x === undefined ? dim.w / 2 - w / 2 : x - w / 2), y: Math.max(0, y === undefined ? dim.h * 0.7 : y - h / 2), w, h, url, png: Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0))};
@@ -298,21 +308,21 @@ function App() {
   const onTxt = v => { if (selA && selA.t === 'text') patch(selA.id, {text: v}); else setTxt(v); };
   const styleT = (k, setter) => v => { setter(v); if (selA && selA.t === 'text') patch(selA.id, {[k === 'size' ? 'size' : k]: k === 'size' ? +v : v}); };
   const delBtn = html`<button class="btn alt sm full" type="button" disabled=${!selA} onClick=${() => selA && remove(selA.id)} style="margin-top:10px"><${Icon} n="trash"/>Ausgewähltes löschen</button>`;
-  const handTog = html`<${Toggle} label="Finger verschiebt die Seite (statt zu zeichnen)" v=${hand} set=${setHand}/>`;
+  const handTog = html`<${Toggle} label=${dv('Finger verschiebt die Seite (statt zu zeichnen)', 'Nicht zeichnen, nur die Seite verschieben')} v=${hand} set=${setHand}/>`;
   const here = ann.filter(a => a.p === pg).length;
 
   const panels = {
-    text: html`<div><${Area} label="Text" v=${txtVal} set=${onTxt} rows="3" placeholder="Oder tippe auf die Seite und schreib dort" style="min-height:70px"/>
+    text: html`<div><${Area} label="Text" v=${txtVal} set=${onTxt} rows="3" placeholder=${dv('Oder tippe auf die Seite und schreib dort', 'Oder klicke auf die Seite und schreib dort')} style="min-height:70px"/>
       <${Swatch} label="Farbe" v=${selA && selA.t === 'text' ? selA.color : tc} set=${styleT('color', setTc)} presets=${TXT}/>
       <${Pick} label="Größe" v=${selA && selA.t === 'text' ? String(selA.size) : fs} set=${styleT('size', setFs)} opts=${['10', '12', '14', '16', '20', '24', '32', '48'].map(x => [x, x + ' pt'])}/>
       ${adv && html`<${Seg} label="Schrift" v=${selA && selA.t === 'text' ? selA.font || 'sans' : font} set=${styleT('font', setFont)} opts=${[['sans', 'Sans'], ['serif', 'Serif'], ['mono', 'Mono']]}/>
         <${Toggle} label="Fett" v=${selA && selA.t === 'text' ? !!selA.bold : bold} set=${styleT('bold', setBold)}/>`}
-      <button class="btn alt sm" type="button" style="margin:0 0 12px" disabled=${!file} onClick=${() => { if (document.activeElement) document.activeElement.blur(); closeSheet(); if (!selA) say('Tippe auf die Stelle, wo der Text hin soll.', true); }}><${Icon} n="check"/>${selA && selA.t === 'text' ? 'Fertig' : 'Zur Seite'}</button>
-      <p class="hint">Tippe auf die Stelle der Seite, wo der Text hin soll, und schreib im Feld unter der Seite. Die Seite bleibt dabei sichtbar. Jeden Eintrag tippst du an, um ihn auszuwählen. Dann kannst du ihn ziehen, mit − und + oder dem runden Griff in der Ecke in der Größe ändern und löschen. Einen ausgewählten Text tippst du noch einmal an, um ihn zu ändern.</p>${delBtn}</div>`,
+      <button class="btn alt sm" type="button" style="margin:0 0 12px" disabled=${!file} onClick=${() => { if (document.activeElement) document.activeElement.blur(); closeSheet(); if (!selA) say(dv('Tippe auf die Stelle, wo der Text hin soll.', 'Klicke auf die Stelle, wo der Text hin soll.'), true); }}><${Icon} n="check"/>${selA && selA.t === 'text' ? 'Fertig' : 'Zur Seite'}</button>
+      <p class="hint">${dv('Tippe auf die Stelle der Seite, wo der Text hin soll, und schreib im Feld unter der Seite. Die Seite bleibt dabei sichtbar. Jeden Eintrag tippst du an, um ihn auszuwählen. Dann kannst du ihn ziehen, mit − und + oder dem runden Griff in der Ecke in der Größe ändern und löschen. Einen ausgewählten Text tippst du noch einmal an, um ihn zu ändern.', 'Klicke auf die Stelle der Seite, wo der Text hin soll, und schreib im Feld unter der Seite. Die Seite bleibt dabei sichtbar. Jeden Eintrag klickst du an, um ihn auszuwählen. Dann kannst du ihn mit der Maus ziehen, mit − und + oder dem runden Griff in der Ecke in der Größe ändern und löschen. Einen ausgewählten Text klickst du noch einmal an, um ihn zu ändern.')}</p>${delBtn}</div>`,
     pen: html`<div><${Swatch} label="Farbe" v=${pc} set=${setPc} presets=${INK}/>
       <${Range} label="Dicke" v=${pw} set=${setPw} min=${1} max=${12} unit=" pt"/>
       ${adv && html`<${Seg} label="Form" v=${shape} set=${setShape} opts=${[['free', 'Frei'], ['line', 'Linie'], ['arrow', 'Pfeil'], ['rect', 'Rahmen']]}/>`}
-      ${handTog}<p class="hint">Mit dem Finger oder Stift auf der Seite zeichnen. Kurz antippen wählt einen Eintrag aus, dann lässt er sich ziehen, in der Größe ändern und löschen. Ist der Schalter an, verschiebt der Finger die Seite.</p>${delBtn}</div>`,
+      ${handTog}<p class="hint">${dv('Mit dem Finger oder Stift auf der Seite zeichnen. Kurz antippen wählt einen Eintrag aus, dann lässt er sich ziehen, in der Größe ändern und löschen. Ist der Schalter an, verschiebt der Finger die Seite.', 'Mit der Maus auf der Seite zeichnen. Ein Klick wählt einen Eintrag aus, dann lässt er sich ziehen, in der Größe ändern und löschen. Ist der Schalter an, wird nicht gezeichnet.')}</p>${delBtn}</div>`,
     mark: html`<div>${mm === 'hl' ? html`<${Swatch} label="Farbe" v=${hc} set=${setHc} presets=${HL}/>` : null}
       ${adv && html`<${Seg} label="Was?" v=${mm} set=${setMm} opts=${[['hl', 'Markieren'], ['redact', 'Schwärzen']]}/>`}
       ${handTog}
@@ -340,10 +350,11 @@ function App() {
   const sb = selA && selA.p === pg ? bbox(selA) : null;
   const resize = f => { if (!selA) return; const b = bbox(selA), g = fitF(selA, f); commit(ann.map(a => a.id === selA.id ? scaleA(a, g, b.x + b.w / 2, b.y + b.h / 2) : a)); };
   const kpx = svgRef.current && svgRef.current.clientWidth ? dim.w / svgRef.current.clientWidth : 1;
+  const idle = html`<div><p class="hint">Es ist noch kein Werkzeug gewählt. Wähle oben Text, Stift, Marker oder Name. Bis dahin passiert beim Klicken auf die Seite nichts, nur vorhandene Einträge lassen sich auswählen.</p></div>`;
   const stage = html`<${Fragment}>
     ${msg.t && html`<p class="toast ${msg.ok ? 'ok' : ''}" role="status">${msg.t}</p>`}
     <${DocView} cls="pewrk" workRef=${workRef} zoom=${zoom} setZoom=${setZoom} max=${3} bar=${!!file}>${!file
-      ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="doc"/><strong>PDF auswählen</strong><span>Tippen oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
+      ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="doc"/><strong>PDF auswählen</strong><span>${dv('Tippen', 'Klicken')} oder hierher ziehen. Die Datei bleibt auf deinem Gerät.</span></button>`
       : html`<div class="pvwrap ${drawing ? 'draw' : ''} ${fitw ? 'fitw' : ''}" style=${'--ar:' + dim.w / dim.h + ';--z:' + zoom + ';aspect-ratio:' + dim.w + '/' + dim.h}>
           <canvas ref=${cvRef}/>
           <svg ref=${svgRef} viewBox=${'0 0 ' + dim.w + ' ' + dim.h} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
@@ -374,7 +385,7 @@ function App() {
     <input ref=${fileRef} class="sr" type="file" accept="application/pdf,.pdf" tabindex="-1" onChange=${e => { const f = e.target.files[0]; e.target.value = ''; load(f); }}/>
   <//>`;
   const bar = html`<button class="btn alt sm" type="button" aria-pressed=${adv} onClick=${() => { setAdv(!adv); if (adv) { setShape('free'); setMm('hl'); } }} style=${adv ? 'background:var(--moss-d);color:#fff' : ''}>Experte</button>`;
-  return html`<${Shell} title="PDF bearbeiten" current="pdf-bearbeiten.html" bar=${bar} stage=${stage} tabs=${tools} panels=${panels} tab=${tab} setTab=${pickTab} dirty=${!!file}/>`;
+  return html`<${Shell} title="PDF bearbeiten" current="pdf-bearbeiten.html" bar=${bar} stage=${stage} tabs=${tools} panels=${panels} tab=${tab} setTab=${pickTab} dirty=${!!file} idle=${idle}/>`;
 }
 render(html`<${App}/>`, document.getElementById('app'));
 register('../sw.js');
