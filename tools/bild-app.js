@@ -222,9 +222,9 @@ function App() {
         <button class="btn sm" type="button" onClick=${() => fileRef.current.click()}>${items.current.length ? 'Weitere Bilder' : 'Bilder wählen'}</button>
         <button class="btn alt sm" type="button" disabled=${!items.current.length} onClick=${clearAll}>Alle entfernen</button>
       </div>
-      <ul class="files">${items.current.map(it => html`<li><button type="button" aria-current=${it.id === selId} onClick=${() => { setSelId(it.id); setView('out'); }}>
+      <ul class="files">${items.current.map(it => html`<li><button type="button" aria-current=${it.id === selId} onClick=${() => { setSelId(it.id); setView('out'); }} style="grid-template-columns:44px minmax(0,1fr) auto auto">
         <img src=${it.thumb} alt=""/><span><span class="nm">${it.file.name}</span><span class="sz">${it.err ? 'Fehler' : it.out ? fmt(it.file.size) + ' → ' + fmt(it.out.blob.size) : 'Wird verarbeitet …'}</span></span>
-        <span class="sv">${it.out ? (it.out.same ? '=' : '−' + pct(it.file.size, it.out.blob.size) + ' %') : ''}</span></button></li>`)}</ul>
+        <span class="sv">${it.out ? (it.out.same ? '=' : '−' + pct(it.file.size, it.out.blob.size) + ' %') : ''}</span><span class="sv" role="button" aria-label=${it.file.name + ' entfernen'} onClick=${e => { e.stopPropagation(); remove(it.id); }} style="padding:6px">✕</span></button></li>`)}</ul>
       ${!items.current.length && html`<p class="hint">Noch keine Bilder. Deine Bilder bleiben auf deinem Gerät, beim Verkleinern fallen versteckte Angaben wie Aufnahmeort und Kameradaten weg.</p>`}</div>`,
     edit: html`<div>
       <div class="g3" style="margin-bottom:12px;white-space:nowrap"><button class="btn alt sm" type="button" style="padding-inline:6px" aria-label="Nach links drehen" onClick=${() => setEd(p => ({...p, rot: (p.rot + 3) % 4}))}>↶ Links</button>

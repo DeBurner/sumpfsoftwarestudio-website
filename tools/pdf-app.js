@@ -256,7 +256,7 @@ function App() {
       (await out.copyPages(src, idx)).forEach(p => out.addPage(p)); total += idx.length;
     }
     const bytes = await out.save();
-    save(new Blob([bytes], {type: 'application/pdf'}), safeName(adv ? mName : '', 'zusammengefuegt') + '.pdf');
+    save(new Blob([bytes], {type: 'application/pdf'}), safeName(mName, 'zusammengefuegt') + '.pdf');
     say(fl.length + ' Dateien mit zusammen ' + total + ' Seiten zusammengefügt (' + fmt(bytes.length) + ').', true);
   });
   const fromSel = keep => guard(async () => {
@@ -376,7 +376,7 @@ function App() {
 
   const panels = {
     merge: html`<div><p class="hint">Ordne die Dateien in der Liste mit den Pfeilen in die richtige Reihenfolge.${adv ? ' Pro Datei kannst du einen Seitenbereich eintragen.' : ''}</p>
-      ${adv && html`<${Text} label="Name der neuen Datei" v=${mName} set=${setMName} maxlength="60" autocomplete="off"/>`}
+      <${Text} label="Name der neuen Datei" v=${mName} set=${setMName} maxlength="60" autocomplete="off"/>
       <p class="safe"><${Icon} n="shield"/><span>Deine PDFs bleiben auf deinem Gerät. Es gibt keinen Server, der sie sehen könnte.</span></p>
       ${has && html`<button class="btn alt sm" type="button" style="margin-top:12px" onClick=${clearAll}>Alle entfernen</button>`}</div>`,
     pages: html`<div>
