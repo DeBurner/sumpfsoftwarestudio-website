@@ -118,7 +118,7 @@ function App() {
   const fullImg = () => { if (!P) return; P.q = [[0, 0], [1, 0], [1, 1], [0, 1]]; refreshOne(P); say('Das ganze Foto wird verwendet.', true); T(); };
   const rotate = () => { if (!P) return; P.rot = (P.rot + 1) % 4; refreshOne(P); setView('result'); };
   const mv = (i, d) => { const a = pages.current, j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; if (cur === i) setCur(j); else if (cur === j) setCur(i); T(); };
-  const rm = i => { const a = pages.current; if (a[i].url) URL.revokeObjectURL(a[i].url); a.splice(i, 1); setCur(c => Math.max(0, Math.min(c > i ? c - 1 : c, a.length - 1))); if (!a.length) { setView('corners'); setTab('pages'); } say(''); T(); };
+  const rm = i => { const a = pages.current; if (a[i].url) URL.revokeObjectURL(a[i].url); a.splice(i, 1); setCur(c => Math.max(0, Math.min(c > i ? c - 1 : c, a.length - 1))); if (!a.length) { setView('corners'); setTab('pages'); } say('Seite gelöscht.', true); T(); };
   const clearAll = () => { pages.current.forEach(p => p.url && URL.revokeObjectURL(p.url)); pages.current = []; setCur(0); setView('corners'); setTab('pages'); say(''); T(); };
 
   const guard = async fnc => { setBusy(true); setProg(0); say('Einen Moment …', true); try { await fnc(); } catch (e) { say((e && e.message) || 'Das hat nicht geklappt. Versuche es mit weniger Seiten oder der Größe „Klein“.'); } setBusy(false); setTimeout(() => setProg(-1), 600); };
@@ -172,7 +172,8 @@ function App() {
     <div>
       ${prog >= 0 && html`<div class="prog"><i style=${'width:' + prog * 100 + '%'}/></div>`}
       ${P && html`<div class="pnav"><button class="ib sm" type="button" aria-label="Vorherige Seite" disabled=${cur === 0} onClick=${() => setPage(cur - 1)}>‹</button>
-        <span>Seite ${cur + 1} von ${list.length}</span><button class="ib sm" type="button" aria-label="Nächste Seite" disabled=${cur >= list.length - 1} onClick=${() => setPage(cur + 1)}>›</button>
+        <span>${cur + 1} von ${list.length}</span><button class="ib sm" type="button" aria-label="Nächste Seite" disabled=${cur >= list.length - 1} onClick=${() => setPage(cur + 1)}>›</button>
+        <button class="ib sm" type="button" aria-label="Diese Seite löschen" disabled=${busy} onClick=${() => rm(cur)}><${Icon} n="trash"/></button>
         ${view === 'corners' ? html`<button class="btn alt sm" type="button" onClick=${() => { if (!convex(P.q)) return say('Die vier Punkte liegen ungünstig. Zieh sie auf die Ecken des Blatts.'); say(''); setView('result'); if (tab === 'corners') setTab(narrow() ? null : 'look'); }}><${Icon} n="check"/>Fertig</button>`
           : html`<button class="btn alt sm" type="button" onClick=${() => { setView('corners'); if (!narrow()) setTab('corners'); }}><${Icon} n="crop"/>Ecken</button>`}</div>`}
       <div class="row2">
@@ -211,8 +212,8 @@ function App() {
       <${Seg} label="Größe der Datei" v=${o.qual} set=${setOpt('qual')} opts=${[['small', 'Klein'], ['mid', 'Mittel'], ['high', 'Groß']]}/>
       <p class="hint">${QUAL[o.qual].t}</p>
       <${Seg} label="Seite" v=${o.page} set=${setOpt('page')} opts=${[['a4', 'A4'], ['letter', 'Brief'], ['auto', 'Wie Scan']]}/>
+      <${Text} label="Name der Datei" v=${o.name} set=${setOpt('name')} maxlength="60" autocomplete="off"/>
       ${adv && html`<${Seg} label="Rand" v=${o.margin} set=${setOpt('margin')} opts=${[['0', 'Keiner'], ['1', 'Klein']]}/>
-        <${Text} label="Name der Datei" v=${o.name} set=${setOpt('name')} maxlength="60" autocomplete="off"/>
         <button class="btn alt sm" type="button" disabled=${!list.length || busy} onClick=${makeJpg}><${Icon} n="image"/>Als Bilder speichern (JPG)</button>`}
       <p class="hint">Den Text aus deinem Scan kopieren: Öffne die PDF danach in <a href="text-erkennen.html">Text aus Bild</a>.</p>
       <p class="safe"><${Icon} n="shield"/><span>Die PDF entsteht in deinem Browser. Nichts wird hochgeladen.</span></p></div>`

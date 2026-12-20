@@ -83,7 +83,7 @@ function App() {
   const [hc, setHc] = useState(HL[0]), [mm, setMm] = useState('hl');
   const [sigW, setSigW] = useState(160), [sigData, setSigData] = useState(() => { const s = rd(SKEY); return s && /^data:image\/png;base64,/.test(s) && s.length < 400000 ? s : ''; }), [keep, setKeep] = useState(() => !!rd(SKEY));
   const [fields, setFields] = useState([]), [fv, setFv] = useState({});
-  const [busy, setBusy] = useState(false), [over, setOver] = useState(false);
+  const [busy, setBusy] = useState(false), [over, setOver] = useState(false), [oname, setOname] = useState('');
   const [msg, say] = useToast();
   const pdfRef = useRef(null), cvRef = useRef(), svgRef = useRef(), workRef = useRef(), fileRef = useRef(), padRef = useRef(), taskRef = useRef(null), edRef = useRef();
   const uid = useRef(1), drag = useRef(null), stroke = useRef(null), pad = useRef({down: false, any: false}), fid = useRef(0);
@@ -141,7 +141,7 @@ function App() {
       const bytes = new Uint8Array(await f.arrayBuffer()), d = await PDFLib.PDFDocument.load(bytes), n = d.getPageCount();
       const pdf = await openJs(bytes); if (pdfRef.current) { try { pdfRef.current.destroy(); } catch (e) {} } pdfRef.current = pdf;
       const first = !file, fl = await E.listFields(bytes);
-      setFile({name: f.name, bytes, n, id: ++fid.current}); setPg(0); setHs({stack: [[]], i: 0}); setSel(null); setZoom(1); setFields(fl); setFv(Object.fromEntries(fl.map(x => [x.name, x.value])));
+      setFile({name: f.name, bytes, n, id: ++fid.current}); setOname(baseName(f.name) + '-bearbeitet'); setPg(0); setHs({stack: [[]], i: 0}); setSel(null); setZoom(1); setFields(fl); setFv(Object.fromEntries(fl.map(x => [x.name, x.value])));
       if (first) closeSheet();
       say(first ? dv('Wähle unten ein Werkzeug: Text, Stift, Marker oder Name.', 'Wähle oben rechts ein Werkzeug: Text, Stift, Marker oder Name.') : '', first);
     } catch (e) { say(/encrypt/i.test((e && e.message) || '') ? 'Die PDF ist passwortgeschützt und kann hier nicht bearbeitet werden.' : 'Die Datei konnte nicht gelesen werden. Ist es eine gültige PDF?'); }
@@ -294,7 +294,7 @@ function App() {
       for (const p of [...new Set(reds.map(a => a.p))]) flat[p] = await flatten(p, reds.filter(a => a.p === p));
       const changed = {}; fields.forEach(f => { if (fv[f.name] !== f.value) changed[f.name] = fv[f.name]; });
       const bytes = await E.save(file.bytes, ann, {flat, fields: changed});
-      save(new Blob([bytes], {type: 'application/pdf'}), baseName(file.name) + '-bearbeitet.pdf');
+      save(new Blob([bytes], {type: 'application/pdf'}), (oname.replace(/[\\/:*?"<>|]+/g, '').trim().replace(/\.pdf$/i, '') || baseName(file.name) + '-bearbeitet') + '.pdf');
       say('Gespeichert (' + fmtBytes(bytes.length) + '). Das Original bleibt unverändert.', true);
     } catch (e) { say(e && e.message ? e.message : 'Das Speichern hat nicht geklappt.'); }
     setBusy(false);
@@ -336,6 +336,8 @@ function App() {
       <p class="safe"><${Icon} n="shield"/><span>Das ist ein Bild deiner Unterschrift, keine qualifizierte elektronische Signatur mit Zertifikat.</span></p>${delBtn}</div>`,
     page: html`<div>
       ${file && html`<${Text} label=${'Seite (1 bis ' + file.n + ')'} type="number" inputmode="numeric" min="1" max=${file.n} v=${pg + 1} set=${v => { const n = Math.floor(+v); if (n >= 1 && n <= file.n) { setPg(n - 1); setSel(null); } }}/>`}
+      ${file && html`<${Text} label="Name der gespeicherten Datei" v=${oname} set=${setOname} maxlength="80" autocomplete="off"/>`}
+      ${file && html`<button class="btn alt sm full" type="button" style="margin-bottom:8px" disabled=${busy} onClick=${() => { if (hasWork && !confirm('Deine Änderungen an dieser PDF gehen verloren. Eine andere PDF öffnen?')) return; fileRef.current.click(); }}>Andere PDF öffnen</button>`}
       <button class="btn alt sm full" type="button" disabled=${!here} onClick=${() => { commit(ann.filter(a => a.p !== pg)); setSel(null); }}>Alle Einträge dieser Seite entfernen</button>
       ${adv && fields.length > 0 && html`<div style="margin-top:14px"><div class="lbl">Formularfelder (${fields.length})</div>${fields.map(f => f.type === 'check'
         ? html`<${Toggle} key=${f.name} label=${f.name} v=${!!fv[f.name]} set=${v => setFv(o => ({...o, [f.name]: v}))}/>`

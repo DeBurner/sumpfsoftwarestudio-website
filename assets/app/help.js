@@ -55,7 +55,7 @@ export const HELP = {
       ['Stift und Marker', 'Mit dem Finger auf der Seite zeichnen oder Text farbig hervorheben. Im Experten-Modus gibt es Linie, Pfeil, Rahmen und Schwärzen.'],
       ['Unterschrift', 'Unter „Name“ malst du deine Unterschrift, tippst auf „Übernehmen“ und dann auf die Stelle der Seite.'],
       ['Ändern und löschen', 'Tippe einen Eintrag kurz an, er wird blau umrandet. Dann kannst du ihn ziehen, mit − und + oder dem runden Griff in der Ecke in der Größe ändern oder löschen. Einen ausgewählten Text tippst du noch einmal an, um ihn zu ändern.'],
-      ['Speichern', '„Speichern“ lädt eine neue PDF. Das Original bleibt unverändert.'],
+      ['Speichern', '„Speichern“ lädt eine neue PDF. Unter „Seite“ gibst du ihr einen Namen oder öffnest eine andere PDF. Das Original bleibt unverändert.'],
     ],
     tips: ['„Breite“ und „Ganze Seite“ unter der Seite wechseln die Ansicht. Zoom: ' + ZOOM_SHORT,, dv('Ist bei Stift oder Marker der Schalter „Finger verschiebt die Seite“ an, kannst du die Seite verschieben, statt zu zeichnen.', 'Ist bei Stift oder Marker der Schalter „Nicht zeichnen, nur die Seite verschieben“ an, kannst du die Seite mit dem Mausrad verschieben, ohne zu zeichnen.'),
       'Einen Marker oder ein Schwärzen-Feld ziehst du am runden Griff in der Ecke in Breite und Höhe unabhängig auf, mit − und + bleibt das Verhältnis gleich.',
@@ -77,10 +77,10 @@ export const HELP = {
   'dokument-scanner.html': {
     intro: 'Hier fotografierst du Blätter und speicherst sie als saubere PDF.',
     steps: [
-      ['Seiten', 'Tippe auf „Kamera“ oder „Galerie“. Jedes Foto wird eine Seite.'],
+      ['Seiten', 'Tippe auf „Kamera“ oder „Galerie“. Jedes Foto wird eine Seite. Mit ✕ in der Liste oder dem Papierkorb neben „1 von 2“ löschst du eine Seite, mit ↑ und ↓ ordnest du sie um.'],
       ['Ecken', 'Das Tool sucht die Ecken des Blatts selbst. Stimmen sie nicht, zieh die vier Punkte auf die Ecken. Eine Lupe zeigt die Stelle unter deinem Finger.'],
       ['Look', 'Wähle, wie der Scan aussehen soll, zum Beispiel Scan, Farbe oder Grau.'],
-      ['PDF', 'Wähle Papiergröße und Qualität, dann „PDF speichern“.'],
+      ['PDF', 'Wähle Papiergröße und Qualität, gib der Datei einen Namen und tippe auf „PDF speichern“.'],
     ],
     tips: [ZOOM, 'Am besten von oben fotografieren, bei gutem Licht, auf einem dunklen Tisch.'],
   },
@@ -97,7 +97,7 @@ export const HELP = {
   'bild-kompressor.html': {
     intro: 'Hier verkleinerst, drehst und schneidest du Bilder zu.',
     steps: [
-      ['Bilder', 'Wähle ein oder mehrere Bilder.'],
+      ['Bilder', 'Wähle ein oder mehrere Bilder. Mit ✕ in der Liste nimmst du eines wieder heraus.'],
       ['Ändern', 'Drehen, zuschneiden oder einen Text ins Bild setzen.'],
       ['Stärke', 'Wähle, wie stark verkleinert wird. Im Experten-Modus stellst du Format, Größe und Qualität selbst ein.'],
       ['Speichern', 'Speichere ein Bild einzeln oder alle als ZIP.'],
