@@ -217,6 +217,7 @@ function App() {
       ? html`<button type="button" class="empty ${over ? 'over' : ''}" onClick=${() => fileRef.current.click()}><${Icon} n="docimg"/><strong>Video wählen</strong><span>${dv('Tippen', 'Klicken')} oder hierher ziehen. Das Video bleibt auf deinem Gerät.</span></button>`
       : html`<video ref=${vref} key=${url} class="vidpv" src=${url} controls playsInline preload="metadata" onTimeUpdate=${e => setCur(e.target.currentTime)}/>`}</div>
     <div>
+      <p class="vnote"><strong>In Arbeit:</strong> Auf dem Handy funktioniert das Video-Werkzeug noch nicht richtig.</p>
       ${prog >= 0 && html`<div class="prog"><i style=${'width:' + Math.round(prog * 100) + '%'}/></div><p class="sum">${step} · ${Math.round(prog * 100)} %</p>`}
       ${busy && prog < 0 && html`<p class="sum">${step} …</p>`}
       <div class="row2">

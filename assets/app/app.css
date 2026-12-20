@@ -380,3 +380,4 @@ noscript p{padding:24px}
 }
 @media(max-width:899px) and (max-height:520px){.sheet{max-height:calc(100dvh - 118px - var(--sat))}}
 @media(max-width:340px){.pnav{gap:2px}.pnav .btn.sm{padding:6px 10px;gap:4px}.pnav .ib.sm{width:36px}}
+.vnote{margin:0 0 8px;padding:7px 10px;border-radius:12px;background:#fff3e0;border:1px solid #e8c48f;color:var(--warn);font-size:.8rem;line-height:1.3}

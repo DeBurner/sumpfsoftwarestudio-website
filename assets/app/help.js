@@ -72,7 +72,7 @@ export const HELP = {
       ['Rechtschreibung', 'Unter „Sprache“ wählst du bei „Rechtschreibung“: „Aus“, „Prüfen“ oder „Auto“. Bei „Prüfen“ tippst du danach unter „Text“ auf „Wörter prüfen“. Du siehst jedes unsichere Wort im Foto und wählst einen Vorschlag, „So lassen“ oder schreibst es selbst. „Alle übernehmen“ nimmt für den Rest jeweils den ersten Vorschlag. „Auto“ ersetzt eindeutige Lesefehler gleich, den Rest prüfst du genauso.'],
       ['Text und Export', 'Unter „Text“ korrigierst und kopierst du das Ergebnis. Unter „Export“ speicherst du es als Textdatei oder durchsuchbare PDF.'],
     ],
-    tips: [ZOOM, 'Das ganze Blatt aufs Foto, scharf und ohne Spiegelung. Handschrift wird schlecht erkannt.', 'Bei PDFs wird nichts aufbereitet, sie werden so gelesen, wie sie sind.', 'Namen und seltene Wörter stehen oft nicht in der Wortliste. Bei „Prüfen“ entscheidest du selbst, bei „Auto“ ändert das Tool nur eindeutige Fälle.', 'Dieses Tool wird noch überarbeitet.'],
+    tips: [ZOOM, 'Das ganze Blatt aufs Foto, scharf und ohne Spiegelung. Handschrift wird schlecht erkannt.', 'Bei PDFs wird nichts aufbereitet, sie werden so gelesen, wie sie sind.', 'Namen und seltene Wörter stehen oft nicht in der Wortliste. Bei „Prüfen“ entscheidest du selbst, bei „Auto“ ändert das Tool nur eindeutige Fälle.'],
   },
   'dokument-scanner.html': {
     intro: 'Hier fotografierst du Blätter und speicherst sie als saubere PDF.',
