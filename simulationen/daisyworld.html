@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
-<title>Daisyworld – Sumpfsoftwarestudio</title>
-<meta name="description" content="Daisyworld-Simulation im Browser: schwarze und weiße Gänseblümchen regeln die Temperatur eines Planeten.">
+<title>Daisyworld Simulation online: Gaia-Hypothese ausprobieren</title>
+<meta name="description" content="Daisyworld kostenlos im Browser: Schwarze und weiße Gänseblümchen regeln die Temperatur eines Planeten. Modell von Watson und Lovelock zur Gaia-Hypothese.">
 <link rel="canonical" href="https://sumpfsoftwarestudio.de/simulationen/daisyworld.html">
 <link rel="icon" href="../assets/brand/favicon-64.png" type="image/png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -69,7 +69,16 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--sun);flex:none}
 }
 .back{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:600;justify-self:start;margin-bottom:-10px}
 .simfoot{display:flex;flex-wrap:wrap;gap:0 18px;font-size:14px}.simfoot a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
-</style></head><body>
+</style><meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Daisyworld Simulation online: Gaia-Hypothese ausprobieren">
+<meta property="og:description" content="Daisyworld kostenlos im Browser: Schwarze und weiße Gänseblümchen regeln die Temperatur eines Planeten. Modell von Watson und Lovelock zur Gaia-Hypothese.">
+<meta property="og:image" content="https://sumpfsoftwarestudio.de/simulationen/daisyworld-teilen.jpg">
+<meta property="og:url" content="https://sumpfsoftwarestudio.de/simulationen/daisyworld.html">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Daisyworld", "url": "https://sumpfsoftwarestudio.de/simulationen/daisyworld.html", "description": "Daisyworld kostenlos im Browser: Schwarze und weiße Gänseblümchen regeln die Temperatur eines Planeten. Modell von Watson und Lovelock zur Gaia-Hypothese.", "inLanguage": "de", "applicationCategory": "EducationalApplication", "operatingSystem": "Web", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "Sumpfsoftwarestudio", "url": "https://sumpfsoftwarestudio.de/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Sumpfsoftwarestudio", "item": "https://sumpfsoftwarestudio.de/"}, {"@type": "ListItem", "position": 2, "name": "Simulationen", "item": "https://sumpfsoftwarestudio.de/simulationen.html"}, {"@type": "ListItem", "position": 3, "name": "Daisyworld", "item": "https://sumpfsoftwarestudio.de/simulationen/daisyworld.html"}]}</script>
+</head><body>
 <main>
 <div class="globe">
  <canvas id="planet" role="img" aria-label="Drehbarer Planet mit einzelnen schwarzen und weißen Gänseblümchen, links oben die Sonne"></canvas><div id="cell" class="tip"></div>
@@ -79,6 +88,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--sun);flex:none}
 <div class="panel">
  <a class="back" href="../simulationen.html">← Simulationen</a>
  <div class="title"><h1>Daisyworld</h1><button id="help" aria-label="Erklärung zu Gaia und Daisyworld" title="Erklärung zu Gaia und Daisyworld">?</button></div>
+ <p>Die Simulation zur Gaia-Hypothese, online und kostenlos.</p>
  <p id="status"></p>
  <table><thead><tr><th scope="col">Temperatur in °C</th><th scope="col">Mittel</th><th scope="col">Äquator</th><th scope="col">Pole</th></tr></thead><tbody>
  <tr class="big"><th scope="row">mit Leben</th><td id="nT"></td><td id="nE"></td><td id="nP"></td></tr>

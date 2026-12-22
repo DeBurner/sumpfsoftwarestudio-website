@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
-<title>Game of Life – Sumpfsoftwarestudio</title>
-<meta name="description" content="Conways Game of Life im Browser: Zellen zeichnen, bekannte Muster setzen, bis zu 8192 mal 8192 Zellen.">
+<title>Game of Life online: Conways Spiel des Lebens</title>
+<meta name="description" content="Game of Life kostenlos im Browser spielen: Zellen zeichnen, Gleiter und Gleiterkanone setzen, die vier Regeln von John Conway ausprobieren. Ohne Anmeldung.">
 <link rel="canonical" href="https://sumpfsoftwarestudio.de/simulationen/game-of-life.html">
 <link rel="icon" href="../assets/brand/favicon-64.png" type="image/png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -23,6 +23,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,32vw,500px);al
 .back{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:600;justify-self:start;margin-bottom:-10px}
 .simfoot{display:flex;flex-wrap:wrap;gap:0 18px;font-size:14px}.simfoot a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
 </style>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Game of Life online: Conways Spiel des Lebens">
+<meta property="og:description" content="Game of Life kostenlos im Browser spielen: Zellen zeichnen, Gleiter und Gleiterkanone setzen, die vier Regeln von John Conway ausprobieren. Ohne Anmeldung.">
+<meta property="og:image" content="https://sumpfsoftwarestudio.de/simulationen/game-of-life-teilen.jpg">
+<meta property="og:url" content="https://sumpfsoftwarestudio.de/simulationen/game-of-life.html">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Game of Life", "url": "https://sumpfsoftwarestudio.de/simulationen/game-of-life.html", "description": "Game of Life kostenlos im Browser spielen: Zellen zeichnen, Gleiter und Gleiterkanone setzen, die vier Regeln von John Conway ausprobieren. Ohne Anmeldung.", "inLanguage": "de", "applicationCategory": "EducationalApplication", "operatingSystem": "Web", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "Sumpfsoftwarestudio", "url": "https://sumpfsoftwarestudio.de/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Sumpfsoftwarestudio", "item": "https://sumpfsoftwarestudio.de/"}, {"@type": "ListItem", "position": 2, "name": "Simulationen", "item": "https://sumpfsoftwarestudio.de/simulationen.html"}, {"@type": "ListItem", "position": 3, "name": "Game of Life", "item": "https://sumpfsoftwarestudio.de/simulationen/game-of-life.html"}]}</script>
 </head>
 <body>
 <style>
@@ -70,6 +79,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--acc);displa
 <div class="panel">
  <a class="back" href="../simulationen.html">← Simulationen</a>
  <div class="title"><h1>Game of Life</h1><button id="help" aria-label="Erklärung zu Conway" title="Erklärung zu Conway">?</button></div>
+ <p>Conways Spiel des Lebens zum Ausprobieren, online und kostenlos.</p>
  <p id="status"></p>
  <table><thead><tr><th scope="col">Generation</th><th scope="col">Lebende Zellen</th><th scope="col">Gen/s</th></tr></thead>
  <tbody><tr><td id="gen">0</td><td id="pop">0</td><td id="rate">0</td></tr></tbody></table>
