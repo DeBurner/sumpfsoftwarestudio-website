@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Daisyworld – Sumpfsoftwarestudio</title>
+<meta name="description" content="Daisyworld-Simulation im Browser: schwarze und weiße Gänseblümchen regeln die Temperatur eines Planeten.">
+<link rel="canonical" href="https://sumpfsoftwarestudio.de/simulationen/daisyworld.html">
+<link rel="icon" href="../assets/brand/favicon-64.png" type="image/png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc629,#32152c);--ink:light-dark(#1d1410,#fff3df);--low:light-dark(#ffffff,#210c1d);--line:light-dark(#1d141030,#fff3df38);--sun:light-dark(#e63b17,#ff6a3d);--habit:light-dark(#ffc62945,#ffc62922);--cool:light-dark(#1f63b5,#6db1ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Gabarito,Figtree,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,3.6vw,46px);font-weight:800}h2{font-size:22px}h3{font-size:18px}
+p{margin:0;max-width:66ch}canvas{display:block;width:100%}
+main{display:grid;grid-template-columns:clamp(280px,calc(100dvh - 112px),52vw) minmax(0,1fr);align-items:start}
+.globe{position:sticky;top:0}
+#planet{aspect-ratio:1;touch-action:pan-y;cursor:grab}
+.under{padding:0 12px 12px max(3vw,16px)}
+#scale{height:12px;border-radius:4px}
+.panel{padding:24px max(3vw,16px) 32px 12px;display:grid;gap:14px;max-width:1100px}
+#status{min-height:3em}
+table{width:100%;border-collapse:collapse;border-block:2px solid var(--ink);table-layout:fixed;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:2px 0;font-weight:400;font-size:15px;white-space:nowrap}th:first-child{text-align:left;width:31%}
+thead th{font-size:14px;padding-top:8px}thead th:first-child{white-space:normal;line-height:1.2}
+.big td{font:800 clamp(22px,2.4vw,31px)/1.15 Gabarito,sans-serif}.big th{font-weight:600}
+.diff th,.diff td{border-top:1px solid var(--line);padding:5px 0 8px;font-weight:600}.diff td{font-size:clamp(16px,1.6vw,19px)}
+.diff td::before{content:'';display:inline-block;border:5px solid transparent;margin-right:5px}
+.diff .up::before{border-bottom:9px solid var(--sun);border-top:0}.diff .down::before{border-top:9px solid var(--cool);border-bottom:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,select{font:600 16px Figtree,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+select{background:var(--low);width:100%}
+button.main,button[aria-pressed=true]{background:var(--ink);color:var(--low)}
+@media(hover:hover){button:hover{background:var(--ink);color:var(--low)}}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:4px}
+.title{display:flex;align-items:center;gap:12px}#help{padding:0;width:44px;flex:none;border-radius:50%;font:800 26px/1 Gabarito,sans-serif}
+.tab{scroll-margin-top:60px}.text h3{margin-top:6px}.text ul,.text ol{margin:0;padding-left:1.3em;max-width:66ch;display:grid;gap:6px}.text.first{border:0;padding-top:0}.tab a{color:inherit;text-underline-offset:3px}
+.tabs button{border:0;border-radius:10px 10px 0 0;padding:0 6px}
+.tabs button[aria-selected=true]{background:var(--low);color:var(--ink)}
+.tab{background:var(--low);border-radius:0 0 10px 10px;padding:18px;margin-top:-14px;display:grid;gap:18px}
+label{display:block;font-weight:600}
+.top{display:flex;justify-content:space-between;gap:8px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sun);display:block}
+.check{display:flex;align-items:center;gap:10px;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--sun);flex:none}
+.set{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px 12px;align-items:center}
+.set b{font-weight:600}
+.try{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;border-top:1px solid var(--line);padding-top:14px}
+.try p{font-size:15px}
+.small{font-size:14px}#count{font-variant-numeric:tabular-nums}
+#duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px}
+.plot{position:relative}.plot canvas{margin-top:4px}.gap{margin-top:8px}
+#cT,#pT{height:190px}#cD{height:150px}#cZ{height:130px}#cA,#pA{height:125px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--low);border-radius:6px;padding:8px 10px;font-size:14px;line-height:1.4;white-space:nowrap;display:none;z-index:2}
+#tip{top:50px}
+.eq{overflow-x:auto;font-size:16px;line-height:1.9;white-space:nowrap}
+.text{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:16px}
+@media(min-width:621px){.tabs{position:sticky;top:0;z-index:3;background:var(--bg);padding-top:6px}}
+@media(max-width:900px){.tabs button{font-size:15px;padding:0}.set{grid-template-columns:minmax(0,1fr);gap:6px}.set>:nth-child(even){margin-bottom:8px}}
+@media(max-width:620px){
+ main{grid-template-columns:minmax(0,1fr)}
+ .globe{z-index:3;background:var(--bg)}#planet{aspect-ratio:auto;height:38dvh}
+ .under{padding:0 16px 8px}.hint{display:none}
+ .panel{padding:14px 16px 28px}.tabs button{font-size:15px;padding:0 2px}.tab{scroll-margin-top:calc(38dvh + 100px)}.set{grid-template-columns:minmax(0,1fr)}.tab{padding:16px 14px}
+}
+.back{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:600;justify-self:start;margin-bottom:-10px}
+.simfoot{display:flex;flex-wrap:wrap;gap:0 18px;font-size:14px}.simfoot a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
+</style></head><body>
+<main>
+<div class="globe">
+ <canvas id="planet" role="img" aria-label="Drehbarer Planet mit einzelnen schwarzen und weißen Gänseblümchen, links oben die Sonne"></canvas><div id="cell" class="tip"></div>
+ <div class="under"><div id="scale"></div><div class="top small"><span>−20 °C</span><span>Bodentemperatur</span><span>80 °C</span></div>
+ <p class="small hint">Zum Drehen ziehen, für Details auf ein Feld zeigen.</p></div>
+</div>
+<div class="panel">
+ <a class="back" href="../simulationen.html">← Simulationen</a>
+ <div class="title"><h1>Daisyworld</h1><button id="help" aria-label="Erklärung zu Gaia und Daisyworld" title="Erklärung zu Gaia und Daisyworld">?</button></div>
+ <p id="status"></p>
+ <table><thead><tr><th scope="col">Temperatur in °C</th><th scope="col">Mittel</th><th scope="col">Äquator</th><th scope="col">Pole</th></tr></thead><tbody>
+ <tr class="big"><th scope="row">mit Leben</th><td id="nT"></td><td id="nE"></td><td id="nP"></td></tr>
+ <tr><th scope="row">ohne Leben</th><td id="oT"></td><td id="oE"></td><td id="oP"></td></tr>
+ <tr class="diff"><th scope="row">Wirkung</th><td id="dT"></td><td id="dE"></td><td id="dP"></td></tr></tbody></table>
+ <p class="small" id="flora"><b id="nW"></b> weiße, <b id="nB"></b> schwarze Blumen, <b id="nL"></b> leere Plätze<span id="nZ"></span></p>
+ <div class="row"><button class="main" id="play">Pause</button><button id="speed" aria-label="Geschwindigkeit wechseln">Tempo 1×</button><button id="reset">Neu starten</button></div>
+ <div class="tabs" role="tablist" aria-label="Bereiche">
+  <button role="tab" id="t-steuerung" aria-controls="p-steuerung">Steuerung</button><button role="tab" id="t-statistik" aria-controls="p-statistik">Statistik</button><button role="tab" id="t-modell" aria-controls="p-modell">Modell</button><button role="tab" id="t-gaia" aria-controls="p-gaia">Gaia</button></div>
+
+ <section class="tab" role="tabpanel" id="p-steuerung" aria-labelledby="t-steuerung">
+  <div><label class="top" for="sun"><span>Sonnenstärke</span><span id="sunV"></span></label>
+  <input type="range" id="sun" min="0.6" max="1.9" step="0.005">
+  <label class="check"><input type="checkbox" id="auto" checked>Sonne wird langsam heller</label></div>
+  <div class="set">
+   <b>Ansicht</b><div class="row"><button id="flowers">Blumen</button><button id="heatmap">Nur Temperatur</button></div>
+   <label for="size">Planetengröße</label><select id="size"><option value="300">Winzig, 300 Felder</option><option value="600">Klein, 600 Felder</option><option value="1200">Mittel, 1.200 Felder</option><option value="2400">Groß, 2.400 Felder</option></select>
+   <label for="mode">Blumenarten</label><select id="mode"><option value="both">Schwarze und weiße</option><option value="w">Nur weiße, sie kühlen</option><option value="b">Nur schwarze, sie heizen</option><option value="none">Keine, toter Planet</option></select>
+   <label for="zoo">Tiere (Extra)</label><select id="zoo"><option value="none">Keine</option><option value="r">Kaninchen</option><option value="rf">Kaninchen und Füchse</option></select>
+  </div>
+  <div class="try"><div><h3>Seuche</h3><p>90 % aller Blumen sterben auf einen Schlag.</p></div><button id="plague">Auslösen</button></div>
+  <div class="try"><div><h3>Zuflucht an den Polen</h3><p>Bei 150 % Sonne überleben Blumen nur an den Polen. Dreh sie danach langsam zurück.</p></div><button id="heat">Auf 150 %</button></div>
+ </section>
+
+ <section class="tab" role="tabpanel" id="p-statistik" aria-labelledby="t-statistik" hidden>
+  <p class="small" id="count"></p>
+  <div id="duo">
+   <div><h2>Im Lauf der Zeit</h2><div class="plot" id="plots"><div id="tip" class="tip"></div>
+    <p class="small gap">Mitteltemperatur in °C, im gelben Bereich wachsen Blumen</p><canvas id="cT" role="img" aria-label="Verlauf der Mitteltemperatur mit und ohne Leben"></canvas>
+    <p class="small gap">Wirkung des Lebens in °C: rot wärmer, blau kühler als ohne Blumen</p><canvas id="cD" role="img" aria-label="Verlauf des Temperaturunterschieds durch das Leben"></canvas>
+    <p class="small gap">Belegte Felder in Prozent, brauner Boden ist leer</p><canvas id="cA" role="img" aria-label="Verlauf der Anteile weißer und schwarzer Blumen"></canvas>
+    <div id="zooPlot" hidden><p class="small gap">Anzahl der Tiere</p><canvas id="cZ" role="img" aria-label="Verlauf der Anzahl von Kaninchen und Füchsen"></canvas></div>
+    <p class="small">Untere Achse: Sonnenstärke zum jeweiligen Zeitpunkt</p></div></div>
+   <div><h2>Von Pol zu Pol</h2><div class="plot">
+    <p class="small gap">Temperatur in °C nach Breitengrad, jetzt gerade</p><canvas id="pT" role="img" aria-label="Temperatur nach Breitengrad mit und ohne Leben"></canvas>
+    <p class="small gap">Belegte Felder in Prozent, brauner Boden ist leer</p><canvas id="pA" role="img" aria-label="Anteile weißer und schwarzer Blumen nach Breitengrad"></canvas>
+    <p class="small">Der Äquator bekommt mehr als doppelt so viel Sonne wie die Pole.</p></div></div>
+  </div>
+ </section>
+
+ <section class="tab" role="tabpanel" id="p-modell" aria-labelledby="t-modell" hidden>
+  <div><label class="top" for="aw"><span>Albedo der weißen Blumen</span><span id="awV"></span></label><input type="range" id="aw" min="0.5" max="0.95" step="0.01">
+  <label class="top" for="ab"><span>Albedo der schwarzen Blumen</span><span id="abV"></span></label><input type="range" id="ab" min="0.05" max="0.5" step="0.01">
+  <label class="top" for="ga"><span>Sterberate</span><span id="gaV"></span></label><input type="range" id="ga" min="0.05" max="0.7" step="0.01">
+  <label class="top" for="D"><span>Wärmeaustausch zwischen Feldern</span><span id="DV"></span></label><input type="range" id="D" min="0.05" max="1" step="0.05">
+  <button id="std">Standardwerte</button></div>
+  <div class="text"><h2>So regelt sich der Planet selbst</h2>
+  <p>Ist es zu kalt, breiten sich schwarze Blumen aus. Sie schlucken Licht, haben es wärmer und heizen ihre Umgebung auf.</p>
+  <p>Ist es zu warm, setzen sich weiße Blumen durch. Sie werfen Licht zurück, bleiben kühler und kühlen ihre Umgebung ab.</p>
+  <p>Niemand steuert das. Auf jedem freien Feld setzt sich eher die Blume durch, für die es dort gerade passt. Am besten geht das bei 22,5 °C.</p></div>
+  <div class="text"><h2>Gleichungen</h2>
+  <p>Nach Watson und Lovelock (1983), erweitert auf eine Kugel mit 300 bis 2.400 gleich großen Feldern. Jedes Feld hat eine eigene Temperatur T und ist leer oder trägt genau eine Blume.</p>
+  <div class="eq">Wärme: C·dT/dt = S·L·s(1 − a) − σT⁴ + Austausch<br>Wachstum: β = 1 − 0,003265 (22,5 − T<sub>Blume</sub>)²<br>T<sub>Blume</sub>⁴ = q (A − a) + T⁴, q = 2,06·10⁹ K⁴</div>
+  <p>s ist die Sonneneinstrahlung im Jahresmittel nach Breitengrad, wie bei der Erde. a ist die Albedo des Feldes (leerer Boden 0,5), A die mittlere Albedo der Umgebung. Wärme fließt zwischen Nachbarfeldern.</p>
+  <p>Ein leeres Feld wird zufällig besiedelt, zu 85 % von Nachbarn und zu 15 % durch Samen im Wind, jeweils mal β. Ganz selten keimt ein ruhender Samen. Jede Blume stirbt mit der Sterberate. Jahreszeiten und Eis rechnet das Modell nicht.</p>
+  <p>Zuschaltbare Tiere wandern von Feld zu Feld, verbrauchen dabei Energie und gewinnen sie durch Fressen. Mit genug Energie vermehren sie sich, ohne Futter verhungern sie. Stirbt eine Art aus, kann später eine kleine Gruppe neu einwandern. Temperatur spürt ein Tier nur über sein Futter.</p></div>
+ </section>
+ <section class="tab" role="tabpanel" id="p-gaia" aria-labelledby="t-gaia" hidden>
+  <div class="text first"><h2>Die Gaia-Hypothese</h2>
+  <p>Die Gaia-Hypothese besagt, dass Lebewesen und ihre unbelebte Umwelt auf der Erde ein gemeinsames, sich selbst regulierendes System bilden. Dieses System halte Bedingungen wie Temperatur, Zusammensetzung der Luft und Salzgehalt der Meere in einem Bereich, in dem Leben möglich bleibt.</p>
+  <h3>Wie sie entstand</h3>
+  <p>Der Chemiker James Lovelock befasste sich 1965 am Jet Propulsion Laboratory in Kalifornien mit der Frage, wie man Leben auf dem Mars nachweisen könnte. Dabei fiel ihm auf, wie stark die Erdatmosphäre vom Leben geprägt ist. Ab 1971 arbeitete er die Idee mit der Mikrobiologin Lynn Margulis aus. Den Namen Gaia, nach der griechischen Erdgöttin, schlug der Schriftsteller William Golding vor.</p>
+  <h3>Welche Beobachtungen sie erklären soll</h3>
+  <ul><li>Die Sonne ist seit der Entstehung der Erde deutlich heller geworden. Trotzdem gab es über Milliarden Jahre flüssiges Wasser und Leben.</li>
+  <li>Die Luft enthält viel Sauerstoff und zugleich Methan. Ohne ständigen Nachschub würden beide miteinander reagieren.</li>
+  <li>Der Salzgehalt der Meere liegt seit langer Zeit bei etwa 3,5 %, obwohl Flüsse laufend Salz eintragen.</li></ul>
+  <h3>Wie sie diskutiert wird</h3>
+  <p>Unter dem Namen Gaia werden verschieden starke Aussagen vertreten. Die schwächere lautet, dass Leben und Umwelt sich gegenseitig beeinflussen. Die stärkere lautet, dass dadurch lebensfreundliche Bedingungen stabil gehalten werden.</p>
+  <p>Die Biologen W. Ford Doolittle und Richard Dawkins wandten ein, dass natürliche Auslese an einzelnen Lebewesen ansetzt und kein Mechanismus erkennbar sei, der einen ganzen Planeten reguliert. Lovelock antwortete, die Regulation brauche weder Absicht noch Plan, sie könne aus Rückkopplungen entstehen. Der Erdsystemforscher Toby Tyrrell kam 2013 zu dem Schluss, dass die Belege die Hypothese nicht stützen. Andere, etwa Timothy Lenton, untersuchen weiter, unter welchen Bedingungen Selbstregulation entsteht.</p></div>
+
+  <div class="text"><h2>Das Daisyworld-Experiment</h2>
+  <p>Daisyworld ist ein Gedankenexperiment als Computermodell. Andrew Watson und James Lovelock veröffentlichten es 1983, auch als Antwort auf den Einwand, Selbstregulation setze einen Plan voraus. „Daisy“ ist das englische Wort für Gänseblümchen.</p>
+  <h3>Der Aufbau</h3>
+  <p>Auf einem erfundenen Planeten wachsen nur dunkle und helle Gänseblümchen. Beide mögen dieselbe Temperatur. Dunkle Blumen nehmen mehr Sonnenlicht auf, helle werfen mehr zurück. Die Sonne wird im Lauf der Zeit immer heller.</p>
+  <h3>Das Ergebnis</h3>
+  <ol><li>Bei schwacher Sonne sind dunkle Blumen im Vorteil. Sie breiten sich aus und erwärmen den Planeten.</li>
+  <li>Wird die Sonne stärker, nehmen helle Blumen zu und kühlen ihn. Die Temperatur bleibt über einen weiten Bereich fast gleich.</li>
+  <li>Irgendwann reicht die Kühlung nicht mehr. Dann bricht das Leben zusammen, und die Temperatur springt nach oben.</li></ol>
+  <p>Keine Blume verfolgt dabei ein Ziel. Die Regulation entsteht, weil Wachstum von der Temperatur abhängt und die Temperatur vom Wachstum.</p>
+  <h3>Was das Modell aussagt und was nicht</h3>
+  <p>Daisyworld zeigt, dass Selbstregulation ohne Absicht möglich ist. Es belegt nicht, dass die Erde so funktioniert. Watson und Lovelock schrieben selbst, dass sie nicht die Erde nachbilden, sondern eine erfundene Welt, und dass Rückschlüsse auf die Erde unsicher sind.</p>
+  <p>Kritisiert wird unter anderem, dass im Modell der Vorteil der einzelnen Blume und die Wirkung auf den Planeten direkt gekoppelt sind, was in der Natur ein Sonderfall sei. Spätere Fassungen ergänzten weitere Blumenfarben, Tiere und räumliche Karten. Das Modell wird bis heute in Lehre und Forschung verwendet.</p>
+  <h3>Die Erweiterung mit Tieren</h3>
+  <p>In späteren Fassungen kamen Kaninchen dazu, die Blumen fressen, und Füchse, die Kaninchen fressen. Lovelock wollte damit prüfen, ob die Regulation auch in einer Nahrungskette bestehen bleibt. In diesen Rechnungen blieb die Temperatur stabil.</p>
+  <p>Unter „Steuerung“ kannst du beide Tierarten zuschalten. Das ist eine eigene, vereinfachte Fassung und nicht die ursprüngliche Rechnung. Hier fressen Kaninchen ohne Feinde viele Blumen weg, und bei starker Sonne fehlt dem Planeten dann Kühlung. Füchse begrenzen die Kaninchen, sodass wieder mehr Blumen wachsen.</p>
+  <h3>Hier ausprobieren</h3>
+  <p>Starte neu, stelle das Tempo auf 15× und öffne den Reiter Statistik. Dort siehst du alle drei Phasen. Diese Simulation rechnet anders als das Original jedes Feld einzeln. Deshalb bricht das Leben zuerst am Äquator zusammen und hält sich an den Polen länger.</p></div>
+
+  <div class="text"><h3>Quellen</h3><ul class="small">
+  <li><a href="https://www.jameslovelock.org/biological-homeostasis-of-the-global-environment-the-parable-of-daisyworld/">Watson und Lovelock 1983, Originalartikel zu Daisyworld</a></li>
+  <li><a href="https://research-portal.uea.ac.uk/en/publications/daisyworld-a-review/">Wood und andere 2008, Übersicht zur Daisyworld-Forschung</a></li>
+  <li><a href="https://en.wikipedia.org/wiki/Gaia_hypothesis">Wikipedia, Gaia hypothesis</a> und <a href="https://en.wikipedia.org/wiki/Daisyworld">Daisyworld</a> (englisch)</li></ul></div>
+ </section>
+ <p class="simfoot"><a href="../impressum.html">Impressum</a><a href="../datenschutz.html">Datenschutz</a><a href="../software.html">Software</a></p>
+</div>
+</main>
+<script src="daisy-core.js"></script>
+<script src="daisy-app.js"></script></body></html>

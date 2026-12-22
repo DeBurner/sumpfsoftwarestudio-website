@@ -166,3 +166,6 @@ html{scrollbar-gutter:stable}
 
 /* Logo unter 1200 px nicht am oberen Rand abschneiden */
 @media (max-width:1199px){.brand-logo{margin:-6px 0 -28px}}
+
+/* Handy: fünf Menüpunkte in zwei Zeilen */
+@media (max-width:640px){.navgroup>nav:first-child{gap:0 2px}.navgroup>nav:first-child a{padding:8px}.navgroup>nav:first-child a::after{left:8px;right:8px}}
