@@ -174,7 +174,7 @@ $('help').onclick=()=>{if(tab=='gaia')show(before);else{show('gaia');if(innerWid
 $('play').onclick=()=>{run=!run;sync()};
 $('speed').onclick=()=>{sp=sp==1?4:sp==4?15:1;sync()};
 $('reset').onclick=()=>{begin();run=true;sync()};
-$('size').onchange=e=>{const n=+e.target.value;resize(m,n);cell=-1;slow=false;gaps=[];try{localStorage.setItem('sw-daisy-size',n)}catch{}sync()};
+$('size').onchange=e=>{const n=+e.target.value;resize(m,n);cell=-1;slow=false;gaps=[];sync()};
 $('flowers').onclick=()=>{view='flowers';sync()};$('heatmap').onclick=()=>{view='heatmap';sync()};
 $('sun').oninput=e=>{m.auto=false;m.L=+e.target.value;dirty=true};
 $('auto').onchange=e=>{m.auto=e.target.checked;dirty=true};
@@ -190,7 +190,7 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{C=null;
 const ro=new ResizeObserver(()=>{dirty=true});for(const i of['planet','cT','pT'])ro.observe($(i));
 document.fonts?.ready.then(()=>dirty=true);
 function start(){
-  let n=1200;try{const q=+localStorage.getItem('sw-daisy-size');if([300,600,1200,2400].includes(q))n=q}catch{}
+  const n=1200;
   grid(n);begin();while(m.L<.95)adv();
   show(tab);sync();requestAnimationFrame(n=>{prev=last=n;frame(n)})}
 start();
