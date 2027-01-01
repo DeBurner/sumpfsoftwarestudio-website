@@ -22,6 +22,10 @@
   ].filter(v => !v.n.startsWith('*angeben'));
   /* Hauptwörter: Geschlecht Einzahl Mehrzahl */
   const N = [
+    {n: 'm Tag Tage'},
+    {n: 'f Zeit Zeiten'},
+    {n: 'm Abend Abende'},
+    {n: 'm Urlaub Urlaube'},
     {n: 'm Freund Freunde', a: 'm Bro Bros', b: 'm Kumpel Kumpels', x: ['m Homie Homies', 'm Spezi Spezis']},
     {n: 'n Haus Häuser', b: 'f Bude Buden'},
     {n: 'n Zimmer Zimmer', b: 'f Bude Buden'},
@@ -39,6 +43,8 @@
   ];
   /* Eigenschaftswörter: "+" bekommt Endungen. st = Stärke für Abwechslung nicht nötig, der Vorrat steht in Listen. */
   const A = [
+    {n: ['schön+'], a: ['nice', 'stabil+'], b: ['fein+', 'dufte+']},
+    {n: ['wunderschön+'], a: ['peak', 'stabil+'], b: ['herrlich+', 'bildschön+']},
     {n: ['gut+', 'toll+'], a: ['fire', 'stabil+', 'peak'], b: ['prima', 'dufte+', 'erste Sahne'], x: ['cool+', 'geil+', 'fett+', 'hammer', 'nice+', 'mega', 'klasse', 'spitze']},
     {n: ['schlecht+'], a: ['mid', 'cringe'], b: ['unter aller Sau', 'lausig+'], x: ['ätzend+', 'öde+', 'lame', 'mies+']},
     {n: ['lecker+'], a: ['bussin'], b: ['köstlich+', 'eine Wucht']},
@@ -77,6 +83,31 @@
   ];
   /* Feste Wendungen: x = erkannte Fassungen ("*" = bis zu drei Wörter), a/b = Auswahl. */
   const R = [
+    {x: ['schön dich zu sehen', 'schön dich zu treffen'], a: ['nice dich zu sehen'], b: ['dass man dich auch mal wieder sieht', 'schön, dich mal wieder zu Gesicht zu kriegen']},
+    {x: ['ich wünsche dir viel Glück', 'ich wünsch dir viel Glück'], a: ['good luck'], b: ['ich drück dir die Daumen', 'Hals- und Beinbruch']},
+    {x: ['viel Glück', 'viel Erfolg'], a: ['good luck'], b: ['toi, toi, toi', 'Hals- und Beinbruch']},
+    {x: ['hab eine schöne Zeit', 'habe eine schöne Zeit', "hab 'ne schöne Zeit"], a: ['hab ne stabile Zeit', 'enjoy'], b: ['lass es dir gut gehen', 'mach dir ein paar schöne Stunden']},
+    {x: ['schönen Tag noch', 'hab einen schönen Tag', 'einen schönen Tag noch'], a: ['hau rein', 'ciao'], b: ['halt die Ohren steif']},
+    {x: ['wie schön dass du mich besuchst', 'wie schon dass du mich besuchst', 'schön dass du mich besuchst'], a: ['nice, dass du vorbeikommst', 'W, dass du da bist'], b: ['was für ein Glanz in meiner Hütte']},
+    {x: ['wie schön dass du da bist', 'schön dass du da bist'], a: ['W, dass du da bist'], b: ['was für ein Glanz in meiner Hütte']},
+    {x: ['bist du dir sicher', 'bist du sicher'], a: ['bist du safe', 'fr'], b: ['Hand aufs Herz', 'ganz ohne Flachs']},
+    {x: ['guten Morgen'], a: ['Morgen, Bro'], b: ['einen wunderschönen guten Morgen']},
+    {x: ['guten Tag', 'hallo'], a: ['yo', 'hey'], b: ['Tach auch', 'grüß dich']},
+    {x: ['gute Nacht', 'schlaf gut'], a: ['gn8'], b: ['ab in die Falle', 'träum was Schönes']},
+    {x: ['auf Wiedersehen', 'tschüss', 'tschüs'], a: ['ciao', 'hau rein'], b: ['tschüssikowski', 'bis denne, Antenne']},
+    {x: ['bis bald', 'bis später'], a: ['see ya'], b: ['bis die Tage', 'man sieht sich']},
+    {x: ['vielen Dank', 'danke schön', 'dankeschön', 'danke'], a: ['thx', 'korrekt von dir'], b: ['verbindlichsten Dank', 'dankeschön mit Sahnehäubchen']},
+    {x: ['tut mir leid', 'Entschuldigung'], a: ['sorry', 'my bad'], b: ['nichts für ungut']},
+    {x: ['keine Sorge', 'kein Problem'], a: ['alles gut', 'no stress'], b: ['keine Bange', 'kein Thema']},
+    {x: ['auf jeden Fall', 'natürlich'], a: ['safe'], b: ['na logo', 'aber hallo']},
+    {x: ['auf keinen Fall'], a: ['safe nicht'], b: ['nicht um die Bohne', 'kommt nicht in die Tüte']},
+    {x: ['vielleicht'], a: ['maybe'], b: ['unter Umständen']},
+    {x: ['echt jetzt', 'wirklich jetzt'], a: ['fr', 'no cap'], b: ['ist nicht wahr', 'mach keine Sachen']},
+    {x: ['das stimmt'], a: ['real', 'fr'], b: ['da ist was dran', 'wo du recht hast, hast du recht']},
+    {x: ['ich habe Hunger', 'ich hab Hunger'], a: ['ich hab Hunger, Digga'], b: ['mir knurrt der Magen']},
+    {x: ['mir ist langweilig'], a: ['ich bin so bored'], b: ['mir fällt die Decke auf den Kopf']},
+    {x: ['ich freue mich', 'ich freu mich'], a: ['ich bin hyped'], b: ['ich freu mich wie Bolle']},
+    {x: ['alles Gute zum Geburtstag', 'herzlichen Glückwunsch zum Geburtstag'], a: ['HBD', 'alles Gute, Bro'], b: ['hoch sollst du leben']},
     {x: ['mir ist das egal'], a: ['mich juckt das null'], b: ['mir ist das Jacke wie Hose', 'mir ist das Wurst']},
     {x: ['das ist mir egal'], a: ['das juckt mich null'], b: ['das ist mir Jacke wie Hose', 'das ist mir Wurst']},
     {x: ['ist mir egal'], a: ['juckt mich null'], b: ['ist mir schnurz', 'ist mir Wurst']},
@@ -204,7 +235,8 @@
       } else if (e.art === 'a') {
         const l = [].concat(e.c[S] || e.c.n);
         const davorWort = i > 0 ? t[i - 1].w : '';
-        const vorNomen = t[i + n] && (IDX.get(klein(t[i + n].w)) || []).some(x => x.art === 'n') && /^\p{Lu}/u.test(t[i + n].w);
+        const folgt = t[i + n] && IDX.get(klein(t[i + n].w)) || [];
+        const vorNomen = folgt.some(x => x.art === 'n') && (/^\p{Lu}/u.test(t[i + n].w) || folgt.every(x => x.art === 'n'));
         if (!vorNomen) { /* nicht vor einem Hauptwort: ohne Endung; vor Hauptwörtern regelt das hauptwort() */
           const danach = t[i + n], vorVerb = danach && (IDX.get(klein(danach.w)) || []).some(x => x.art === 'v');
           const passend = vorVerb ? l.filter(x => x.endsWith('+')) : l;
@@ -227,7 +259,7 @@
         for (let i = 0; i < t.length; i++) {
           let j = i, luecke = null, ok = true;
           for (let k = 0; k < p.length && ok; k++) {
-            const dicht = () => t[j] && !t[j].fest && (j === i || /^[\s\-']*$/.test(t[j].davor));
+            const dicht = () => t[j] && !t[j].fest && (j === i || /^[\s\-',]*$/.test(t[j].davor));
             if (p[k] === '*') {
               const a = j; while (dicht() && j - a < 3 && klein(t[j].w) !== p[k + 1]) j++;
               luecke = [a, j]; ok = j > a; continue;
