@@ -3,9 +3,9 @@
 (function (root) {
   /* Verben: Grundform ich du er ihr Partizip. Eine Zahl weniger Tipparbeit: "*machen" = regelmäßig. */
   const verb = s => {
-    if (s[0] !== '*') { const [inf, ich, du, er, ihr, pp] = s.split(' '); return {inf, ich, du, er, ihr, pp}; }
+    if (s[0] !== '*') { const [inf, ich, du, er, ihr, pp, imp] = s.split(' '); return {inf, ich, du, er, ihr, pp, imp}; }
     const inf = s.slice(1), st = inf.replace(/e?n$/, ''), e = /[td]$/.test(st) ? 'e' : '', s2 = /[sßxz]$/.test(st) ? 't' : 'st';
-    return {inf, ich: st + 'e', du: st + e + s2, er: st + e + 't', ihr: st + e + 't',
+    return {inf, imp: st + e, ich: st + 'e', du: st + e + s2, er: st + e + 't', ihr: st + e + 't',
       pp: /ieren$/.test(inf) ? st + 't' : 'ge' + st + e + 't'};
   };
   const V = [
@@ -45,7 +45,7 @@
     {n: ['seltsam+', 'komisch+'], a: ['sus', 'weird+'], b: ['sonderbar+', 'nicht ganz koscher'], x: ['merkwürdig+']},
     {n: ['ahnungslos+'], a: ['lost'], b: ['auf dem Schlauch']},
     {n: ['müde+'], a: ['durch', 'cooked'], b: ['fix und fertig', 'hundemüde+'], x: ['k.o.']},
-    {n: ['teuer'], a: ['wild+'], b: ['gepfeffert+', 'happig+']},
+    {n: ['teuer'], b: ['gepfeffert+', 'happig+']},
     {n: ['langweilig+'], a: ['mid'], b: ['stinklangweilig+', 'zum Einschlafen']},
     {n: ['unglaublich+'], a: ['wild+', 'insane'], b: ['allerhand'], x: ['krass+', 'heftig+']}
   ];
@@ -61,6 +61,43 @@
     {n: ['Mensch'], a: ['Digga', 'Bro'], b: ['Mensch Meier', 'alter Schwede'], x: ['Alter', 'Alda']}
   ];
 
+  /* Trennbare Verben: p = Vorsilbe, n = Formen ohne Vorsilbe (inf ich du er ihr pp Befehl).
+     Ziel je Stimme: v = neues Verb, t = was ans Satzende kommt. Ohne Ziel bleibt alles wie es ist. */
+  const SEIN = 'sein bin bist ist seid gewesen sei';
+  const T = [
+    {p: 'an', n: 'geben gebe gibst gibt gebt gegeben gib', a: {v: '*flexen'}, b: {v: 'hauen haue haust haut haut gehauen hau', t: 'auf die Pauke'}},
+    {p: 'mit', n: 'kommen komme kommst kommt kommt gekommen komm', a: {v: SEIN, t: 'am Start'}, b: {v: SEIN, t: 'mit von der Partie'}},
+    {p: 'auf', n: '*räumen', b: {v: 'bringen bringe bringst bringt bringt gebracht bring', t: 'auf Vordermann'}},
+    {p: 'ein', n: '*kaufen', b: {v: '*machen', t: 'Besorgungen'}},
+    {p: 'auf', n: 'stehen stehe stehst steht steht gestanden steh', b: {v: 'kommen komme kommst kommt kommt gekommen komm', t: 'aus den Federn'}},
+    {p: 'ab', n: '*hauen', a: {v: '*dippen'}, b: {v: '*machen', t: 'die Fliege'}},
+    {p: 'zu', n: '*hören', ohneObjekt: true, b: {v: '*spitzen', t: 'die Ohren'}},
+    {p: 'aus', n: '*rasten', a: {v: 'haben habe hast hat habt gehabt hab', t: 'einen Crashout'}, b: {v: 'gehen gehe gehst geht geht gegangen geh', t: 'an die Decke'}},
+    {p: 'an', n: 'rufen rufe rufst ruft ruft gerufen ruf', b: {v: '*holen', t: 'an die Strippe'}}
+  ];
+  /* Feste Wendungen: x = erkannte Fassungen ("*" = bis zu drei Wörter), a/b = Auswahl. */
+  const R = [
+    {x: ['mir ist das egal'], a: ['mich juckt das null'], b: ['mir ist das Jacke wie Hose', 'mir ist das Wurst']},
+    {x: ['das ist mir egal'], a: ['das juckt mich null'], b: ['das ist mir Jacke wie Hose', 'das ist mir Wurst']},
+    {x: ['ist mir egal'], a: ['juckt mich null'], b: ['ist mir schnurz', 'ist mir Wurst']},
+    {x: ['das glaube ich dir nicht', 'das glaub ich dir nicht', 'das glaube ich nicht', 'das glaub ich nicht'], a: ['das ist doch Cap', 'Cap'], b: ['das kannst du deiner Großmutter erzählen', 'wer’s glaubt, wird selig']},
+    {x: ['beeil dich', 'beeilt euch'], a: ['yallah'], b: ['nun aber dalli', 'mach mal hinne']},
+    {x: ['spät dran'], a: ['late'], b: ['auf den letzten Drücker unterwegs']},
+    {x: ['bin in * verliebt'], a: ['hab einen Crush auf *'], b: ['hab mich in * verguckt']},
+    {x: ['bist in * verliebt'], a: ['hast einen Crush auf *'], b: ['hast dich in * verguckt']},
+    {x: ['ist in * verliebt'], a: ['hat einen Crush auf *'], b: ['hat sich in * verguckt']},
+    {x: ['einen Fehler gemacht'], a: ['ein L kassiert'], b: ['einen Bock geschossen']},
+    {x: ['gefällt mir nicht'], a: ['feier ich nicht'], b: ['sagt mir nicht zu']},
+    {x: ['gefallen mir nicht'], a: ['feier ich nicht'], b: ['sagen mir nicht zu']},
+    {x: ['gefällt mir'], a: ['feier ich'], b: ['sagt mir zu', 'hat es mir angetan']},
+    {x: ['gefallen mir'], a: ['feier ich'], b: ['sagen mir zu', 'haben es mir angetan']},
+    {x: ['Glückwunsch', 'herzlichen Glückwunsch'], a: ['W', 'GG'], b: ['alle Achtung', 'Hut ab']},
+    {x: ['was ist los'], a: ['was geht'], b: ['wo drückt der Schuh']},
+    {x: ['wie geht es dir', 'wie gehts dir', "wie geht's dir"], a: ['was geht'], b: ['na, wie isses', 'alles senkrecht']},
+    {x: ['macht nichts'], a: ['alles gut'], b: ['halb so wild', 'Schwamm drüber']},
+    {x: ['ich habe keine Lust', 'ich hab keine Lust'], a: ['kein Bock'], b: ['mir steht nicht der Sinn danach']}
+  ];
+
   const ENDEN = ['', 'e', 'er', 'es', 'en', 'em'];
   const beuge = (w, e) => !e ? w : w.endsWith('e') ? w + e.slice(1) : w + e;
   const klein = s => s.toLocaleLowerCase('de-DE').replace(/(\p{L})\1{2,}/gu, '$1$1');
@@ -72,7 +109,7 @@
   const merke = (form, e) => { const k = toks(klein(form)).join(' '); if (!k) return; (IDX.get(k) || IDX.set(k, []).get(k)).push(e); };
   const liste = v => v === undefined ? [] : [].concat(v);
   for (const c of V) for (const s of [c.n, c.a, c.b, ...liste(c.x)].filter(Boolean)) {
-    const f = verb(s); for (const slot of ['inf', 'ich', 'du', 'er', 'ihr', 'pp']) merke(f[slot], {art: 'v', c, slot});
+    const f = verb(s); for (const slot of ['inf', 'ich', 'du', 'er', 'ihr', 'pp'])  /* Befehlsform nur bei trennbaren Verben */ merke(f[slot], {art: 'v', c, slot});
   }
   const nomen = s => { const [g, sg, pl] = s.split(' '); return {g, sg, pl}; };
   for (const c of N) for (const s of [c.n, c.a, c.b, ...liste(c.x)].filter(Boolean)) {
@@ -85,7 +122,8 @@
     const plus = s.endsWith('+'), w = plus ? s.slice(0, -1) : s;
     for (const end of plus ? ENDEN : ['']) merke(beuge(w, end), {art: 'a', c, end});
   }
-  for (const c of W) for (const s of [...c.n, ...c.a, ...c.b, ...c.x]) merke(s, {art: 'w', c});
+  /* "so" wird nur ausgegeben, nie als Verstärker erkannt */
+  for (const c of W) for (const s of [...c.n, ...c.a, ...c.b, ...c.x]) if (s !== 'so') merke(s, {art: 'w', c});
 
   /* Begleiter: Formen nach Fall (nom, akk, dat) und Geschlecht */
   const DER = {m: ['der', 'den', 'dem'], f: ['die', 'die', 'der'], n: ['das', 'das', 'dem'], pl: ['die', 'die', 'den']};
@@ -138,10 +176,13 @@
     const wahl = l => { const frei = l.filter(x => !benutzt.has(x)), q = frei.length ? frei : l, w = q[Math.floor(zufall() * q.length)]; benutzt.add(w); return w; };
     const anfang = i => i === 0 || /[.!?…]\s*["„“»]?$/.test(t[i].davor);
 
+    wendungen();
+    trennbare();
     for (let i = 0; i < t.length;) {
+      if (t[i].fest) { i++; continue; }
       let n = 4, treffer = null;
       for (; n > 0; n--) {
-        if (i + n > t.length || t.slice(i + 1, i + n).some(x => !/^[\s\-.]*$/.test(x.davor))) continue;
+        if (i + n > t.length || t.slice(i, i + n).some((x, k) => x.fest || (k && !/^[\s\-.]*$/.test(x.davor)))) continue;
         treffer = IDX.get(t.slice(i, i + n).map(x => klein(x.w)).join(' '));
         if (treffer) break;
       }
@@ -151,6 +192,8 @@
       let e = treffer.find(x => x.art === 'n' && gross) || treffer.find(x => x.art !== 'n') || treffer[0];
       if (e.art === 'n' && !gross && treffer.some(x => x.art !== 'n')) e = treffer.find(x => x.art !== 'n');
       if (e.art === 'v') {
+        if (e.c.n.startsWith('gehen') && /\p{L}{3,}en$/u.test(t[ende(i)].w) && ende(i) > i && /^\p{Ll}/u.test(t[ende(i)].w) && !t[ende(i)].fest) { i += n; continue; }
+        if (e.c.n.startsWith('gehen') && ende(i) > i && t.slice(i + 1, ende(i) + 1).some(x => /kaufen|Besorgungen|machen/i.test(x.aus))) { i += n; continue; }
         const slots = treffer.filter(x => x.art === 'v' && x.c === e.c).map(x => x.slot);
         const vorher = t.slice(0, i).map(x => x.w), du = vorher.slice(-2).concat(t[i + 1] ? t[i + 1].w : '').some(w => /^du$/i.test(w));
         const slot = slots.includes('pp') && vorher.some(w => HABEN.test(w)) ? 'pp' : du && slots.includes('du') ? 'du' : slots.includes('inf') ? 'inf' : slots.includes('er') ? 'er' : slots[0];
@@ -175,6 +218,68 @@
         setze(i, n, wahl(l));
       }
       i += n;
+    }
+
+    function wendungen() {
+      if (S === 'n') return;
+      for (const r of R) for (const muster of r.x) {
+        const p = muster.split(' ').map(w => w === '*' ? '*' : klein(toks(w).join(' ')));
+        for (let i = 0; i < t.length; i++) {
+          let j = i, luecke = null, ok = true;
+          for (let k = 0; k < p.length && ok; k++) {
+            const dicht = () => t[j] && !t[j].fest && (j === i || /^[\s\-']*$/.test(t[j].davor));
+            if (p[k] === '*') {
+              const a = j; while (dicht() && j - a < 3 && klein(t[j].w) !== p[k + 1]) j++;
+              luecke = [a, j]; ok = j > a; continue;
+            }
+            const teile = p[k].split(' ');
+            for (const w of teile) { if (ok && dicht() && klein(t[j].w) === w) j++; else ok = false; }
+          }
+          if (!ok) continue;
+          const neu = wahl(r[S]);
+          if (!luecke) { setze(i, j - i, neu); for (let k = i; k < j; k++) t[k].fest = true; continue; }
+          const [vor, nach = ''] = neu.split('*').map(x => x.trim()), [a, b] = luecke;
+          setze(i, a - i, vor);
+          for (let k = i; k < a; k++) t[k].fest = true;
+          if (nach) setze(b, j - b, nach); else for (let k = b; k < j; k++) { t[k].aus = ''; t[k].davor = ''; }
+          for (let k = b; k < j; k++) t[k].fest = true;
+        }
+      }
+    }
+
+    /* Ende des Teilsatzes: Satzzeichen oder "und/aber/oder/weil" */
+    function ende(i) {
+      let j = i;
+      while (j + 1 < t.length && /^[\s\-]*$/.test(t[j + 1].davor) && !/^(und|aber|oder|weil|denn)$/i.test(t[j + 1].w)) j++;
+      return j;
+    }
+    function trennbare() {
+      if (S === 'n') return;  /* bei "Deutsch" bleibt der Satzbau, wie er ist */
+      for (const c of T) {
+        const ziel = c[S]; if (!ziel) continue;
+        const quelle = verb(c.n), neu = verb(ziel.v), schwanz = ziel.t || '';
+        for (let i = 0; i < t.length; i++) {
+          if (t[i].fest) continue;
+          const w = klein(t[i].w), vorher = t.slice(0, i).map(x => x.w);
+          /* zusammengeschrieben: angeben, angegeben, (weil er) angibt */
+          const ganz = ['inf', 'pp', 'er', 'du'].find(k => klein(c.p + quelle[k]) === w);
+          if (ganz) {
+            setze(i, 1, (schwanz ? schwanz + ' ' : '') + neu[ganz]); t[i].fest = true; continue;
+          }
+          const j = ende(i);
+          if (c.ohneObjekt && t.slice(i + 1, j).some(x => /^(mir|dir|ihm|ihr|uns|euch|ihnen|dem|der|einem|einer)$/i.test(x.w))) continue;
+          if (j === i || t[j].fest || klein(t[j].w) !== c.p) continue;
+          const formen = ['inf', 'ich', 'du', 'er', 'ihr', 'imp'].filter(k => quelle[k] && klein(quelle[k]) === w);
+          if (!formen.length) continue;
+          const start = i === 0 || /[.!?]/.test(t[i].davor) || /^bitte$/i.test(t[i - 1].w);
+          const du = t.slice(Math.max(0, i - 2), i + 2).some(x => /^du$/i.test(x.w));
+          const slot = start && formen.includes('imp') && !du ? 'imp' : du && formen.includes('du') ? 'du'
+            : ['inf', 'er', 'ich', 'du', 'ihr', 'imp'].find(k => formen.includes(k));
+          setze(i, 1, neu[slot]); t[i].fest = true;
+          t[j].aus = schwanz; t[j].neu = true; t[j].fest = true;
+          if (!schwanz) t[j].davor = '';
+        }
+      }
     }
 
     function setze(i, n, neu) {
