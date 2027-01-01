@@ -15,7 +15,7 @@
       f = {inf, ich, du, er, ihr, pp, imp, pich, pdu, per, pwir, pihr};
     } else {
       const t = st + e + 't';
-      f = {inf, imp: st + e, ich: st + 'e', du: st + e + s2, er: t, ihr: t, pp: /ieren$/.test(inf) ? st + 't' : 'ge' + t,
+      f = {inf, imp: st + e, ich: st + 'e', du: st + e + s2, er: t, ihr: t, pp: /ieren$/.test(inf) ? st + 't' : /^(ver|be|er|zer|ent)/.test(inf) ? t : 'ge' + t,
         pich: t + 'e', pdu: t + 'est', per: t + 'e', pwir: t + 'en', pihr: t + 'et'};
     }
     if (teile) ['inf', 'ich', 'du', 'er', 'ihr', 'pp', 'imp'].forEach((k, i) => { if (teile[i]) f[k] = teile[i]; });
@@ -143,8 +143,18 @@
     {x: ['ich habe keine Lust', 'ich hab keine Lust'], a: ['kein Bock'], b: ['mir steht nicht der Sinn danach']}
   ];
 
+  /* Zuordnungen aus generationen-wortschatz.js dazunehmen. Was oben von Hand steht, hat Vorrang. */
+  const zeilen = art => ((root.WORTSCHATZ || {})[art] || '').trim().split('\n').filter(Boolean).map(z => z.split('|'));
+  for (const [w, a, b] of zeilen('nomen')) {
+    const lex = root.FORMEN && root.FORMEN.nomen.get(w);
+    if (!lex || N.some(c => c.n.split(' ')[1] === w)) continue;
+    N.push({n: [lex.kenn, lex.formen[0], lex.formen[4] || lex.formen[0]].join(' '), a: a || undefined, b: b || undefined});
+  }
+  for (const [w, a, b] of zeilen('verben')) if (!V.some(c => c.n === '*' + w || c.n.startsWith(w + ' '))) V.push({n: '*' + w, a: a ? '*' + a : undefined, b: b ? '*' + b : undefined});
+  for (const [w, a, b] of zeilen('adjektive')) if (!A.some(c => c.n.includes(w))) A.push({n: [w], a: a ? a.split(';') : undefined, b: b ? b.split(';') : undefined});
+
   const ENDEN = ['', 'e', 'er', 'es', 'en', 'em'];
-  const beuge = (w, e) => !e ? w : w.endsWith('e') ? w + e.slice(1) : w + e;
+  const beuge = (w, e) => !e ? w : w.endsWith('e') ? w + e.slice(1) : /bel$/.test(w) ? w.slice(0, -2) + 'l' + e : w + e;
   const klein = s => s.toLocaleLowerCase('de-DE').replace(/(\p{L})\1{2,}/gu, '$1$1');
   const toks = s => s.match(/[\p{L}\p{N}']+/gu) || [];
   const STIMMEN = {normal: 'n', alpha: 'a', boomer: 'b'};
@@ -238,6 +248,7 @@
       if (e.art === 'n' && !gross && treffer.some(x => x.art !== 'n')) e = treffer.find(x => x.art !== 'n');
       /* Mitten im Satz großgeschrieben ist kein Verb */
       if (e.art === 'v' && gross && !anfang(i)) { i += n; continue; }
+      if (e.art === 'a' && gross && !anfang(i) && n === 1 && !(t[i + 1] && /^\p{Lu}/u.test(t[i + 1].w))) { i += n; continue; }
       if (e.art === 'v') {
         if (e.c.n.startsWith('gehen') && /\p{L}{3,}en$/u.test(t[ende(i)].w) && ende(i) > i && /^\p{Ll}/u.test(t[ende(i)].w) && !t[ende(i)].fest) { i += n; continue; }
         if (e.c.n.startsWith('gehen') && ende(i) > i && t.slice(i + 1, ende(i) + 1).some(x => /kaufen|Besorgungen|machen/i.test(x.aus))) { i += n; continue; }
