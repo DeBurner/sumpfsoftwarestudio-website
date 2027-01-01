@@ -39,6 +39,7 @@ function App() {
     ex: html`<div>${BEISPIELE.map(b => html`<button class="btn alt sm full" type="button" style="margin-bottom:8px" onClick=${() => { neu(setText)(b); setTab(null); }}>${b}</button>`)}</div>`,
     opt: html`<div><${Toggle} label="Sprüche dazudichten" v=${mitWuerze} set=${neu(setMitWuerze)}/>
       <p class="hint" style="margin-top:12px">Prototyp mit wenigen Wörtern. Übersetzt wird nur, was schon eingepflegt ist.</p>
+      <p class="hint">Wortformen: <a href="https://github.com/languagetool-org/german-pos-dict" rel="noopener" target="_blank">german-pos-dict</a> (LanguageTool, Grundlage Morphy), Häufigkeiten: wordfreq. Die daraus erzeugte Wortliste steht unter <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" rel="noopener" target="_blank">CC BY-SA 4.0</a>.</p>
       <p class="hint">${window.GEN_MELDEN ? '„Stimmt nicht“ speichert den Satz und die drei Fassungen in deiner privaten Vorschau. Dort kann Claude sie nachlesen.' : 'Feedback geht als E-Mail an ' + MAIL + '. Du siehst den Text vorher und schickst ihn selbst ab.'}</p></div>`
   };
 

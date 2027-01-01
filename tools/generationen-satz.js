@@ -2,12 +2,26 @@
    Jeder Begriff: n = Normal, a = Alpha, b = Boomer, x = wird nur erkannt. Fehlt a, spricht Alpha wie Normal. */
 (function (root) {
   /* Verben: Grundform ich du er ihr Partizip. Eine Zahl weniger Tipparbeit: "*machen" = regelmäßig. */
+  /* Alle Formen eines Verbs. Aus dem Formenlexikon (generationen-formen.js), sonst nach der Regel.
+     p... = Vergangenheit: pich, pdu, per, pwir (auch "sie"), pihr. "inf" ist zugleich "wir". */
   const verb = s => {
-    if (s[0] !== '*') { const [inf, ich, du, er, ihr, pp, imp] = s.split(' '); return {inf, ich, du, er, ihr, pp, imp}; }
-    const inf = s.slice(1), st = inf.replace(/e?n$/, ''), e = /[td]$/.test(st) ? 'e' : '', s2 = /[sßxz]$/.test(st) ? 't' : 'st';
-    return {inf, imp: st + e, ich: st + 'e', du: st + e + s2, er: st + e + 't', ihr: st + e + 't',
-      pp: /ieren$/.test(inf) ? st + 't' : 'ge' + st + e + 't'};
+    let teile = null;
+    if (s[0] !== '*') teile = s.split(' ');
+    const inf = teile ? teile[0] : s.slice(1), lex = root.FORMEN && root.FORMEN.verben.get(inf);
+    const st = inf.replace(/e?n$/, ''), e = /[td]$/.test(st) ? 'e' : '', s2 = /[sßxz]$/.test(st) ? 't' : 'st';
+    let f;
+    if (lex) {
+      const [ich, du, er, , ihr, pich, pdu, per, pwir, pihr, imp, , pp] = lex.formen;
+      f = {inf, ich, du, er, ihr, pp, imp, pich, pdu, per, pwir, pihr};
+    } else {
+      const t = st + e + 't';
+      f = {inf, imp: st + e, ich: st + 'e', du: st + e + s2, er: t, ihr: t, pp: /ieren$/.test(inf) ? st + 't' : 'ge' + t,
+        pich: t + 'e', pdu: t + 'est', per: t + 'e', pwir: t + 'en', pihr: t + 'et'};
+    }
+    if (teile) ['inf', 'ich', 'du', 'er', 'ihr', 'pp', 'imp'].forEach((k, i) => { if (teile[i]) f[k] = teile[i]; });
+    return f;
   };
+  const SLOTS = ['inf', 'ich', 'du', 'er', 'ihr', 'pp', 'pich', 'pdu', 'per', 'pwir', 'pihr'];  /* Befehlsform nur bei trennbaren Verben */
   const V = [
     {n: '*arbeiten', a: '*hustlen', b: '*malochen', x: ['*schuften']},
     {n: 'essen esse isst isst esst gegessen', a: '*snacken', b: '*futtern', x: ['*spachteln', '*mampfen']},
@@ -140,7 +154,7 @@
   const merke = (form, e) => { const k = toks(klein(form)).join(' '); if (!k) return; (IDX.get(k) || IDX.set(k, []).get(k)).push(e); };
   const liste = v => v === undefined ? [] : [].concat(v);
   for (const c of V) for (const s of [c.n, c.a, c.b, ...liste(c.x)].filter(Boolean)) {
-    const f = verb(s); for (const slot of ['inf', 'ich', 'du', 'er', 'ihr', 'pp'])  /* Befehlsform nur bei trennbaren Verben */ merke(f[slot], {art: 'v', c, slot});
+    const f = verb(s); for (const slot of SLOTS) if (f[slot]) merke(f[slot], {art: 'v', c, slot});
   }
   const nomen = s => { const [g, sg, pl] = s.split(' '); return {g, sg, pl}; };
   for (const c of N) for (const s of [c.n, c.a, c.b, ...liste(c.x)].filter(Boolean)) {
@@ -196,8 +210,8 @@
     return {m: 'er', f: 'e', n: 'es'}[g];
   }
 
-  const AKK = /^(habe|hab|hast|hat|haben|habt|hatte|hatten|brauche|brauchst|braucht|sehe|siehst|sieht|will|möchte|kaufe|kaufst|kauft)$/i;
-  const HABEN = /^(habe|hab|hast|hat|haben|habt|hatte|hatten|bin|ist|sind)$/i;
+  const AKK = /^(habe|hab|hast|hat|haben|habt|hatte|hatten|brauche|brauchst|braucht|sehe|siehst|sieht|sah|sahen|esse|isst|essen|aß|aßen|nehme|nimmt|nahm|nahmen|finde|findet|fand|fanden|suche|sucht|suchte|suchten|will|möchte|kaufe|kaufst|kauft)$/i;
+  const HABEN = /^(habe|hab|hast|hat|haben|habt|hatte|hattest|hatten|bin|bist|ist|sind|seid|war|warst|waren|wurde|wurden)$/i;
 
   /* Gibt Textstücke zurück: {t, neu} */
   function sprich(text, stimme, zufall = Math.random) {
@@ -222,12 +236,14 @@
       const gross = /^\p{Lu}/u.test(t[i].w);
       let e = treffer.find(x => x.art === 'n' && gross) || treffer.find(x => x.art !== 'n') || treffer[0];
       if (e.art === 'n' && !gross && treffer.some(x => x.art !== 'n')) e = treffer.find(x => x.art !== 'n');
+      /* Mitten im Satz großgeschrieben ist kein Verb */
+      if (e.art === 'v' && gross && !anfang(i)) { i += n; continue; }
       if (e.art === 'v') {
         if (e.c.n.startsWith('gehen') && /\p{L}{3,}en$/u.test(t[ende(i)].w) && ende(i) > i && /^\p{Ll}/u.test(t[ende(i)].w) && !t[ende(i)].fest) { i += n; continue; }
         if (e.c.n.startsWith('gehen') && ende(i) > i && t.slice(i + 1, ende(i) + 1).some(x => /kaufen|Besorgungen|machen/i.test(x.aus))) { i += n; continue; }
         const slots = treffer.filter(x => x.art === 'v' && x.c === e.c).map(x => x.slot);
         const vorher = t.slice(0, i).map(x => x.w), du = vorher.slice(-2).concat(t[i + 1] ? t[i + 1].w : '').some(w => /^du$/i.test(w));
-        const slot = slots.includes('pp') && vorher.some(w => HABEN.test(w)) ? 'pp' : du && slots.includes('du') ? 'du' : slots.includes('inf') ? 'inf' : slots.includes('er') ? 'er' : slots[0];
+        const slot = slots.includes('pp') && vorher.some(w => HABEN.test(w)) ? 'pp' : (du && ['du', 'pdu'].find(k => slots.includes(k))) || ['inf', 'er', 'pwir', 'per'].find(k => slots.includes(k)) || slots[0];
         const f = e.c[S] || e.c.n;
         setze(i, n, verb(f)[slot]);
       } else if (e.art === 'n') {
