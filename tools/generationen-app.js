@@ -16,6 +16,13 @@ function App() {
   const [wurf, setWurf] = useState(() => Math.floor(Math.random() * 100000));
   const [kopiert, setKopiert] = useState('');
   const satz = text.trim();
+  const [gemeldet, setGemeldet] = useState('');
+  /* Nur in der privaten Vorschau vorhanden: speichert die Meldung, statt eine E-Mail vorzubereiten */
+  const melden = async () => {
+    setGemeldet('läuft');
+    const ok = await window.GEN_MELDEN({satz, ...Object.fromEntries(fassungen.map(f => [f.id, f.text])), zeit: new Date().toISOString()});
+    setGemeldet(ok ? satz : 'fehler');
+  };
   const fassungen = useMemo(() => STIMMEN.map(([id, name, farbe, spruch], i) => {
     const zufall = G.wuerfel(wurf + i * 7919), t = SATZ.sprich(satz, id, zufall);
     const teile = mitWuerze && spruch ? G.verkleide(t, spruch, zufall) : t;
@@ -32,7 +39,7 @@ function App() {
     ex: html`<div>${BEISPIELE.map(b => html`<button class="btn alt sm full" type="button" style="margin-bottom:8px" onClick=${() => { neu(setText)(b); setTab(null); }}>${b}</button>`)}</div>`,
     opt: html`<div><${Toggle} label="Sprüche dazudichten" v=${mitWuerze} set=${neu(setMitWuerze)}/>
       <p class="hint" style="margin-top:12px">Prototyp mit wenigen Wörtern. Übersetzt wird nur, was schon eingepflegt ist.</p>
-      <p class="hint">Feedback geht als E-Mail an ${MAIL}. Du siehst den Text vorher und schickst ihn selbst ab.</p></div>`
+      <p class="hint">${window.GEN_MELDEN ? '„Stimmt nicht“ speichert den Satz und die drei Fassungen in deiner privaten Vorschau. Dort kann Claude sie nachlesen.' : 'Feedback geht als E-Mail an ' + MAIL + '. Du siehst den Text vorher und schickst ihn selbst ab.'}</p></div>`
   };
 
   const stage = html`<${Fragment}>
@@ -50,8 +57,13 @@ function App() {
         </section>`)}
       </div>
     </div>
-    <div class="row2"><button class="ib" type="button" aria-label="Feedback per E-Mail" disabled=${!satz} onClick=${feedback}><${Icon} n="mail"/></button>
-      <button class="btn" type="button" style="flex:1" disabled=${!satz} onClick=${() => { setWurf(wurf + 1); setKopiert(''); }}><${Icon} n="refresh"/>Neu würfeln</button></div>
+    <div>
+      ${gemeldet === 'fehler' && html`<p class="meta" role="alert">Speichern hat nicht geklappt. Mach bitte einen Screenshot.</p>`}
+      <div class="row2">${window.GEN_MELDEN
+        ? html`<button class="btn alt" type="button" disabled=${!satz || gemeldet === satz || gemeldet === 'läuft'} onClick=${melden}><${Icon} n=${gemeldet === satz && satz ? 'check' : 'mail'}/>${gemeldet === satz && satz ? 'Gemeldet' : 'Stimmt nicht'}</button>`
+        : html`<button class="ib" type="button" aria-label="Feedback per E-Mail" disabled=${!satz} onClick=${feedback}><${Icon} n="mail"/></button>`}
+        <button class="btn" type="button" style="flex:1" disabled=${!satz} onClick=${() => { setWurf(wurf + 1); setKopiert(''); }}><${Icon} n="refresh"/>Neu würfeln</button></div>
+    </div>
   <//>`;
   return html`<${Shell} title="Generationen (Prototyp)" current="generationen-uebersetzer.html" stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${setTab}/>`;
 }
