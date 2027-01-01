@@ -1,31 +1,29 @@
 /* Generationen-Übersetzer, Prototyp. Nur Text, nichts wird gespeichert oder gesendet. */
-import {html, render, useState, useMemo, Shell, Seg, Toggle, Icon} from '../assets/app/app.js';
+import {html, render, useState, useMemo, Shell, Toggle, Icon} from '../assets/app/app.js';
 import {Fragment, copyText} from './common.js';
 
 const G = window.GEN, SATZ = window.SATZ;
 const MAIL = 'info@sumpfsoftware.de';
-const STIMMEN = [['normal', 'Normal'], ['alpha', 'Alpha'], ['boomer', 'Boomer']];
-const NAME = Object.fromEntries(STIMMEN);
+/* Schlüssel, Überschrift, Farbe der Kartenkante, Sprüche aus welcher Liste in generationen-core.js */
+const STIMMEN = [['normal', 'Deutsch', '#8a8c80', null], ['alpha', 'Alpha', '#2e5b44', 'bj'], ['boomer', 'Boomer', '#8a4b0f', 'jb']];
 const BEISPIELE = ['Mein Freund hat ein gutes Auto.', 'Ich verstehe den Lehrer nicht.', 'Das war eine tolle Feier in unserem Haus.',
   'Digga, die Sause war mega, aber mein Kumpel ist voll lost.', 'Das Essen war sehr lecker.', 'Deine Schuhe gefallen mir.'];
 
 function App() {
-  const [stimme, setStimme] = useState('alpha');
   const [text, setText] = useState('');
   const [tab, setTab] = useState(null);
   const [mitWuerze, setMitWuerze] = useState(true);
   const [wurf, setWurf] = useState(() => Math.floor(Math.random() * 100000));
-  const [kopiert, setKopiert] = useState(false);
-  const teile = useMemo(() => {
-    const zufall = G.wuerfel(wurf), t = SATZ.sprich(text.trim(), stimme, zufall);
-    return mitWuerze && stimme !== 'normal' ? G.verkleide(t, stimme === 'alpha' ? 'bj' : 'jb', zufall) : t;
-  }, [text, stimme, wurf, mitWuerze]);
-  const n = teile.filter(x => x.neu).length;
-  const ergebnis = teile.map(x => x.t).join('');
-  const neu = f => v => { f(v); setKopiert(false); };
+  const [kopiert, setKopiert] = useState('');
+  const satz = text.trim();
+  const fassungen = useMemo(() => STIMMEN.map(([id, name, farbe, spruch], i) => {
+    const zufall = G.wuerfel(wurf + i * 7919), t = SATZ.sprich(satz, id, zufall);
+    const teile = mitWuerze && spruch ? G.verkleide(t, spruch, zufall) : t;
+    return {id, name, farbe, teile, text: teile.map(x => x.t).join('')};
+  }), [satz, wurf, mitWuerze]);
+  const neu = f => v => { f(v); setKopiert(''); };
   const feedback = () => {
-    const body = ['Mein Satz:', text.trim(), '', 'Übersetzung (' + NAME[stimme] + '):', ergebnis, '',
-      'Was fehlt oder ist falsch?', ''].join('\r\n');
+    const body = ['Mein Satz:', satz, '', ...fassungen.map(f => f.name + ': ' + f.text), '', 'Was fehlt oder ist falsch?', ''].join('\r\n');
     location.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent('Feedback Generationen-Übersetzer') + '&body=' + encodeURIComponent(body);
   };
 
@@ -33,21 +31,27 @@ function App() {
   const panels = {
     ex: html`<div>${BEISPIELE.map(b => html`<button class="btn alt sm full" type="button" style="margin-bottom:8px" onClick=${() => { neu(setText)(b); setTab(null); }}>${b}</button>`)}</div>`,
     opt: html`<div><${Toggle} label="Sprüche dazudichten" v=${mitWuerze} set=${neu(setMitWuerze)}/>
-      <p class="hint" style="margin-top:12px">Durchstich mit wenigen Wörtern. Übersetzt wird nur, was schon eingepflegt ist.</p>
+      <p class="hint" style="margin-top:12px">Prototyp mit wenigen Wörtern. Übersetzt wird nur, was schon eingepflegt ist.</p>
       <p class="hint">Feedback geht als E-Mail an ${MAIL}. Du siehst den Text vorher und schickst ihn selbst ab.</p></div>`
   };
 
   const stage = html`<${Fragment}>
-    <div style="display:grid;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) auto;gap:8px;min-height:0">
-      <${Seg} v=${stimme} set=${neu(setStimme)} opts=${STIMMEN}/>
-      <div class="work" style="overflow:hidden"><textarea class="txt" value=${text} onInput=${e => neu(setText)(e.target.value)} spellcheck="false" autocomplete="off" aria-label="Dein Satz" placeholder="Zum Beispiel: Mein Freund hat ein gutes Auto."/></div>
-      <div class="work" style="overflow:auto;padding:12px 14px;font-size:1.15rem" role="status" aria-label="Übersetzung">
-        ${text.trim() ? html`<div key=${stimme + ergebnis}>${teile.map(x => x.neu ? html`<mark style="background:var(--mint);border-radius:4px">${x.t}</mark>` : html`<span>${x.t}</span>`)}</div>` : html`<span style="color:var(--muted)">Hier erscheint die Übersetzung.</span>`}</div>
-      <p class="meta">${text.trim() ? (n ? n + (n === 1 ? ' Stelle übersetzt' : ' Stellen übersetzt') : 'Kein Wort aus dem Wörterbuch erkannt') : ''}</p>
+    <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;min-height:0">
+      <textarea class="txt" rows="2" value=${text} onInput=${e => neu(setText)(e.target.value)} spellcheck="false" autocomplete="off" aria-label="Dein Satz"
+        placeholder="Schreib hier einen Satz, egal in welcher Sprache der Generationen."
+        style="width:100%;height:clamp(64px,14dvh,120px);resize:none;border:1px solid var(--line);border-radius:14px;background:#fff;padding:10px 14px;font-size:16px"/>
+      <div style="overflow:auto;display:grid;gap:8px;align-content:start;min-height:0">
+        ${fassungen.map(f => html`<section key=${f.id} aria-label=${f.name} style=${'background:var(--surface);border:1px solid var(--line);border-left:5px solid ' + f.farbe + ';border-radius:14px;padding:4px 6px 10px 12px'}>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <h2 style=${'margin:0;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;color:' + f.farbe}>${f.name}</h2>
+            <button class="ib" type="button" aria-label=${f.name + ' kopieren'} disabled=${!satz} style=${satz ? '' : 'visibility:hidden'} onClick=${async () => setKopiert(await copyText(f.text) ? f.id : '')}><${Icon} n=${kopiert === f.id ? 'check' : 'copy'}/></button>
+          </div>
+          <div key=${f.text} data-text style="font-size:1.08rem;padding-right:8px;overflow-wrap:anywhere">${satz ? f.teile.map(x => x.neu ? html`<mark style="background:var(--mint);border-radius:4px">${x.t}</mark>` : html`<span>${x.t}</span>`) : html`<span style="color:var(--muted)">…</span>`}</div>
+        </section>`)}
+      </div>
     </div>
-    <div class="row2"><button class="ib" type="button" aria-label="Neu würfeln" disabled=${!text.trim()} onClick=${() => { setWurf(wurf + 1); setKopiert(false); }}><${Icon} n="refresh"/></button>
-      <button class="ib" type="button" aria-label="Feedback per E-Mail" disabled=${!text.trim()} onClick=${feedback}><${Icon} n="mail"/></button>
-      <button class="btn" type="button" disabled=${!text.trim()} onClick=${async () => setKopiert(await copyText(ergebnis))}>${kopiert ? 'Kopiert' : 'Kopieren'}</button></div>
+    <div class="row2"><button class="ib" type="button" aria-label="Feedback per E-Mail" disabled=${!satz} onClick=${feedback}><${Icon} n="mail"/></button>
+      <button class="btn" type="button" style="flex:1" disabled=${!satz} onClick=${() => { setWurf(wurf + 1); setKopiert(''); }}><${Icon} n="refresh"/>Neu würfeln</button></div>
   <//>`;
   return html`<${Shell} title="Generationen (Prototyp)" current="generationen-uebersetzer.html" stage=${stage} tabs=${tabs} panels=${panels} tab=${tab} setTab=${setTab}/>`;
 }
