@@ -130,7 +130,8 @@
     const anhang = !frage && (art >= 0.4 || !einstieg);
     if (/^\s*(Digga|Bro|Mensch|Alter|Kumpel|Also|Na,|Hör)/i.test(alles())) einstieg = false;
     if (einstieg) {
-      const e = wahl(EINSTIEG[dir]);
+      const da = alles().toLowerCase();
+      const e = wahl(EINSTIEG[dir].filter(x => !da.includes(x.replace(/[,:]$/, '').toLowerCase())));
       if (e.endsWith(',') && KLEIN.test(out[0].t)) out[0].t = out[0].t.charAt(0).toLowerCase() + out[0].t.slice(1);
       out.unshift(neu(e + ' '));
     }
